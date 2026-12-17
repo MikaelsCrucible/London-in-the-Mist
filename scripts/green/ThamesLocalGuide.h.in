@@ -1,0 +1,35 @@
+#pragma once
+#include "ThamesAtlas.h"
+// Search-only destinations have their own IDs so the original walkable
+// premises, journey bookmarks and illustrated cards never change numbering.
+namespace ThamesLocalGuide
+{
+    struct FEntry
+    {
+        const TCHAR* Title;
+        const TCHAR* English;
+        const TCHAR* Category;
+        const TCHAR* Address;
+        const TCHAR* Note;
+        const TCHAR* Aliases;
+        const TCHAR* Query;
+        const TCHAR* Site;
+        int32 Type;
+        double East,North,Height,Yaw,Pitch;
+        FVector Feet() const {return FVector(100.*North,100.*East,100.*Height);}
+    };
+    inline constexpr FEntry Landings[]={
+{ENTRIES}
+    };
+    inline constexpr int32 First=32;
+    inline constexpr int32 GalleryCount=First+UE_ARRAY_COUNT(Landings);
+    static_assert(ThamesPlan::Count+20==First);
+    inline int32 Total(int32 Shops)
+    {
+        return Shops==20?GalleryCount:ThamesPlan::Count+Shops;
+    }
+    inline const FEntry* Find(int32 Index)
+    {
+        return Index>=First&&Index<GalleryCount?Landings+(Index-First):nullptr;
+    }
+}

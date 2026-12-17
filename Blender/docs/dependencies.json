@@ -1,0 +1,653 @@
+[
+ {
+  "kind": "texture",
+  "name": "asphalt_02_Diffuse.jpg",
+  "path": "assets/asphalt_02_Diffuse.jpg",
+  "bytes": 3075676,
+  "sha256": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c"
+ },
+ {
+  "kind": "texture",
+  "name": "asphalt_02_Displacement.jpg",
+  "path": "assets/asphalt_02_Displacement.jpg",
+  "bytes": 1131595,
+  "sha256": "943f254ed5e1504131547b35afe3798771cdda33842b7fdc6c0288b8312a44b0"
+ },
+ {
+  "kind": "texture",
+  "name": "asphalt_02_nor_gl.jpg",
+  "path": "assets/asphalt_02_nor_gl.jpg",
+  "bytes": 4943950,
+  "sha256": "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21"
+ },
+ {
+  "kind": "texture",
+  "name": "asphalt_02_Rough.jpg",
+  "path": "assets/asphalt_02_Rough.jpg",
+  "bytes": 2230457,
+  "sha256": "b9a516b61b7040a9245ac206642d5f767ad9589a0169c4a1668221429e8a998c"
+ },
+ {
+  "kind": "texture",
+  "name": "bark_platanus_Diffuse.jpg",
+  "path": "assets/bark_platanus_Diffuse.jpg",
+  "bytes": 3471181,
+  "sha256": "68b2a75c71674dce0a1139aa0602df7b7e6d26cc0b3286f6e1e6bf33965cfd17"
+ },
+ {
+  "kind": "texture",
+  "name": "bark_platanus_Displacement.jpg",
+  "path": "assets/bark_platanus_Displacement.jpg",
+  "bytes": 483869,
+  "sha256": "fdadbf8c51cc8660fa585b525a135113f7155b31810940877ef7bf28c10c001a"
+ },
+ {
+  "kind": "texture",
+  "name": "bark_platanus_Rough.jpg",
+  "path": "assets/bark_platanus_Rough.jpg",
+  "bytes": 1434087,
+  "sha256": "97c3971c17f696cea09a6a5c12ae6a83b35080262f6d38024eab99f72b20a617"
+ },
+ {
+  "kind": "texture",
+  "name": "belfast_sunset_puresky_hdri.hdr",
+  "path": "assets/belfast_sunset_puresky_hdri.hdr",
+  "bytes": 17420114,
+  "sha256": "cafc52b99ce15d84bd039826a0333f5ab0259d8c1f4feb2f7faf5fafa039108a"
+ },
+ {
+  "kind": "texture",
+  "name": "brown_brick_02_Diffuse.jpg",
+  "path": "assets/brown_brick_02_Diffuse.jpg",
+  "bytes": 1571943,
+  "sha256": "3571224a3600ae2b22d32d091ca002f6074c11206b803caa9f532a3f9d943c3d"
+ },
+ {
+  "kind": "texture",
+  "name": "brown_brick_02_Displacement.jpg",
+  "path": "assets/brown_brick_02_Displacement.jpg",
+  "bytes": 734740,
+  "sha256": "7f7118c6be1534197ae6bc144ffde61d70a6cf334651bd6d7a03c9036693508f"
+ },
+ {
+  "kind": "texture",
+  "name": "brown_brick_02_Rough.jpg",
+  "path": "assets/brown_brick_02_Rough.jpg",
+  "bytes": 909444,
+  "sha256": "f01a21010821a7a521e9f3aac43c3293be70a97e9d308bde129428c257b92609"
+ },
+ {
+  "kind": "texture",
+  "name": "cobblestone_floor_03_Diffuse.jpg",
+  "path": "assets/cobblestone_floor_03_Diffuse.jpg",
+  "bytes": 2104557,
+  "sha256": "8cf0a52addc7914b78994ff41f6317955d5b4b09d7d45bd7fc71b72e3450bee6"
+ },
+ {
+  "kind": "texture",
+  "name": "cobblestone_floor_03_Displacement.jpg",
+  "path": "assets/cobblestone_floor_03_Displacement.jpg",
+  "bytes": 498580,
+  "sha256": "3a6ac8f943620ade9083512f54620b7300b98c843ec6ce8d371bb27327dc772c"
+ },
+ {
+  "kind": "texture",
+  "name": "cobblestone_floor_03_nor_gl.jpg",
+  "path": "assets/cobblestone_floor_03_nor_gl.jpg",
+  "bytes": 1630942,
+  "sha256": "11fecd2146fcdb64b69d1b8f27021369eb28c59c9294b47a5aea4bc2f3db7606"
+ },
+ {
+  "kind": "texture",
+  "name": "cobblestone_floor_03_Rough.jpg",
+  "path": "assets/cobblestone_floor_03_Rough.jpg",
+  "bytes": 1029135,
+  "sha256": "017e3e6603dff4ca87e5fabc0c225aae0243dde28681c56038942f55e19321f5"
+ },
+ {
+  "kind": "texture",
+  "name": "concrete_moss_Diffuse.jpg",
+  "path": "assets/concrete_moss_Diffuse.jpg",
+  "bytes": 2777857,
+  "sha256": "764e43763490672a2067d3bd644ab0602a9d477533e598bcc0e3b3b01d8b937a"
+ },
+ {
+  "kind": "texture",
+  "name": "concrete_moss_Displacement.jpg",
+  "path": "assets/concrete_moss_Displacement.jpg",
+  "bytes": 660096,
+  "sha256": "3b8ecf65d274cd0c7674b6266f894194a30df829377a7e4888f7663b00dfab02"
+ },
+ {
+  "kind": "texture",
+  "name": "concrete_moss_Rough.jpg",
+  "path": "assets/concrete_moss_Rough.jpg",
+  "bytes": 1318868,
+  "sha256": "59b515c94d1759ecae0aa0f47bf5dfc6584d9bcc19b3de635cb0ad0218915626"
+ },
+ {
+  "kind": "texture",
+  "name": "concrete_pavement_02_Diffuse.jpg",
+  "path": "assets/concrete_pavement_02_Diffuse.jpg",
+  "bytes": 4215026,
+  "sha256": "a634f169ef1bb928585340f7feac69375b2bbbdfc0448e316dbaebe03bd5bf89"
+ },
+ {
+  "kind": "texture",
+  "name": "concrete_pavement_02_Displacement.jpg",
+  "path": "assets/concrete_pavement_02_Displacement.jpg",
+  "bytes": 1944191,
+  "sha256": "1cd3a62c7301db8b679ccc166572ece298b8d4685642bdffc45ddfb516e066e7"
+ },
+ {
+  "kind": "texture",
+  "name": "concrete_pavement_02_nor_gl.jpg",
+  "path": "assets/concrete_pavement_02_nor_gl.jpg",
+  "bytes": 5429141,
+  "sha256": "5bd05a222f82cceb6001847dcdf3b75b623ddb38b9cd00acbf4663299553c366"
+ },
+ {
+  "kind": "texture",
+  "name": "concrete_pavement_02_Rough.jpg",
+  "path": "assets/concrete_pavement_02_Rough.jpg",
+  "bytes": 2243259,
+  "sha256": "788dcdd015bafdf8759b83294628dc6cce464a5d38bc98e8f4458373941f8bc7"
+ },
+ {
+  "kind": "texture",
+  "name": "grass_ground_Diffuse.jpg",
+  "path": "assets/grass_ground_Diffuse.jpg",
+  "bytes": 3787330,
+  "sha256": "4272bddc71a7fa659d1deeb13a9df8c42e68a5ac8cde7523187e4a081e028258"
+ },
+ {
+  "kind": "texture",
+  "name": "grass_ground_Displacement.jpg",
+  "path": "assets/grass_ground_Displacement.jpg",
+  "bytes": 2667246,
+  "sha256": "7871dd774df740647f16341196f60b6680c69f8073046ae9129f4a319685f2db"
+ },
+ {
+  "kind": "texture",
+  "name": "grass_ground_Rough.jpg",
+  "path": "assets/grass_ground_Rough.jpg",
+  "bytes": 1525000,
+  "sha256": "afaed95537e894b8054db38c81712a6d9504b05b560274526621d91d5a95fbe7"
+ },
+ {
+  "kind": "texture",
+  "name": "hiker-with-backpack_color.jpg",
+  "path": "assets/cast/hiker-with-backpack_color.jpg",
+  "bytes": 370005,
+  "sha256": "a5485e81a3847cdf290ba0cc63dd35c8296832833cb93395cdf9779a25e0ff6e"
+ },
+ {
+  "kind": "texture",
+  "name": "hiker-with-backpack_normal.jpg",
+  "path": "assets/cast/hiker-with-backpack_normal.jpg",
+  "bytes": 278835,
+  "sha256": "fa69363bdf1832d714cbaafcb79d9d648dc25049a0219679d93ba696ea137a15"
+ },
+ {
+  "kind": "texture",
+  "name": "hiker-with-backpack_orm.jpg",
+  "path": "assets/cast/hiker-with-backpack_orm.jpg",
+  "bytes": 262508,
+  "sha256": "51e4ec74869eade73b26996c8504f2d18ff8cab716395afccb913d66af5d3e1f"
+ },
+ {
+  "kind": "texture",
+  "name": "japanese-woman-in-casual-clothes_color.jpg",
+  "path": "assets/cast/japanese-woman-in-casual-clothes_color.jpg",
+  "bytes": 254136,
+  "sha256": "499e1efc55aa7c7655d549197389c8186495087f475158ad65c072edab2699e5"
+ },
+ {
+  "kind": "texture",
+  "name": "japanese-woman-in-casual-clothes_normal.jpg",
+  "path": "assets/cast/japanese-woman-in-casual-clothes_normal.jpg",
+  "bytes": 318602,
+  "sha256": "0d2692c740f547c1807b9349b83ba31795cf32d6aa20b4dbee1090cc3f4e212b"
+ },
+ {
+  "kind": "texture",
+  "name": "japanese-woman-in-casual-clothes_orm.jpg",
+  "path": "assets/cast/japanese-woman-in-casual-clothes_orm.jpg",
+  "bytes": 196163,
+  "sha256": "f099089f46375167218898353bc9919faa5c09f2df8052f4a4262fba4f7b0954"
+ },
+ {
+  "kind": "texture",
+  "name": "kloofendal_43d_clear_puresky_hdri.hdr",
+  "path": "assets/kloofendal_43d_clear_puresky_hdri.hdr",
+  "bytes": 18429221,
+  "sha256": "1f92cbf17e46659ff37c9770d065280da226896b0f56091c4c1fca071da7fbeb"
+ },
+ {
+  "kind": "texture",
+  "name": "kloofendal_misty_morning_puresky_hdri.hdr",
+  "path": "assets/kloofendal_misty_morning_puresky_hdri.hdr",
+  "bytes": 12659983,
+  "sha256": "604aa1d0db357a0a786b85047f0e29f73e262afc9da13b79262d9ab5e71e7307"
+ },
+ {
+  "kind": "texture",
+  "name": "kloofendal_overcast_puresky_hdri.hdr",
+  "path": "assets/kloofendal_overcast_puresky_hdri.hdr",
+  "bytes": 16953534,
+  "sha256": "77ade807bd208195073a51b970dea574fa70cd80cf666aeedf5cd416ab5c8abd"
+ },
+ {
+  "kind": "texture",
+  "name": "kloppenheim_07_puresky_8k.hdr",
+  "path": "assets/kloppenheim_07_puresky_8k.hdr",
+  "bytes": 73256019,
+  "sha256": "677f5ef66854a36826e6d5288eb95983b983c62e3770943e1abcfacca02132ef"
+ },
+ {
+  "kind": "texture",
+  "name": "kloppenheim_07_puresky_hdri.hdr",
+  "path": "assets/kloppenheim_07_puresky_hdri.hdr",
+  "bytes": 19356904,
+  "sha256": "98a94dc8c290a89de0147642750beb9dae4c791ee33c1689bebbf58126e97f22"
+ },
+ {
+  "kind": "texture",
+  "name": "korean-man-in-casual-clothes_color.jpg",
+  "path": "assets/cast/korean-man-in-casual-clothes_color.jpg",
+  "bytes": 205134,
+  "sha256": "4817de54629480064258dffa1162faf677894b57ec8271b39a8dca8e9c31bb8f"
+ },
+ {
+  "kind": "texture",
+  "name": "korean-man-in-casual-clothes_normal.jpg",
+  "path": "assets/cast/korean-man-in-casual-clothes_normal.jpg",
+  "bytes": 277591,
+  "sha256": "ef69d1ee5f154e0095623def415afbe64bbe5a44cc3581480531531ed6d37d29"
+ },
+ {
+  "kind": "texture",
+  "name": "korean-man-in-casual-clothes_orm.jpg",
+  "path": "assets/cast/korean-man-in-casual-clothes_orm.jpg",
+  "bytes": 174434,
+  "sha256": "88951f9d575c17db3b1f552bfd7a9ce57efe71ca7136bd1a4f0a30b98cf4eb56"
+ },
+ {
+  "kind": "texture",
+  "name": "large_sandstone_blocks_01_Diffuse.jpg",
+  "path": "assets/large_sandstone_blocks_01_Diffuse.jpg",
+  "bytes": 2417935,
+  "sha256": "87e5f9404e8aa572d6a21ba86e57a67d17c71e39dfcd9ca0699393a1d116d425"
+ },
+ {
+  "kind": "texture",
+  "name": "large_sandstone_blocks_01_Displacement.jpg",
+  "path": "assets/large_sandstone_blocks_01_Displacement.jpg",
+  "bytes": 463965,
+  "sha256": "3fd58c7c3bcecba34e8dcfd22fffc344d856cd003f33487c53481c4862fb6180"
+ },
+ {
+  "kind": "texture",
+  "name": "large_sandstone_blocks_01_nor_gl.jpg",
+  "path": "assets/large_sandstone_blocks_01_nor_gl.jpg",
+  "bytes": 3819684,
+  "sha256": "10980fa925525e08450779599756b3852370640010b29b59a583609917d92047"
+ },
+ {
+  "kind": "texture",
+  "name": "large_sandstone_blocks_01_Rough.jpg",
+  "path": "assets/large_sandstone_blocks_01_Rough.jpg",
+  "bytes": 1257798,
+  "sha256": "5e8294a1954d5aec314159822ccb0d06b198784b617511d86ea77f635265c423"
+ },
+ {
+  "kind": "texture",
+  "name": "man-in-raincoat_color.jpg",
+  "path": "assets/cast/man-in-raincoat_color.jpg",
+  "bytes": 207724,
+  "sha256": "a623a78e3ef51d37049d89e309babfe3a2d22a6a0168e50ec5ad64a0fc7c6f9a"
+ },
+ {
+  "kind": "texture",
+  "name": "man-in-raincoat_normal.jpg",
+  "path": "assets/cast/man-in-raincoat_normal.jpg",
+  "bytes": 148015,
+  "sha256": "abca2265a04f6619663513575fc309356f6dd23904f9a8177dc58c5937e072aa"
+ },
+ {
+  "kind": "texture",
+  "name": "man-in-raincoat_orm.jpg",
+  "path": "assets/cast/man-in-raincoat_orm.jpg",
+  "bytes": 190106,
+  "sha256": "1fef9125135c8ba59f536bd3d277b45f24ce3f3700b4129d57ad1383a49c7a71"
+ },
+ {
+  "kind": "texture",
+  "name": "man-in-winter-coat_color.jpg",
+  "path": "assets/cast/man-in-winter-coat_color.jpg",
+  "bytes": 563593,
+  "sha256": "531b6bf969ea010a25bdde0bf7829939088f167707f2dc7fb5efc75478db4190"
+ },
+ {
+  "kind": "texture",
+  "name": "man-in-winter-coat_normal.jpg",
+  "path": "assets/cast/man-in-winter-coat_normal.jpg",
+  "bytes": 739315,
+  "sha256": "d57492aa0e9a576e8c7f9699f41ad34b9ae0237ca9b5c0087a9c9df97945fe56"
+ },
+ {
+  "kind": "texture",
+  "name": "man-in-winter-coat_orm.jpg",
+  "path": "assets/cast/man-in-winter-coat_orm.jpg",
+  "bytes": 343058,
+  "sha256": "6049afdcc2d893c53299a0278f28f8c6478416fb928dad975b7822ea8706e1c0"
+ },
+ {
+  "kind": "texture",
+  "name": "overcast_soil_puresky_hdri.hdr",
+  "path": "assets/overcast_soil_puresky_hdri.hdr",
+  "bytes": 16949123,
+  "sha256": "717958e9dfd092fcead82ff4691f3d615088803dd1888bb638ba948669021140"
+ },
+ {
+  "kind": "texture",
+  "name": "person-in-wheelchair_color.jpg",
+  "path": "assets/cast/person-in-wheelchair_color.jpg",
+  "bytes": 310838,
+  "sha256": "74123034573db81b945344e980446bdf5cf24bf9fa5a9f9a1ea6730ee89bb0ec"
+ },
+ {
+  "kind": "texture",
+  "name": "person-in-wheelchair_normal.jpg",
+  "path": "assets/cast/person-in-wheelchair_normal.jpg",
+  "bytes": 254567,
+  "sha256": "1644064a664cd2b2b04f75a76fee73ac82a89957ec7f6bb040e9fc464e449dec"
+ },
+ {
+  "kind": "texture",
+  "name": "person-in-wheelchair_orm.jpg",
+  "path": "assets/cast/person-in-wheelchair_orm.jpg",
+  "bytes": 399110,
+  "sha256": "6ad157fe375a267b5bfea245c16ea0cb87a9e90fd524b6d4558fd057faaedf98"
+ },
+ {
+  "kind": "texture",
+  "name": "realistic-young-man-in-hoodie_color.jpg",
+  "path": "assets/cast/realistic-young-man-in-hoodie_color.jpg",
+  "bytes": 268935,
+  "sha256": "f421b139559b090f841675126565d6e7579c9158e5fd54e1efcb50dff4feeed6"
+ },
+ {
+  "kind": "texture",
+  "name": "realistic-young-man-in-hoodie_normal.jpg",
+  "path": "assets/cast/realistic-young-man-in-hoodie_normal.jpg",
+  "bytes": 321770,
+  "sha256": "e3e03a595488060d7322f8905609e407655d5761ed80e66b7ba27cdb8c27b1b4"
+ },
+ {
+  "kind": "texture",
+  "name": "realistic-young-man-in-hoodie_orm.jpg",
+  "path": "assets/cast/realistic-young-man-in-hoodie_orm.jpg",
+  "bytes": 227789,
+  "sha256": "74e43d78c56998cbb5a9de1738bea8784593e4a5365aba874d181c4c8176a9b1"
+ },
+ {
+  "kind": "texture",
+  "name": "realistic-young-woman-in-hoodie_color.jpg",
+  "path": "assets/cast/realistic-young-woman-in-hoodie_color.jpg",
+  "bytes": 235587,
+  "sha256": "8a52d58f999368de3d176375321878ebb9b844a1a6d5aa849bd64befea50c0af"
+ },
+ {
+  "kind": "texture",
+  "name": "realistic-young-woman-in-hoodie_normal.jpg",
+  "path": "assets/cast/realistic-young-woman-in-hoodie_normal.jpg",
+  "bytes": 311749,
+  "sha256": "867bfb80b6da48157adbecd891b936b03933ab4fcd6a49aed2f139d38b1fe415"
+ },
+ {
+  "kind": "texture",
+  "name": "realistic-young-woman-in-hoodie_orm.jpg",
+  "path": "assets/cast/realistic-young-woman-in-hoodie_orm.jpg",
+  "bytes": 178386,
+  "sha256": "2ae89819d34b4219481c2244fb6880c2e3f98c8fb1ff4e0dff94522fc63b5a69"
+ },
+ {
+  "kind": "texture",
+  "name": "red_bricks_04_Diffuse.jpg",
+  "path": "assets/red_bricks_04_Diffuse.jpg",
+  "bytes": 1033535,
+  "sha256": "6f6961031e8a85dc1a09cb6e6891d63d3c9baed8a0598f917856aa863d813828"
+ },
+ {
+  "kind": "texture",
+  "name": "red_bricks_04_Displacement.jpg",
+  "path": "assets/red_bricks_04_Displacement.jpg",
+  "bytes": 260391,
+  "sha256": "f2143bb90053aae2087828d7af33feaf906e643fe46eaa1cedbb5ea587edd9e5"
+ },
+ {
+  "kind": "texture",
+  "name": "red_bricks_04_Rough.jpg",
+  "path": "assets/red_bricks_04_Rough.jpg",
+  "bytes": 862533,
+  "sha256": "b7699c3a26ce0dd07d13b376ebea00398db8c3f8c0348bcfcd20b410bf8963d1"
+ },
+ {
+  "kind": "texture",
+  "name": "sandstone_blocks_05_Diffuse.jpg",
+  "path": "assets/sandstone_blocks_05_Diffuse.jpg",
+  "bytes": 2302231,
+  "sha256": "46c0be03ddf94e2eee4cc4ce3aa5526dedfcb85f41e78ea95017640164596602"
+ },
+ {
+  "kind": "texture",
+  "name": "sandstone_blocks_05_Displacement.jpg",
+  "path": "assets/sandstone_blocks_05_Displacement.jpg",
+  "bytes": 475957,
+  "sha256": "c4e60d253d9a9c6a0b164636728cabb4b53baabde5ea3de850c4d9a8eb70ec14"
+ },
+ {
+  "kind": "texture",
+  "name": "sandstone_blocks_05_Rough.jpg",
+  "path": "assets/sandstone_blocks_05_Rough.jpg",
+  "bytes": 803972,
+  "sha256": "b610b74693219169f970fba609376ab8a449c2e3b515d5ec3d2269fe080bcf33"
+ },
+ {
+  "kind": "texture",
+  "name": "tourist-with-camera_color.jpg",
+  "path": "assets/cast/tourist-with-camera_color.jpg",
+  "bytes": 329774,
+  "sha256": "28d567a2e87647ff9387caedd106204ada78f08cbb650ec52357698ad854047a"
+ },
+ {
+  "kind": "texture",
+  "name": "tourist-with-camera_normal.jpg",
+  "path": "assets/cast/tourist-with-camera_normal.jpg",
+  "bytes": 423163,
+  "sha256": "03ed885e8ca7d983a6b5154ff737b538d129d497339e3a7ac2205d3a549226b1"
+ },
+ {
+  "kind": "texture",
+  "name": "tourist-with-camera_orm.jpg",
+  "path": "assets/cast/tourist-with-camera_orm.jpg",
+  "bytes": 216747,
+  "sha256": "ec8db354f77cf5843a01593b5fa8f17cd873d7dc51371ea6ef26678ed7e96931"
+ },
+ {
+  "kind": "texture",
+  "name": "walking-pedestrian-man_color.jpg",
+  "path": "assets/cast/walking-pedestrian-man_color.jpg",
+  "bytes": 252967,
+  "sha256": "c55fc197a005b95f51644ec39b6a064724241534968efe55d26ff65aa09a08ea"
+ },
+ {
+  "kind": "texture",
+  "name": "walking-pedestrian-man_normal.jpg",
+  "path": "assets/cast/walking-pedestrian-man_normal.jpg",
+  "bytes": 314394,
+  "sha256": "8a0239c5f70eee388161355af8d4dc8d21dcc8733398657d4c7cbaa53decba23"
+ },
+ {
+  "kind": "texture",
+  "name": "walking-pedestrian-man_orm.jpg",
+  "path": "assets/cast/walking-pedestrian-man_orm.jpg",
+  "bytes": 223309,
+  "sha256": "5eff99e0d2d48413bc539994f81c7e12a5a8d8c1ed38a4b2e1646fadb5c3a291"
+ },
+ {
+  "kind": "texture",
+  "name": "walking-pedestrian-woman_color.jpg",
+  "path": "assets/cast/walking-pedestrian-woman_color.jpg",
+  "bytes": 295511,
+  "sha256": "2f6ea4b1dce3b185cad1eefb98aee4843177816f2bab7ccfd07d24e637bdddb5"
+ },
+ {
+  "kind": "texture",
+  "name": "walking-pedestrian-woman_normal.jpg",
+  "path": "assets/cast/walking-pedestrian-woman_normal.jpg",
+  "bytes": 291016,
+  "sha256": "a871166a3c316d51ee3c15ea2b6ab3134ea42e3ada38edab34fd3604e5b534d5"
+ },
+ {
+  "kind": "texture",
+  "name": "walking-pedestrian-woman_orm.jpg",
+  "path": "assets/cast/walking-pedestrian-woman_orm.jpg",
+  "bytes": 221176,
+  "sha256": "2044513d0a7e5da3b321998151fbe1cf7c117c576f6c1bf98db0fa249d58d065"
+ },
+ {
+  "kind": "texture",
+  "name": "white_sandstone_blocks_02_Diffuse.jpg",
+  "path": "assets/white_sandstone_blocks_02_Diffuse.jpg",
+  "bytes": 3780151,
+  "sha256": "a6bf9a91fcd5221dfa6ea458740916b03cdc9ce56796779471c8f400c6937dd3"
+ },
+ {
+  "kind": "texture",
+  "name": "white_sandstone_blocks_02_Displacement.jpg",
+  "path": "assets/white_sandstone_blocks_02_Displacement.jpg",
+  "bytes": 846666,
+  "sha256": "b2e55d2b640c74d1d372b9b47fc65835ad19fc7b30d544a579378cd721f1697e"
+ },
+ {
+  "kind": "texture",
+  "name": "white_sandstone_blocks_02_Rough.jpg",
+  "path": "assets/white_sandstone_blocks_02_Rough.jpg",
+  "bytes": 2545799,
+  "sha256": "cc26076e4dcf108c3d74d5926866341eed44ac15c8f42ab94fd4de98792c0e95"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-hijab_color.jpg",
+  "path": "assets/cast/woman-in-hijab_color.jpg",
+  "bytes": 229040,
+  "sha256": "dc9038dcf06fe73bb05f5597ad86e37edaeca07cbb3607510ff623c60a53fc6f"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-hijab_normal.jpg",
+  "path": "assets/cast/woman-in-hijab_normal.jpg",
+  "bytes": 243391,
+  "sha256": "bdfcb6c7a14d2d2f532d2d84e79e776e994dbccb161353a3ed35e74406d7da3c"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-hijab_orm.jpg",
+  "path": "assets/cast/woman-in-hijab_orm.jpg",
+  "bytes": 191616,
+  "sha256": "09594a046852c208990d063c991545864321bcadbe1bc736d6082c14bad20e33"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-raincoat_color.jpg",
+  "path": "assets/cast/woman-in-raincoat_color.jpg",
+  "bytes": 303641,
+  "sha256": "06b354be93ecdc0bce8f91de7f0751a9f3ba2734c4c38bc90c565cb2a94710a5"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-raincoat_normal.jpg",
+  "path": "assets/cast/woman-in-raincoat_normal.jpg",
+  "bytes": 302736,
+  "sha256": "3a1720a574382b2c3090e5a84835e12b69da83c9193b01259cc90d9fdbb7fb55"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-raincoat_orm.jpg",
+  "path": "assets/cast/woman-in-raincoat_orm.jpg",
+  "bytes": 224477,
+  "sha256": "68ef32bfbb758ba11567772ace3e5b1c116e75059bc79cdcfd26640401d2772a"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-winter-coat_color.jpg",
+  "path": "assets/cast/woman-in-winter-coat_color.jpg",
+  "bytes": 305145,
+  "sha256": "0503f149be73af6fa736875f789a06151d1cdded94840ad70b9f33b0605ccc14"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-winter-coat_normal.jpg",
+  "path": "assets/cast/woman-in-winter-coat_normal.jpg",
+  "bytes": 413389,
+  "sha256": "94513efe3bff15c3c29cc1fffb5f9fbfaaac189fa0c3aaceb1b5124f2f218d2b"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-in-winter-coat_orm.jpg",
+  "path": "assets/cast/woman-in-winter-coat_orm.jpg",
+  "bytes": 223284,
+  "sha256": "f0212b7de5e1d457691c0a56193495e824e386cf2a0231a94d6871740b3672ee"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-with-shopping-bags_color.jpg",
+  "path": "assets/cast/woman-with-shopping-bags_color.jpg",
+  "bytes": 343853,
+  "sha256": "38133a46a330085df9bffa61eb80d0acb4071ea0c889b458df7f53887e325e31"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-with-shopping-bags_normal.jpg",
+  "path": "assets/cast/woman-with-shopping-bags_normal.jpg",
+  "bytes": 411015,
+  "sha256": "0d992ad9297868bfb7232f686b25d5a3dc47861d9b0297458341399583c81b2e"
+ },
+ {
+  "kind": "texture",
+  "name": "woman-with-shopping-bags_orm.jpg",
+  "path": "assets/cast/woman-with-shopping-bags_orm.jpg",
+  "bytes": 212246,
+  "sha256": "9bd7a3fc1177af5fdfe6c66752e15cc1516b77dd83b6bb9b5e8f1978626968c0"
+ },
+ {
+  "kind": "texture",
+  "name": "young-man-in-leather-jacket_color.jpg",
+  "path": "assets/cast/young-man-in-leather-jacket_color.jpg",
+  "bytes": 350819,
+  "sha256": "239132520e737a175df749b9870660bb3111cd47690338e43e5e66168520d4e0"
+ },
+ {
+  "kind": "texture",
+  "name": "young-man-in-leather-jacket_normal.jpg",
+  "path": "assets/cast/young-man-in-leather-jacket_normal.jpg",
+  "bytes": 349397,
+  "sha256": "1d1888e86691d3cbba97654378a5776153ca84916820cff0c9df74f43dd15f4b"
+ },
+ {
+  "kind": "texture",
+  "name": "young-man-in-leather-jacket_orm.jpg",
+  "path": "assets/cast/young-man-in-leather-jacket_orm.jpg",
+  "bytes": 249708,
+  "sha256": "c105fccdf373390e9d6554c325ba3d368a7bff0c98f60ea3e035a65b9b03d62c"
+ },
+ {
+  "kind": "font",
+  "name": "UnifrakturMaguntia Book",
+  "path": "assets/fonts/UnifrakturMaguntia-Book.ttf",
+  "bytes": 88508,
+  "sha256": "d64afc0547059dd2e4a78da48bda0aba0a9901be58c7f8c201a8b2b6b4492cc8"
+ }
+]

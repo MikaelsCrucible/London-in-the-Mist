@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="UTF-8"><title>THAMES  ·  After rain   |   End titles</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e5e3db;background:#0b1b20;font:32px "Segoe UI",Arial,sans-serif;overflow:hidden}main{position:relative;width:2304px;height:1296px;background:radial-gradient(ellipse at 61% 14%,#203338 0%,#0b1b20 59%,#08181d 100%);overflow:hidden}
+#map,#line{position:absolute;top:0;left:0}
+section{position:absolute;left:154px;top:165px;width:1100px}
+.tag{display:flex;align-items:center;gap:29px;font:500 31px 'Segoe UI',sans-serif;letter-spacing:8px;color:#d9ae7d}
+.tag svg{width:122px;height:61px}
+h1{font:187px/.96 'Baskerville Old Face',Baskerville,'Baskerville MT Std','Baskerville',Garamond,Georgia,serif;letter-spacing:15px;margin:64px 0 0 -5px;color:#f4efe1}
+h2{margin:19px 0 0 5px;display:flex;align-items:center;gap:59px;font:italic 86px/1.15 Garamond,Georgia,serif;color:#ebdfca}
+h2 span{font:56px SimSun,serif;color:#e5e3db;letter-spacing:17px;margin:8px 0 0 0}
+h2 b{height:1px;width:93px;display:block;background:#bd9d73}
+hr{border:0;border-top:1px solid #426060;margin:76px 0 49px 4px;width:995px}
+.meta{display:flex;align-items:baseline;gap:19px;font:33px/1.48 'Segoe UI',Arial,sans-serif;color:#c9d2cf;padding-left:4px}
+.meta em{font:italic 40px Garamond,Georgia,serif;color:#f4efe1}
+.meta b{color:#d9ae7d;font:25px 'Segoe UI',Arial,sans-serif;letter-spacing:4px;width:182px;text-transform:uppercase}
+.meta small{font-size:29px}
+footer{position:absolute;left:158px;bottom:143px;color:#adbfbc;font-size:29px;line-height:1.6;letter-spacing:.18px}
+#code{position:absolute;right:147px;bottom:141px;font:25px/1.66 Consolas,monospace;letter-spacing:1.4px;text-align:right;color:#d9ae7d}
+</style></head>
+<body><main>
+<canvas width="2304" height="1296" id="map"></canvas><canvas width="2304" height="1296" id="line"></canvas>
+<section>
+<div class="tag"><svg viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2.6">
+<path d="M4 39Q18 32 32 39T60 39T88 39T116 39 M4 52Q18 45 32 52T60 52T88 52T116 52 M29 38A31 31 0 1 1 91 39 M60 10V28 M36 21L49 30 M84 21L71 30"/></svg> LONDON &nbsp; / &nbsp; WESTMINSTER</div>
+<h1>THAMES</h1>
+<h2>After Rain <b></b><span>雨歇之后</span></h2>
+<hr>
+<div class="meta"><b>City</b><small>Blender &nbsp;·&nbsp; Cycles &nbsp;&nbsp; / &nbsp;&nbsp; Poly Haven &nbsp;·&nbsp; Mint</small></div>
+<div class="meta"><b>Music</b><em>Waterline</em><small> &nbsp; / &nbsp; Versilian Studios &nbsp;·&nbsp; VSCO 2 CE</small></div>
+<div class="meta"><b>Field</b><small>Joseph Sardin &nbsp;·&nbsp; DavidGreck &nbsp;&nbsp; / &nbsp;&nbsp; BigSoundBank</small></div>
+</section>
+<footer>© OpenStreetMap contributors &nbsp;&nbsp;·&nbsp;&nbsp; openstreetmap.org/copyright &nbsp;&nbsp;·&nbsp;&nbsp; ODbL 1.0<br>
+© Environment Agency copyright and/or database right 2022. All rights reserved.<br>
+Contains public sector information licensed under the Open Government Licence v3.0.</footer>
+<div id="code">17A.2 &nbsp; / &nbsp; 530454.6 E &nbsp; 180274.1 N<br>GOLDEN JUBILEE FOOTBRIDGE</div>
+</main><script src="../docs/atlas/plan.js"></script>
+<script>
+"use strict";
+const {paths,routes,poses}=window.THAMES, tour=routes[13], view=document.querySelector("#map").getContext("2d"), pen=document.querySelector("#line").getContext("2d")
+const ox=1800,oy=554,sc=1.12;
+function path(name,fill,stroke,width=1){
+ const pl=new Path2D(paths[name])
+ if(fill){view.fillStyle=fill;view.fill(pl,"evenodd")}
+ if(stroke){view.lineWidth=width;view.strokeStyle=stroke;view.stroke(pl)}
+}
+view.save()
+view.translate(ox,oy);view.scale(sc,sc)
+path("parks","#1c3334")
+path("water","#203b44","#587478",1.05)
+path("walk",null,"#243e40",1.1);path("street",null,"#314445",2.5);path("major",null,"#3b5255",3.2)
+path("city","#253639","#405355",.74);path("deep","#2c4145","#476064",1)
+path("key","#385154","#729091",1.21)
+path("pier","#22353b","#55787a",1.32);path("bridge","#314549","#769192",1.49)
+path("rail",null,"#2d3738",1.68);path("wheel",null,"#c2b08a",4.25)
+view.restore()
+function mask(x,y,a,b,stops){
+ const grad=view.createLinearGradient(x,y,a,b)
+ for(const [p,v] of stops)grad.addColorStop(p,"rgba(0,0,0,"+v+")")
+ view.fillStyle=grad;view.fillRect(0,0,2304,1296)
+}
+view.globalCompositeOperation="destination-in"
+mask(0,0,2304,0,[[0,0],[.36,0],[.502,.058],[.631,.8],[.701,1],[.886,1],[1,.416]])
+mask(0,0,0,1296,[[0,.37],[.205,1],[.641,1],[.825,.155],[.93,.032],[1,0]])
+const stops=[
+ [0,0,51,-12,"Golden Jubilee",1],[1,843.6314,-38,54,"Westminster",0],
+ [2,1220.7543,51,4,"Queen’s Walk",1]]
+function line(t){
+ pen.clearRect(0,0,2304,1296)
+ const when=Math.min(1,Math.max(0,(t-6)/99))
+ const end=tour.length*(when*.56+(3*when*when-2*when*when*when)*.44)
+ pen.save()
+ pen.lineJoin="round";pen.lineCap="round";pen.strokeStyle="#d9aa76";pen.lineWidth=4.72
+ let prev,last
+ pen.beginPath()
+ for(const [d,x,y] of tour.points){
+   const p=[ox+x*sc,oy-y*sc]
+   if(!prev){pen.moveTo(...p);prev=[d,...p];continue}
+   if(d>end){
+     const frac=(end-prev[0])/(d-prev[0])
+     last=[prev[1]+frac*(p[0]-prev[1]),prev[2]+frac*(p[1]-prev[2])]
+     pen.lineTo(...last);break
+   }
+   pen.lineTo(...p);last=p;prev=[d,...p]
+ }
+ pen.stroke()
+ pen.fillStyle="#ffdaa0";pen.beginPath();pen.arc(...last,7.23,0,Math.PI*2);pen.fill()
+ for(const [i,dist,dx,dy,stamp,right] of stops){
+   const pose=poses.find(p=>Number(p.camera)==i+1),x=ox+pose.x*sc,y=oy-pose.y*sc
+   const active=dist<=end
+   pen.strokeStyle=active?"#ebbf88":"#90a6a6";pen.lineWidth=2.3
+   pen.fillStyle=active?"#eac192":"#233b3f";pen.beginPath();pen.arc(x,y,26,0,Math.PI*2);pen.fill();pen.stroke()
+   pen.font="bold 24px Consolas,monospace";pen.textAlign="center";pen.textBaseline="middle";pen.fillStyle=active?"#0c1c20":"#c4d2d1";pen.fillText("0"+(i+1),x,y+2.5)
+   pen.textAlign=right?"left":"right";pen.lineWidth=8;pen.strokeStyle="rgba(11,27,32,.91)";pen.fillStyle=active?"#f5ead6":"#becac7"
+   pen.font="italic 40px Garamond,Georgia,serif";pen.strokeText(stamp,x+dx,y+dy);pen.fillText(stamp,x+dx,y+dy)
+ }
+ pen.restore()
+}
+window.seekFrame=line;line(143)
+</script></body></html>

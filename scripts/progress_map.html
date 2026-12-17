@@ -1,0 +1,108 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>伦敦漫游 | 全图范围与建模进度</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9f0f4;color:#132f43;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-size:14px}
+.board{position:relative;margin:auto;max-width:1920px;overflow:hidden;background:#fff}
+.map{display:block;width:100%;height:auto}
+svg{position:absolute;inset:0;width:100%;height:auto;pointer-events:none}
+path{stroke-linejoin:round;stroke-linecap:round;fill:none}
+.measure{font:700 14px "Segoe UI";letter-spacing:.5px;text-anchor:middle}
+.panel{position:absolute;left:7.1%;width:20.2%;top:11.9%;font-size:clamp(11px,1.1vw,20px);border:1px solid #dde6e9;border-radius:1.3em;background:#fff;box-shadow:0 .25em 1.8em #1137532b;padding:1.38em 1.24em}
+.chap{font:700 .82em "Segoe UI";color:#0c755b;letter-spacing:.13em}
+h1{margin:.28em 0 .48em;font-weight:750;font-size:1.51em;letter-spacing:.005em}
+.big{font:700 2.47em/1 "Segoe UI";color:#132f43}.big span{font-size:.57em;margin-left:.25em}
+.sub{font-size:.93em;color:#4e6273;margin:.45em 0 1em}
+hr{border:0;border-top:1px solid #dbe3e9;margin:1em 0}
+.key{display:flex;align-items:center;gap:.72em;padding:.34em 0;width:100%;border:0;background:#fff;font:inherit;color:#173546;text-align:left;cursor:pointer}
+.key:hover{background:#f0f6f7;border-radius:5px}.key[aria-pressed=false]{opacity:.54}
+.key em{font-style:normal;font-size:.945em;font-weight:640}
+.bar{display:inline-block;min-width:2.14em;border-top:.27em solid var(--c);border-radius:1px}
+.dashed .bar{border-top-style:dashed}
+.dots .bar{border-top-style:dotted}
+.key span{margin-left:auto;display:inline-flex;width:1.42em;height:1.42em;align-items:center;justify-content:center;background:#f0f4f6;border-radius:50%;font:700 .85em "Segoe UI";color:#5a6e7c}
+[aria-pressed=true] span:before{content:'✓'}[aria-pressed=false] span:before{content:'+'}
+.descr{font-size:.866em;color:#59707d;line-height:1.62;margin:.32em 0 .66em}
+.note{font-size:.86em;line-height:1.62;border-radius:.69em;padding:.71em .85em;color:#315366;background:#edf4f7}
+.controls{display:flex;justify-content:space-between;gap:.6em;align-items:center;font-size:.84em;margin-top:1em}
+a{color:#0869b6;text-decoration:none;font-weight:620}.controls small{font-size:1em;color:#546979}
+.cam{cursor:pointer;pointer-events:all;fill:#2276d9;stroke:#fff;stroke-width:1.7}.cam:hover,.cam:focus{fill:#14446a;stroke-width:3.6;outline:none}
+.hide{display:none}
+#modal{position:absolute;background:#071a29fa;inset:0;color:white;z-index:5;padding:2.5%}
+#modal img{display:block;max-height:91%;max-width:100%;margin:auto;border-radius:.5em}
+#modal .row{display:flex;justify-content:space-between;align-items:center;gap:1em;margin-bottom:9px}
+#modal button{background:#fff;color:#042f47;border:0;padding:8px 20px;font:inherit;cursor:pointer;border-radius:.7em}
+#modal a{color:#aadedf}
+@media(max-width:1020px){.panel{position:relative;left:auto;top:auto;font-size:15px;margin:12px;width:auto}.board{min-width:600px}svg{height:auto}#modal{height:56.25vw;min-height:320px}}
+</style></head><body>
+<main class="board">
+<img class="map" alt="谷歌地图的伦敦中心城区原图，保留原屏幕上的署名和比例尺" src="Google_14z_London_20261216.jpg">
+<svg id="layers" viewBox="0 0 1280 720" role="img" aria-label="红色实线是项目主体边界，绿色虚线圈出重点细化的位置，蓝点可打开历史实机画面">
+<defs><clipPath id="area"><path id="clipper" style="fill:white"/></clipPath></defs>
+<g clip-path="url(#area)"><g id="buildings"/><g id="specific"/><g id="walks"/></g><g id="edge"/><g id="pins" class="hide"/>
+</svg>
+<aside class="panel">
+<div class="chap">LONDON &nbsp; / &nbsp; UE5 &nbsp; · &nbsp; 21</div>
+<h1>伦敦漫游建模范围</h1>
+<div class="big">16.13<span>km²</span></div>
+<div class="sub">4.30 × 3.75 公里，含泰晤士河</div>
+<hr>
+<button class="key" data-id="edge" aria-pressed="true" style="--c:#d7224a"><i class="bar"></i><em>主体建模范围</em><span></span></button>
+<button class="key dashed" data-id="walks" aria-pressed="true" style="--c:#007451"><i class="bar"></i><em>已细化的核心步行段</em><span></span></button>
+<button class="key dashed" data-id="specific" aria-pressed="true" style="--c:#6532af"><i class="bar"></i><em>有据细化的局部门面</em><span></span></button>
+<p class="descr" id="des"></p>
+<button class="key" data-id="buildings" aria-pressed="true" style="--c:#1e7fb8"><i class="bar" style="opacity:.7"></i><em>已建的商铺与住宅立面</em><span></span></button>
+<p class="descr" id="stock"></p>
+<button class="key dots" data-id="pins" aria-pressed="false" style="--c:#2276d9"><i class="bar"></i><em id="nc">打开实机机位</em><span></span></button>
+<hr>
+<div class="note">虚线为方便辨认而放宽，范围内仍有待细化的建筑。各图层可点按开关。</div>
+<div class="controls"><small>2026 年 12 月 16 日</small><a href="https://www.google.com/maps/@51.50164,-0.1300929,14z?hl=zh-CN" target="_blank" rel="noopener">Google 地图 ↗</a></div>
+</aside>
+<section id="modal" class="hide"><div class="row"><span id="shotText">实机机位</span><a id="open" target="_blank">原始截图 ↗</a><button id="exit">返回地图 ×</button></div><img id="picture" alt="从对应实机机位拍摄的版本画面"></section>
+</main>
+<script>
+const data=__GEOMETRY__;
+const id=s=>document.getElementById(s);
+function draw(layer,node,props){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',node);
+ for(let [k,v]of Object.entries(props))el.setAttribute(k,v);
+ id(layer).append(el);return el;
+}
+function line(layer,d,color,w,more={}){return draw(layer,'path',{d,stroke:color,'stroke-width':w,...more})}
+id('des').textContent='绿色沿 '+data.nt+' 条导览路线标示。紫色标示 '+data.np+' 处单独建模门面及 '+data.nr+' 处依据文献或照片细化的住宅立面。';
+id('stock').textContent=data.ns.toLocaleString('en-US')+' 处商铺和 '+data.nh.toLocaleString('en-US')+' 处住宅立面，含按资料推算的部分。';
+id('nc').textContent='查看 '+data.cameras.length+' 个实机机位';
+id('clipper').setAttribute('d',data.outer)
+line('buildings',data.shops,'#116a9c',1.95,{opacity:.53})
+line('buildings',data.homes,'#116a9c',1.95,{opacity:.53})
+line('edge',data.outer,'white',7.2)
+line('edge',data.outer,'#d7224a',4.1)
+function caption(x,y,w,h,angle,text,bg){
+ let box=draw('edge','g',{transform:'translate('+x+' '+y+') rotate('+angle+')'})
+ let bg1=draw('edge','rect',{x:-w/2,y:-h/2,width:w,height:h,rx:5,fill:bg})
+ let label=draw('edge','text',{class:'measure',y:4.6,fill:'white'})
+ label.textContent=text;box.append(bg1,label)
+}
+caption(702,78,110,24,1.46,'4.30 km','#b6173a')
+caption(1117,368,102,24,91.46,'3.75 km','#b6173a')
+function ring(id,d,col,dash,w,fill){
+ line(id,d,'#fff',w+2.5,{opacity:.95,style:'fill:'+fill,'fill-opacity':.13})
+ line(id,d,col,w,{'stroke-dasharray':dash})
+}
+ring('specific',data.records,'#6532af','3.8 4',2.1,'#aa87e3')
+ring('specific',data.front,'#6532af','5.5 4.5',2.95,'#aa87e3')
+ring('walks',data.close,'#007451','7.2 5.8',2.95,'#1ac87b')
+line('walks',data.tracks,'white',3.2,{opacity:.72})
+line('walks',data.tracks,'#008868',1.58,{opacity:.88})
+function show(url){
+ let copy=url.split('/');
+ id('modal').classList.remove('hide');id('shotText').textContent='历史打包版实机记录  /  '+copy[1]+'  /  '+copy[2].slice(0,-4);
+ id('picture').src='../'+url;id('open').href='../'+url;id('exit').focus();
+}
+data.cameras.forEach(([cx,cy,url],i)=>{
+ let spot=draw('pins','circle',{cx,cy,r:4.7,class:'cam',tabindex:0,role:'button','aria-label':'实机机位 '+(i+1)});
+ spot.onclick=()=>show(url);spot.onkeydown=e=>{if(e.key==='Enter')show(url)};
+});
+document.querySelectorAll('[data-id]').forEach(b=>{b.onclick=()=>{let p=b.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',!p);id(b.dataset.id).classList.toggle('hide',p)}});
+id('exit').onclick=()=>id('modal').classList.add('hide');
+document.onkeydown=e=>{if(e.key==='Escape')id('exit').click()};
+</script></body></html>

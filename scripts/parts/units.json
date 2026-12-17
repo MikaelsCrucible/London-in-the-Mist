@@ -1,0 +1,188 @@
+{
+ "tools": [
+  "工程查询与增量缓存",
+  "dev lens reuse parts_check",
+  "module_index.json / build/parts",
+  "dev.ps1 list"
+ ],
+ "core": [
+  "米制原始几何 → UE 分区、实例和资源清单",
+  "pack bootstrap partition export kit_bake materials textures skycube visibility grade reference pigments drape",
+  "build/mesh/*.bin",
+  "pack.py binary"
+ ],
+ "survey": [
+  "地理和商业资料 → 建筑记录",
+  "address_book edge_source fsa_places lbsm_envelope listed_terraces locate_units reference_index photo_refs street_sources street_register trade_census roof_check",
+  "data/addresses / data/evidence",
+  "reference_index.py loc"
+ ],
+ "city": [
+  "地块、街道高程、建筑壳与窗",
+  "frontages boroughs city_grade fabric_survey levels infill hosted neighbourhoods stockroom street_levels street_trees streetscape",
+  "build/tenements/frontages.npz",
+  "city_grade.py Grade.transform"
+ ],
+ "ground": [
+  "地面碰撞与门口检测",
+  "street_walk approaches contacts contact public_sites high_street_exam check_foot qa_geometry",
+  "build/fabric/extendedFootings.json",
+  "public_sites.py floor_init"
+ ],
+ "roads": [
+  "街道与路缘 → 独立分区",
+  "carriageways granite cross_section paving_tiles paving_bind kerb_exam",
+  "build/public/roads/sheets/{Streets,Kerb}.json",
+  "paving_bind.py bring"
+ ],
+ "spans": [
+  "六座过河通道，分离道路、桥面和护栏",
+  "span_schema river_profile bridge_draw river_spans bridge_roads bridge_steps bridge_rail bridge_wire bridge_exam bridge_trim",
+  "build/public/roads/sheets/Spans.json",
+  "river_profile.py Section.profile"
+ ],
+ "props": [
+  "电话亭、站牌、邮筒、灯笼和街具",
+  "civic_register fittings ironwork kiosk_sources service_flags lisle_street",
+  "build/public/street_items.json",
+  "civic_register.py"
+ ],
+ "facade": [
+  "可复用门窗、材料切面、招牌字体",
+  "bricks craft joinery workshop lettering letters mixed_type fascia_type facade_slice street_fragments",
+  "按输入墙段生成局部网格",
+  "joinery.py Module.block"
+ ],
+ "shops": [
+  "商业门面、店内陈列与凹门洞",
+  "bill_of_fare confectioners equipment rebate retail shopfitters",
+  "build/{set}/tenants.csv",
+  "rebate.py rebuild"
+ ],
+ "housing": [
+  "普通住宅、历史排屋和庭院",
+  "london_rows row_joinery street_houses terrace_sections terraces courts corner_house",
+  "build/{set}/residential_fronts.csv",
+  "street_houses.py"
+ ],
+ "historic": [
+  "逐处考证的酒吧、商铺、地标和码头",
+  "whitehall wardour east_wardour spring_gardens paifang gerrard carillon lanterns swiss_court lambeth_pier landings quay_patch woods_quay",
+  "build/{set}/survey_fronts.csv",
+  "swiss_court.py"
+ ],
+ "people": [
+  "行人路径、服装和活动",
+  "promenade tailor ThamesLife ThamesPavements",
+  "build/public/Pavement.bin",
+  "promenade.py stage"
+ ],
+ "traffic": [
+  "交通与角色避让",
+  "roadways transit circulation headways ThamesTraffic",
+  "build/{set}/new_traffic.json",
+  "roadways.py enlist"
+ ],
+ "game": [
+  "移动、镜头、碰撞和动态流送",
+  "ThamesWalker ThamesAccess ThamesDistrict ThamesData ThamesSound ThamesOptions Thames Thames.Target ThamesEditor.Target Thames.Build ambience channel",
+  "Thames/Source/Thames",
+  "ThamesWalker.cpp Step"
+ ],
+ "map": [
+  "游戏地图、菜单与界面",
+  "ThamesHUD ThamesPanel ThamesAtlas atlas",
+  "Thames/Source/Thames",
+  "ThamesAtlas.cpp"
+ ],
+ "gfx": [
+  "UE 材质与动态着色",
+  "Surface Displace Cloud ForgeSurface",
+  "scripts/shaders",
+  "Surface.hlsl"
+ ],
+ "bake": [
+  "导入、地图合并、HLOD 与打包",
+  "ForgeGeometry ForgeIO ForgeMap SurveyBakeCommandlet ThamesBlockBuilder ThamesForge ThamesForge.Build world settings set_map compile editor package streets",
+  "packages/{stage}/Windows/Thames.exe",
+  "streets.py"
+ ],
+ "views": [
+  "复拍机位和图像对照",
+  "civic_views compare door_lenses leicester_square_exam on_foot parish_views plates quays_review row_views second_views shops_review wardour_qa london_extent area_plate progress_map",
+  "captures / reports",
+  "on_foot.py save"
+ ],
+ "qa": [
+  "实机验证、帧时间、显存和路线",
+  "access analyse audit footchecks insights lab nvidia passages probe trace_metrics trial ThamesTest ThamesMeter",
+  "captures/{run}/engine.log",
+  "analyse.py"
+ ],
+ "first": [
+  "第一版范围与冻结增量",
+  "film_add film_zone film_stage film_light ThamesFilmLight film_exam film_grade",
+  "build/first",
+  "film_zone.py source"
+ ],
+ "lion": [
+  "48 Parliament Street 酒吧及花篮",
+  "red_lion planters",
+  "build/first/Lion.json",
+  "red_lion.py front"
+ ],
+ "homes": [
+  "首批住宅窗、蓝牌与门前细节",
+  "film_sashes film_mews film_steps",
+  "build/first",
+  "film_sashes.py fitting"
+ ],
+ "trade": [
+  "首批专项店面与商铺陈列",
+  "film_trade film_type film_kitchen film_inns film_landings film_tracklight film_plaza film_plates",
+  "build/first",
+  "film_trade.py Unit"
+ ],
+ "chime": [
+  "瑞士广场机械钟",
+  "film_chimes film_motion film_cantons",
+  "build/first",
+  "film_chimes.py procession"
+ ],
+ "courts": [
+  "绿紫内住宅补细与门廊",
+  "film_courts film_renew film_survey",
+  "build/first",
+  "film_courts.py houses_in_set"
+ ],
+ "standard": [
+  "普通商业街店铺及灯光",
+  "film_shopbook film_fixtures film_prints film_show",
+  "build/first",
+  "film_shopbook.py outlets"
+ ],
+ "refit": [
+  "门窗或货柜的单处修复",
+  "film_recut film_pastry film_renew",
+  "build/first",
+  "film_recut.py variant"
+ ],
+ "gable": [
+  "白熊酒吧和三灯笼的立面",
+  "film_gable",
+  "build/first",
+  "film_gable.py lanterns"
+ ],
+ "arcade": [
+  "桥街和威斯敏斯特站",
+  "film_arcade",
+  "build/first",
+  "film_arcade.py bs"
+ ],
+ "streetlife": [
+  "街道生活单独维护，完成建筑前仅限索引",
+  "lane_extract",
+  "build/streetlife",
+  "lane_extract.py run"
+ ]
+}

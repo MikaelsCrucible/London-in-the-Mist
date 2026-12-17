@@ -1,0 +1,93 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Games",
+  "Description": "Thames | Westminster & the South Bank. A walk after the rain.",
+  "Modules": [
+    {
+      "Name": "Thames",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    },
+    {
+      "Name": "ThamesForge",
+      "Type": "Editor",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "PythonScriptPlugin",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "Name": "EditorScriptingUtilities",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "Name": "DLSS",
+      "Enabled": true,
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    },
+    {
+      "Name": "StreamlineCore",
+      "Enabled": true,
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    },
+    {
+      "Name": "StreamlineDLSSG",
+      "Enabled": true,
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    },
+    {
+      "Name": "StreamlineReflex",
+      "Enabled": true,
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    },
+    {
+      "Name": "StreamlineNGXCommon",
+      "Enabled": true,
+      "PlatformAllowList": [
+        "Win64"
+      ]
+    },
+    {
+      "Name": "Fab",
+      "Enabled": false
+    },
+    {
+      "Name": "Bridge",
+      "Enabled": false
+    },
+    {
+      "Name": "ModelingToolsEditorMode",
+      "Enabled": false
+    },
+    {
+      "Name": "LiveLink",
+      "Enabled": false
+    },
+    {
+      "Name": "OnlineSubsystemEOS",
+      "Enabled": false
+    },
+    {
+      "Name": "AndroidFileServer",
+      "Enabled": false
+    }
+  ]
+}

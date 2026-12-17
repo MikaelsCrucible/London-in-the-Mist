@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.ico binary
+*.jpg binary
+*.png binary
+*.uasset binary
+*.umap binary
+*.blend binary
+*.inl linguist-generated=true
