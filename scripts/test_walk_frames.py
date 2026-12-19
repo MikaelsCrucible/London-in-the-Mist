@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from walk_frames import summarize
+from walk_frames import gc_intervals, hitch_window, summarize
 
 
 class WalkFramesTests(unittest.TestCase):
@@ -89,6 +89,37 @@ class WalkFramesTests(unittest.TestCase):
         self.rows[3]["leg"] = 1
         self.assertIn("-THBack=350", self.measure()["extra"])
 
+    def test_hitch_window_separates_elapsed_time_from_position(self):
+        rows = [dict(frame=i+1, t=100+i/10, x=-16250+(i-800)*30, y=-32461,
+                     cells=i, visible=4, ram_mib=1500, local_mib=3400, ms=12)
+                for i in range(850)]
+        for i, ms in [(209, 100), (210, 20), (225, 40), (240, 90), (815, 32), (830, 70)]:
+            rows[i]["ms"] = ms
+        data = hitch_window("test", rows)
+        self.assertEqual((data["frames"], data["gt16_67"], data["gt33_33"]), (30, 2, 1))
+        self.assertEqual((data["peak_at_s"], data["peak_ms"]), (22.5, 40))
+        self.assertEqual((data["cells_22"], data["cells_23"]), (220, 230))
+        self.assertEqual((data["pass_at_s"], data["pass_ms"]), (81.5, 32))
+        self.assertEqual((data["cells_in"], data["cells_out"]), (800, 829))
+        self.assertEqual(data["pass_gc_count"], "")
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            hitch_window("short", rows[:240])
+        with self.assertRaisesRegex(ValueError, "complete eastbound"):
+            hitch_window("partial", rows[:820])
+        with self.assertRaisesRegex(ValueError, "memory sample"):
+            hitch_window("missing", rows[:220] + rows[230:])
+        rows[810]["x"] -= 60
+        with self.assertRaisesRegex(ValueError, "complete eastbound"):
+            hitch_window("reversal", rows)
+        rows[810]["x"] += 60
+        rows[810]["y"] = 0
+        with self.assertRaisesRegex(ValueError, "complete eastbound"):
+            hitch_window("interrupted", rows)
+
+    def test_hitch_window_rejects_other_routes(self):
+        with self.assertRaisesRegex(ValueError, "Route11"):
+            self.measure(window=True)
+
     def test_gc_stages_are_from_one_collection_interval(self):
         for row in self.rows:
             row.update(gc_pre_ms=0, gc_reach_ms=0, gc_post_ms=0)
@@ -98,6 +129,41 @@ class WalkFramesTests(unittest.TestCase):
         self.assertEqual(data["largest_gc_frame"], "2")
         self.assertEqual(float(data["largest_gc_pre_ms"]), .2)
         self.assertEqual(float(data["peak_gc_ms"]), 2.5)
+
+    def test_gc_intervals_keep_partial_stages_and_exclude_warmup(self):
+        self.finish.update(parallel_gc=1)
+        for row in self.rows:
+            row.update(gc_pre_ms=0, gc_reach_ms=0, gc_post_ms=0)
+        self.rows[1].update(gc_count=2, gc_ms=2.8, gc_pre_ms=.2, gc_reach_ms=2.5, gc_post_ms=.1)
+        self.measure()
+        first, last = gc_intervals(self.folder)
+        self.assertEqual((first["frame"], first["time"], first["count"], first["complete"]), (2, 0, 2, 1))
+        self.assertEqual((last["frame"], last["time"], last["total"], last["complete"]), (4, .21, 2.5, 0))
+        self.assertEqual(last["cap"], "")
+        self.rows[3]["gc_pre_ms"] = 5
+        self.measure()
+        with self.assertRaisesRegex(ValueError, "Invalid GC"):
+            list(gc_intervals(self.folder))
+
+    def test_gc_intervals_require_instrumentation(self):
+        self.measure()
+        with self.assertRaisesRegex(ValueError, "instrumentation"):
+            list(gc_intervals(self.folder))
+        for r in self.rows:
+            r.update(gc_pre_ms=0)
+        with self.assertRaisesRegex(ValueError, "Incomplete GC"):
+            self.measure(allow_unverified=True)
+
+    def test_gc_intervals_without_events(self):
+        self.finish.update(parallel_gc=0)
+        for r in self.rows:
+            r.update(gc_pre_ms=0, gc_reach_ms=0, gc_post_ms=0, gc_count=0, gc_ms=0)
+        self.measure()
+        self.assertEqual(list(gc_intervals(self.folder)), [])
+        self.rows[-1]["gc_ms"] = 1
+        self.measure()
+        with self.assertRaisesRegex(ValueError, "without collection"):
+            list(gc_intervals(self.folder))
 
 
 if __name__ == "__main__":

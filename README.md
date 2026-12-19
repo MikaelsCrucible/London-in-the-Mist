@@ -38,9 +38,15 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ![自然环境设置页，蓝调时刻和六种河景预览](docs/screens/weather.jpg)
 
-性能分支已完成[独立 Development 包对照](docs/PERFORMANCE.md#独立-development-包对照)。路线 11 的两次分段流送热运行 P99 为 11.84 和 11.94 ms，首轮为 22.42 ms。编辑器 22 秒附近的长帧未在独立包中复现。
+## 性能分支
 
-随后加入了 [Cook 阶段生成的灯光缓存](docs/PERFORMANCE.md#灯光缓存对照)。同一 Development 包四对热启动实测，启用缓存后启动到就绪每次缩短 0.67–0.94 秒，游戏线程等待灯光数据的中位数从 660 ms 降至 32 ms。步行帧时间接近。以上数据来自性能分支，发行页的 1.0 包仍为原版。
+[与发行版 1.0 的游戏内对照](docs/PERFORMANCE.md#发行版与优化版游戏内对照)在 RTX 4060 Laptop 上使用 1080p、DLSS Quality、关闭帧生成的 Shipping 程序。路线 15 花园从 44.20 提升到 57.98 FPS，P99 从 34.90 降到 21.98 ms。路线 11 从 122.01 提升到 129.90 FPS，最慢帧从 25.15 增至 36.78 ms。两段工作集峰值中位数均下降约 50 MiB。发行页仍提供原版。
+
+[漫游画质](docs/PERFORMANCE.md#距离画面和显存)缩短部分远处植被的绘制和风动距离，摄影模式保留原范围。[动画采样](docs/PERFORMANCE.md#动画采样内存)共享相同曲线，全部 2,823,743 个采样点逐字节核验通过，数组由 107.73 MiB 减至 67.57 MiB。[旧性能分支对照](docs/PERFORMANCE.md#漫游植被和内存的配对结果)中有一次 129.82 ms 长帧与垃圾回收重叠，另有[路线 11 固定位置的波动](docs/PERFORMANCE.md#按位置复核路线-11)。
+
+性能分支已完成[独立 Development 包对照](docs/PERFORMANCE.md#独立-development-包对照)。路线 11 的两次分段流送热运行 P99 为 11.84 和 11.94 ms，首轮为 22.42 ms。这几轮 Development 测试未复现编辑器 22 秒附近的长帧。
+
+随后加入了 [Cook 阶段生成的灯光缓存](docs/PERFORMANCE.md#灯光缓存对照)。同一 Development 包四对热启动实测，启用缓存后启动到就绪每次缩短 0.67–0.94 秒，游戏线程等待灯光数据的中位数从 660 ms 降至 32 ms。步行帧时间接近。
 
 [Windows 可见窗口启动对照](docs/PERFORMANCE.md#shipping-启动器对照)使用发行版 1.0 和性能分支的 Shipping 启动器。1080p 三对热运行中，从启动到首页可见的中位数分别为 9.85 和 9.52 秒，确认自由漫游后约 0.20 秒显示街景。
 
@@ -64,9 +70,3 @@ For the Windows build, download **both** Win64 parts from the [release](https://
 ---
 
 © OpenStreetMap contributors · [ODbL](https://www.openstreetmap.org/copyright). Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Credits](docs/Mist_Credits.txt) cover additional materials, people, audio, Unreal Engine and NVIDIA technology. Public access to this repository does not change the terms of third-party assets or grant a general licence to the project.
-
-[Shipping 游戏内帧时间和内存对照](docs/PERFORMANCE.md#shipping-漫游与长帧)覆盖路线 11 的短途与转向步行，以及路线 15 的花园路段。新增逐帧记录区分关卡切换和垃圾回收，支持没有引擎日志的 Shipping 包。
-
-[独立包动画采样](docs/PERFORMANCE.md#动画采样内存)共享相同曲线。PlaneWalk 的全部 2,823,743 个采样点逐字节核验通过，动画数据由 107.73 MiB 减至 67.57 MiB。
-
-[漫游植被与内存的 Shipping 对照](docs/PERFORMANCE.md#漫游植被和内存的配对结果)中，花园三轮中位数从 44.21 提升到 57.81 FPS，P99 从 34.57 降到 22.08 ms。路线 11 从 121.32 提升到 129.71 FPS，工作集峰值中位数降低约 485 MiB，但一次 129.82 ms 长帧与 GC 重叠。漫游模式缩短部分远处植被细节和风动距离，摄影模式保留原范围。
