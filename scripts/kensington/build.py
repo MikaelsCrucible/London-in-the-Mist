@@ -20,12 +20,12 @@ def dump(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(',', ':')), 'utf-8')
 
 
-def cells():
-    x0, y0, x1, y1 = DOMAIN.bounds
+def cells(domain=DOMAIN):
+    x0, y0, x1, y1 = domain.bounds
     for i in range(math.floor(x0 / SIZE), math.ceil(x1 / SIZE)):
         for j in range(math.floor(y0 / SIZE), math.ceil(y1 / SIZE)):
             box = sh.box(i * SIZE, j * SIZE, (i + 1) * SIZE, (j + 1) * SIZE)
-            clip = DOMAIN.intersection(box)
+            clip = domain.intersection(box)
             if clip.area:
                 yield f'SK_{i}_{j}', sh.box(*clip.bounds)
 
@@ -173,7 +173,7 @@ def unique_footprints(items):
         yield g, meta
 
 
-def build(items, survey, info, out, *, replacements=()):
+def build(items, survey, info, out, *, replacements=(), domain=DOMAIN):
     items = list(unique_footprints(items))
     out.mkdir(parents=True, exist_ok=True)
     campus, = [g for g, p in items if p['layer'] == 'campus']
@@ -184,7 +184,7 @@ def build(items, survey, info, out, *, replacements=()):
     tree = sh.STRtree([g for g, p in items])
     fields = surfaces(items)
     tiles = []
-    for key, box in cells():
+    for key, box in cells(domain):
         local = [items[i] for i in sorted(tree.query(box.buffer(32)))]
         ground = terrain(fields, box, survey)
         seen = set()
@@ -199,7 +199,7 @@ def build(items, survey, info, out, *, replacements=()):
         dump(out / f'{key}.json', dict(**entry, credit=CREDIT, features=features, ground=ground, buildings=shells))
         tiles.append(entry)
 
-    data = list(vectors(items, DOMAIN))
+    data = list(vectors(items, domain))
     features = {(p['layer'], p['id']): p for _, p in data}
     counts = Counter(p['layer'] for p in features.values())
     methods = Counter(p['method'] for p in features.values() if 'method' in p)
@@ -208,7 +208,7 @@ def build(items, survey, info, out, *, replacements=()):
         if 'width' in p:
             lengths[p['layer']] += geom.length
     manifest = dict(credit=CREDIT, source=info, crs='EPSG:27700', origin=ORIGIN, axes='east,north,AOD metres',
-                    area_m2=DOMAIN.area, boundary=list(DOMAIN.exterior.coords), size=SIZE,
+                    area_m2=domain.area, boundary=list(domain.exterior.coords), size=SIZE,
                     counts=counts, heights=methods, lengths_m={k: round(v, 2) for k, v in lengths.items()}, tiles=tiles)
     if replacements:
         manifest['custom_models'] = sorted(replacements)

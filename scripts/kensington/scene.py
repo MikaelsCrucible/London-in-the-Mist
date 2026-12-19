@@ -18,8 +18,9 @@ def main():
     if not bpy.app.background or bpy.data.filepath:
         raise RuntimeError('Use a fresh background Blender process')
     folder = Path(__file__).resolve().parents[2] / 'build/kensington'
-    detailed = '--walk' in sys.argv
-    directory = folder / ('walk' if detailed else 'tiles')
+    gardens = '--gardens' in sys.argv
+    detailed = '--walk' in sys.argv or gardens
+    directory = folder / ('gardens' if gardens else 'walk' if detailed else 'tiles')
     if detailed:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from forms import COLORS

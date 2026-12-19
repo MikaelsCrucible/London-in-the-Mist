@@ -36,6 +36,11 @@ const colors={green:'#bdd3b4',water:'#92c2cf',campus:'#d0e3dc',walk:'#fffef5',pl
 const order=['green','campus','water','plaza','walk','cycle','road','building'];
 const places=[['IC 校园',-3800,-673,820],['South Ken 站',-3640,-1175,560],['博物馆',-3680,-919,790],
               ['Knightsbridge',-2700,-440,1120],['全区',-3315,-768,2590]];
+const parks=info.boundary.some(p=>p[1]>0);
+if(parks){
+ places[4]=['全区',-3507,-320,3030];
+ places.push(['Kensington Gardens',-4105,185,1650],['Serpentine',-3260,172,1420]);
+}
 const stations={'w101322161':'South Kensington','w80693041':'Gloucester Road'};
 const labels={"Queen's Tower":"Queen’s Tower","Royal Albert Hall":"Royal Albert Hall",
  "Imperial College Main Entrance":"IC · Main Entrance","Abdus Salam Library":"Abdus Salam Library",
@@ -56,7 +61,7 @@ $('stats').textContent=(info.area_m2/1e6).toFixed(2)+' km²　·　'+info.counts
 let X,Y,s,W,H,L,T,chosen,drag,view=0;
 function go(i){
  view=i;
- const [name,x,y,span]=places[i];X=x;Y=y;s=Math.min((W-L)/span,(H-T)/(i===4?1700:span*.83));
+ const [name,x,y,span]=places[i];X=x;Y=y;s=Math.min((W-L)/span,(H-T)/(i===4?(parks?2660:1700):span*.83));
  [...$('places').children].forEach((b,j)=>b.classList.toggle('active',j===i));
  chosen=null;$('title').textContent=i?name:'帝国理工南肯辛顿校区';
  $('note').textContent=i===4?'东侧虚线标记旧地图底板的西界。':'蓝绿为校内建筑，橙色为地标。拖动平移，滚轮缩放，点击查看楼高估算。';
@@ -100,6 +105,11 @@ function draw(){
  }
  const n=[10,20,50,100,200,500].filter(v=>v*s<130).pop()||10;
  c.fillStyle='#153e42';c.fillRect(23,H-52,s*n,3);label(n+' m',23+n*s/2,H-60);
+ if(parks){
+  for(const [name,x,y] of [['Albert Memorial',-3921,-261],['Kensington Palace',-4640,30],['Round Pond',-4321,113],['The Long Water',-3677,352],['Serpentine Bridge',-3579,168],['The Serpentine',-3044,53]]){
+   if(s>.48||name==='Round Pond'||name==='The Serpentine')label(name,sx(x),sy(y),'#1b5357',12)
+  }
+ }
  label('↑ N',W-45,150)
 }
 function select(f){

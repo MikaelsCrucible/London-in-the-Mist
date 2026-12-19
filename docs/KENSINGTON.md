@@ -78,3 +78,24 @@ python -m unittest discover -s scripts/kensington -v
 - [forms.py](../scripts/kensington/forms.py) 依照 [Imperial 校史](https://www.imperial.ac.uk/about/history/queens-tower/)的 287 英尺总高和 [Historic England 的塔楼记录](https://historicengland.org.uk/listing/the-list/list-entry/1231643)重建 Queen’s Tower。地图数值仍为激光雷达代表高度。Sherfield、Abdus Salam Library、EEE、Blackett、正门、Business School、Royal School of Mines 和 City & Guilds 应用独立立面规则。博物馆区按街面增加拱窗、柱廊和入口。
 - 依据 [South Kensington 车站记录](https://historicengland.org.uk/listing/the-list/list-entry/1392067)建模拱廊、铁艺站名、弧形玻璃顶和两侧 13 个开间。替换站西侧的 `w101322157`，保留东侧 `w101322161` 站房。地图的站点快捷键仍定位站房。精修工程的 `custom_models` 列出需要 Blender 脚本补建的对象。整栋地标只挂在中心分块，不能直接当作 UE 流送资源。
 - [walk_scene.py](../scripts/kensington/walk_scene.py) 将建筑与街具放进独立 Blender Collection。打开 `walk/SouthKen.blend`，切到相机视图。1 至 193 帧每隔 24 帧切换检查机位。217 帧起进入约 750 米的步行镜头，从地铁拱廊经 Thurloe Street、Exhibition Road 和 Imperial College Road 走到 Queen’s Lawn。播放时可用实体着色预览。`route.json` 保存路线和机位。`check_walk.py` 每约半米向上及四侧检测一次静态遮挡，不能替代 UE 游戏碰撞测试。该路线用于场景检查，不作现实导航。
+
+## 肯辛顿花园扩展
+
+扩展版在局部米坐标北向增加 (−4864, 0) 至 (−2688, 896) 及西侧 (−4864, −384) 至 (−4480, 0) 两块范围，合并校区与公园后为 5,085,952 m²，包含 316 个分块、4,651 个建筑轮廓。只触及 Bayswater 南缘。原有 188 块的场景仍可独立构建。
+
+按前文生成原版与校园精修版后，用同一环境执行以下命令。`gardens.py --fetch` 只下载缺少的地理文件。首次生成 13 张图可移除 `--only` 后面的筛选参数及 `--only` 本身。下面的快速路径复用同一次制作的九张校园机位图。
+
+```sh
+python scripts/kensington/gardens.py --fetch
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/kensington/scene.py -- --gardens --preview --only Gardens Memorial Pond Serpentine
+"$BLENDER" --background --factory-startup --disable-autoexec build/kensington/gardens/SouthKen.blend --python-exit-code 1 --python scripts/kensington/check_walk.py
+python scripts/kensington/guide.py
+python -m unittest discover -s scripts/kensington -v
+```
+
+- `build/kensington/Explore.html` 是可离线打开的单文件地图。点击机位编号看渲染，在图册中左右切换或回到地图定位。橙线从车站到草坪，蓝线从 Broad Walk 北端经 Round Pond 东侧到 Albert Memorial。图册由 Mac 自带的 sips 压缩图像后嵌入。
+- `build/kensington/gardens/SouthKen.blend` 包含校园、车站和公园。在 Blender 相机视图切换时间线。1 到 289 帧每 24 帧切换机位。313 帧起播放车站至草坪约 750 米，11316 帧起播放穿园约 1,312 米。帧号取自扩展版 `route.json`。两条路线均为摄影机运动，未实现角色移动、室内、地下车站或实时交通。
+- [gardens.py](../scripts/kensington/gardens.py) 增加英国环境署 [TQ2575](https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_first_return_dsm/2022/1/TQ2575) 与 [TQ2580](https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_first_return_dsm/2022/1/TQ2580) 首回波 DSM。© Environment Agency 2022，OGL v3.0。首回波减去 DTM，筛选绿地内的局部高点并排除建筑、水面和道路。公园新增 1,328 个 OSM 树位与 901 个树冠估计位置，另有 279 张 OSM 长椅。树型与树高有推断，树冠高点不等于实测树干。地表下方仍保留统一地形网格。
+- [park_models.py](../scripts/kensington/park_models.py) 中的 [Albert Memorial](https://historicengland.org.uk/listing/the-list/list-entry/1217741) 按 OSM 台基坐标制作，替换原先的五个体块。雕塑和装饰为简化形体。[Serpentine Bridge](https://historicengland.org.uk/listing/the-list/list-entry/1217600) 采用五个水拱、两侧各一个较小的陆拱，位置取 OSM 403692200，桥面参考 DSM。公园路径及水面来自同一期 OpenStreetMap。桥面属于 Blender 增补模型，尚未加入游戏导航。
+- 扩展版验证覆盖 591 条地面接缝、13 个机位绑定及两条路线的静态探测。未在 UE 验证运行时加载、显存或实际角色可达性。下一步仍是独立测试关卡的东侧接缝核对。

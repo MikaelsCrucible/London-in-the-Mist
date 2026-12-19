@@ -46,9 +46,32 @@ class Rules(unittest.TestCase):
 @unittest.skipUnless((OUT / 'tiles/manifest.json').exists(), 'Run build.py for the survey checks')
 class LocalBuild(unittest.TestCase):
     def test_tiles(self):
-        directory = OUT / 'tiles'
+        self.check_tiles(OUT / 'tiles', DOMAIN, 345)
+
+    @unittest.skipUnless((OUT / 'gardens/manifest.json').exists(), 'Run gardens.py first')
+    def test_gardens(self):
+        from gardens import REGION, PLINTHS
+        directory = OUT / 'gardens'
+        self.check_tiles(directory, REGION, 591)
+        meta = json.loads((directory/'manifest.json').read_text())
+        self.assertTrue(PLINTHS.issubset(meta['custom_models']))
+        self.assertEqual(len(meta['tiles']), 316)
+        park = json.loads((directory/'park.json').read_text())
+        for x,y,height,_ in park['trees']:
+            self.assertTrue(REGION.contains(sh.Point(x,y)))
+            self.assertTrue(6 <= height <= 31)
+        if (directory/'route.json').exists():
+            route = json.loads((directory/'route.json').read_text())
+            self.assertEqual(route['last']+1, route['park']['first'])
+            self.assertEqual(len(route['views']), 13)
+            walk = sh.LineString(route['park']['path'])
+            self.assertAlmostEqual(walk.length, route['park']['length'])
+            self.assertTrue(REGION.covers(walk))
+            self.assertGreater(min(walk.distance(sh.Point(x,y)) for x,y,_,_ in park['trees']), .8)
+
+    def check_tiles(self, directory, domain, expected_seams):
         index = json.loads((directory / 'manifest.json').read_text('utf-8'))
-        boxes = dict(cells())
+        boxes = dict(cells(domain))
         self.assertEqual([r['tile'] for r in index['tiles']], list(boxes))
         edges = {}
         seams = 0
@@ -89,7 +112,7 @@ class LocalBuild(unittest.TestCase):
                                 self.assertEqual(edges[key], pts, key)
                                 seams += 1
                             edges[key] = pts
-        self.assertEqual(seams, 345)
+        self.assertEqual(seams, expected_seams)
         self.assertEqual(len(buildings), index['counts']['building'])
         self.assertEqual(landmarks, LANDMARKS)
         self.assertTrue({'w110085216', 'w101322161', 'w6143074'}.issubset(buildings))

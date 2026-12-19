@@ -46,6 +46,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 [校园与街道精修](docs/KENSINGTON.md#校园与街道精修)新增独立 Blender 场景、9 个检查机位和从 South Kensington 站到 Queen’s Lawn 的约 750 米步行镜头。
 
+[肯辛顿花园扩展](docs/KENSINGTON.md#肯辛顿花园扩展)合并校园、车站与公园，覆盖 5.09 平方公里。Mac 上的离线图册位于 `build/kensington/Explore.html`，包含 13 个 Blender 机位、校区与公园两条镜头路线。
+
 ## 工程结构
 
 | 目录 | 内容 |

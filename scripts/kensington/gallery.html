@@ -1,0 +1,77 @@
+<style>
+#openTour{margin:11px 0 0;width:100%;background:#104e50;color:white;padding:10px;border:0}
+#album{border:0;color:#faf7ef;background:#122d30;border-radius:14px;padding:0;width:min(1120px,95vw);overflow:hidden}
+#album::backdrop{background:#041818bd;backdrop-filter:blur(3px)}
+#plate{display:block;width:100%;object-fit:contain;background:#10282b;max-height:72vh}
+#album section{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:14px 20px}
+#album small{color:#94c1b8;letter-spacing:1px;font-size:11px}
+#album h2{font:normal 24px Georgia,serif;margin:5px 0}
+#album button{border-color:#557274;background:none;color:#fff;padding:8px 14px}
+#album button:hover{background:#466}
+#album section div:first-child{flex:1}
+#album #leave{position:absolute;top:12px;right:12px;background:#10282bbf;font-size:21px}
+@media(max-width:710px){#album h2{font-size:16px}#album section{flex-wrap:wrap;padding:10px}
+#album section div:first-child{min-width:100%}#album button{padding:6px 11px}#openTour{padding:6px;margin-top:7px}}
+</style>
+<dialog id="album" aria-label="Blender 场景预览">
+<img id="plate" alt="">
+<button id="leave" aria-label="关闭">×</button>
+<section>
+<div><small id="folio"></small><h2 id="caption"></h2></div>
+<button id="locate">地图定位</button><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button>
+</section>
+</dialog>
+<script>
+(()=>{
+ const tour=__TOUR__;
+ const list=tour.views,dialog=$('album'),button=document.createElement('button'),toggle=document.createElement('label');
+ button.id='openTour';button.textContent='浏览 '+list.length+' 个机位　→';
+ toggle.innerHTML='<input id="track" type="checkbox" checked>步行镜头';
+ toggle.title='橙线从地铁站到校园，蓝线穿越公园，供场景检查';
+ $('blocks').parentNode.after(toggle);toggle.after(button);
+ let pos=0;
+ function show(i){
+   pos=(i+list.length)%list.length;
+   const v=list[pos];$('plate').src=v.src;$('plate').alt=v.title;
+   $('caption').textContent=v.title;
+   $('folio').textContent=String(pos+1).padStart(2,'0')+' / '+list.length+'　·　BLENDER　F'+v.frame;
+   if(!dialog.open)dialog.showModal()
+ }
+ button.onclick=()=>show(pos);$('leave').onclick=()=>dialog.close();
+ $('next').onclick=()=>show(pos+1);$('prev').onclick=()=>show(pos-1);
+ dialog.onkeydown=e=>{if(e.key==='ArrowRight')show(pos+1);if(e.key==='ArrowLeft')show(pos-1)};
+ $('locate').onclick=()=>{
+  dialog.close();[X,Y]=list[pos].xy;s=Math.min(2,(W-L)/480);
+  $('title').textContent=list[pos].title;$('note').textContent='机位 '+(pos+1)+'　·　Blender 第 '+list[pos].frame+' 帧';
+  $('track').checked=true;draw()
+ };
+ const base=draw;
+ draw=()=>{
+   base();
+   if(!$('track').checked)return;
+   c.save();c.beginPath();tour.path.forEach(([x,y])=>c.lineTo(sx(x),sy(y)));
+   c.lineWidth=6;c.strokeStyle='#fff9e1';c.stroke();c.lineWidth=3;c.strokeStyle='#b34723';c.stroke();
+   if(tour.park){
+     c.beginPath();tour.park.path.forEach(([x,y])=>c.lineTo(sx(x),sy(y)));
+     c.lineWidth=6;c.strokeStyle='#fff9e1';c.stroke();c.lineWidth=3;c.strokeStyle='#296a91';c.stroke();
+   }
+   for(let i=0;i<list.length;i++){
+     const [x,y]=list[i].xy;
+     c.fillStyle='#133e46';c.beginPath();c.arc(sx(x),sy(y),10,0,Math.PI*2);c.fill();
+     c.strokeStyle='#f8f6e5';c.lineWidth=1.4;c.stroke();
+     c.fillStyle='#fff';c.font='bold 11px sans-serif';c.textAlign='center';c.fillText(i+1,sx(x),sy(y)+3.8)
+   }
+   c.restore()
+ };
+ $('track').onchange=draw;
+ const release=canvas.onpointerup;
+ canvas.onpointerup=e=>{
+   if($('track').checked&&drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
+     const i=list.findIndex(({xy:[x,y]})=>Math.hypot(e.clientX-sx(x),e.clientY-sy(y))<=12);
+     if(i>=0){drag=null;show(i);return}
+   }
+   release(e)
+ };
+ resize()
+})();
+</script>

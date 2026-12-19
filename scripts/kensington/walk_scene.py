@@ -65,6 +65,7 @@ def place(m, materials):
         text.location=(x,y,z)
         text.rotation_euler=Euler((pi/2,0,angle))
         group.objects.link(text)
+    return obj
 
 
 VIEWS = [
@@ -96,6 +97,10 @@ def assemble(directory,scene,materials,grade):
         place(furniture(f,grade),materials)
     for m in exhibition(grade):
         place(m,materials)
+    if '--gardens' in sys.argv:
+        import park_models
+        park_models.populate(json.loads((directory/'park.json').read_text()),grade,materials,place)
+        VIEWS.extend(park_models.VIEWS)
     # Keep a light blue skyline while retaining a neutral environment for shadows.
     nodes=scene.world.node_tree.nodes
     links=scene.world.node_tree.links
@@ -146,6 +151,9 @@ def assemble(directory,scene,materials,grade):
     scene.render.resolution_y=1000
     scene.cycles.samples=8
     scene.cycles.max_bounces=3
+    water=materials['water'].node_tree.nodes.get('Principled BSDF')
+    water.inputs['Roughness'].default_value=.2
+    water.inputs['Metallic'].default_value=.22
     for i,(name,eye,target,lens) in enumerate(VIEWS):
         camera=bpy.data.cameras.new(name)
         camera.lens=lens
@@ -190,12 +198,21 @@ def route(scene,grade,directory):
     """A virtual camera move, sampled every half metre. Distances are in world metres."""
     path=[(-3655.5,-1188),(-3655.11,-1154.77),(-3655.5,-1148.4),(-3606,-1133),(-3611,-1080),(-3617,-1020),(-3628.3,-985.5),(-3646.1,-878.3),(-3660,-784),(-3665,-738),(-3667,-728.1),(-3720.3,-735.2),(-3824.6,-750.4),(-3845.9,-753.7),(-3889,-723.5),(-3886,-709)]
     start=1+len(VIEWS)*24
-    cam=bpy.data.cameras.new('Station to Queen’s Lawn')
+    result=track(scene,grade,path,start,'Station to Queen’s Lawn',(-3854.5,-712.37,47))
+    result['views']=[dict(name=n,xy=p[:2],frame=i*24+1) for i,(n,p,_,_) in enumerate(VIEWS)]
+    if '--gardens' in sys.argv:
+        from park_models import CROSSING
+        result['park']=track(scene,grade,CROSSING,result['last']+1,'Broad Walk to Albert Memorial',(-3921,-261,46))
+    (directory/'route.json').write_text(json.dumps(result), 'utf-8')
+
+
+def track(scene,grade,path,start,name,look_at):
+    cam=bpy.data.cameras.new(name)
     cam.lens=21
     cam.clip_end=4000
     obj=bpy.data.objects.new(cam.name,cam)
     scene.collection.objects.link(obj)
-    scene.timeline_markers.new('Walk',frame=start).camera=obj
+    scene.timeline_markers.new(name,frame=start).camera=obj
     total=0
     samples=[]
     for (x,y),(u,v) in zip(path,path[1:]):
@@ -219,9 +236,8 @@ def route(scene,grade,directory):
         obj.keyframe_insert(data_path='location',frame=frame)
         obj.keyframe_insert(data_path='rotation_euler',frame=frame)
     end=frame+96
-    target=Vector((-3854.5,-712.37,47))
+    target=Vector(look_at)
     obj.rotation_euler=(target-obj.location).to_track_quat('-Z','Y').to_euler('XYZ',obj.rotation_euler)
     obj.keyframe_insert(data_path='rotation_euler',frame=end)
     scene.frame_end=end
-    (directory/'route.json').write_text(json.dumps(dict(path=path,length=total,first=start,last=end,
-        views=[dict(name=n,xy=p[:2],frame=i*24+1) for i,(n,p,_,_) in enumerate(VIEWS)])), 'utf-8')
+    return dict(name=name,path=path,length=total,first=start,last=end)

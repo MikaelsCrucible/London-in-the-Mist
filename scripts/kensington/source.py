@@ -25,13 +25,19 @@ CREDIT = ('© OpenStreetMap contributors, ODbL 1.0 (Geofabrik). '
           'OSTN15 derived from work by Ordnance Survey.')
 
 
-def inputs(folder, fetch):
+def inputs(folder, fetch, first_return=None):
     with (ROOT / 'Blender/docs/地理原件.csv').open(encoding='utf-8-sig') as f:
         catalog = {Path(row['file']).name: row for row in csv.DictReader(f)}
     info = {}
-    for name in [GRID, PBF, 'dtmTQ2575.tif', 'dsmTQ2575.tif', 'dtmTQ2580.tif', 'dsmTQ2580.tif']:
+    names = [GRID, PBF, 'dtmTQ2575.tif', 'dsmTQ2575.tif', 'dtmTQ2580.tif', 'dsmTQ2580.tif']
+    for tile, digest in (first_return or {}).items():
+        name = f'first{tile}.tif'
+        names.append(name)
+        catalog[name] = dict(sha256=digest, license='OGL 3.0', url=(
+            f'https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_first_return_dsm/2022/1/{tile}'))
+    for name in names:
         row = catalog[name]
-        raster = name.startswith(('dtm', 'dsm'))
+        raster = name.startswith(('dtm', 'dsm', 'first'))
         path = folder / (name.replace('.tif', '.zip') if raster else name)
         if fetch and not path.exists():
             folder.mkdir(parents=True, exist_ok=True)
@@ -57,9 +63,9 @@ def inputs(folder, fetch):
 
 class Survey:
     """Read a 1 m window with a collar for full-footprint roof samples."""
-    def __init__(self, folder):
+    def __init__(self, folder, north=256, first_return=False):
         self.data = {}
-        for kind in ('dtm', 'dsm'):
+        for kind in (('dtm', 'dsm', 'first') if first_return else ('dtm', 'dsm')):
             layers = []
             for tile in ('TQ2580', 'TQ2575'):
                 with ZipFile(folder / f'{kind}{tile}.zip') as archive:
@@ -69,10 +75,11 @@ class Survey:
                         if ds.crs.to_epsg() != 27700 or ds.res != (1, 1) or ds.bounds != (
                                 525000, top - 5000, 530000, top):
                             raise ValueError(tif)
-                        rows = (4744, 5000) if tile == 'TQ2580' else (0, 2048)
+                        rows = (5000-north, 5000) if tile == 'TQ2580' else (0, 2048)
                         layers.append(ds.read(1, window=(rows, (512, 4096)), masked=True).filled(np.nan))
             self.data[kind] = np.vstack(layers)
-        self.west, self.north = -4988, 256
+        self.first = self.data.pop('first', None)
+        self.west, self.north = -4988, north
 
     def samples(self, g):
         x0, y0, x1, y1 = g.bounds
@@ -150,7 +157,7 @@ def kind(tags, line):
         return 'campus'
 
 
-def extract(folder, survey):
+def extract(folder, survey, domain=DOMAIN):
     pyproj.datadir.append_data_dir(str(folder.resolve()))
     crs = pyproj.Transformer.from_crs(4326, 27700, always_xy=True, only_best=True)
     crs.transform(-.175, 51.5)
@@ -167,9 +174,10 @@ def extract(folder, survey):
                                                 'natural', 'area:highway', 'amenity')))
     skipped = Counter()
     # Reject by whole envelope, never by the first vertex of a cross-boundary street.
+    w, s, e, n = domain.bounds
     west, south, east, north = pyproj.Transformer.from_crs(27700, 4326, always_xy=True).transform_bounds(
-        525950, 178400, 528400, 180050)
-    collar = DOMAIN.buffer(32)
+        ORIGIN[0]+w-70, ORIGIN[1]+s-64, ORIGIN[0]+e+50, ORIGIN[1]+n+50)
+    collar = domain.buffer(32)
     sh.prepare(collar)
     items = []
     for obj in reader:
