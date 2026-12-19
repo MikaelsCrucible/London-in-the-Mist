@@ -61,3 +61,20 @@ python -m unittest discover -s scripts/kensington -v
 ## 数据署名
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，[Geofabrik Greater London](https://download.geofabrik.de/europe/united-kingdom/england/greater-london.html)。© Environment Agency copyright and/or database right 2022. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [DSM](https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178) · [DTM](https://environment.data.gov.uk/dataset/13787b9a-26a4-4775-8523-806d13af58fc)。OSTN15 derived from work by Ordnance Survey. [OSGeo](https://github.com/OSGeo/PROJ-data/blob/master/uk_os/uk_os_README.txt) · BSD 2-Clause.
+
+## 校园与街道精修
+
+`build/kensington/walk/` 单独存放 P0、P1 场景，保留原版分块和白模。使用前文环境与同一份 PBF，执行以下命令。
+
+```sh
+python scripts/kensington/detail.py
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/kensington/scene.py -- --walk --preview
+"$BLENDER" --background --factory-startup --disable-autoexec build/kensington/walk/SouthKen.blend --python-exit-code 1 --python scripts/kensington/check_walk.py
+python -m unittest discover -s scripts/kensington -v
+```
+
+- [detail.py](../scripts/kensington/detail.py) 识别室外墙段，将店名节点投影到邻近临街面。648 段候选墙面涵盖教学楼、博物馆和沿街建筑。保留 187 个树木、座椅和路灯点。OSM 观测到的是位置与标签，门面次序、材质、窗格、铺装、树冠与雕饰为美术推断，未逐店核实。
+- [forms.py](../scripts/kensington/forms.py) 依照 [Imperial 校史](https://www.imperial.ac.uk/about/history/queens-tower/)的 287 英尺总高和 [Historic England 的塔楼记录](https://historicengland.org.uk/listing/the-list/list-entry/1231643)重建 Queen’s Tower。地图数值仍为激光雷达代表高度。Sherfield、Abdus Salam Library、EEE、Blackett、正门、Business School、Royal School of Mines 和 City & Guilds 应用独立立面规则。博物馆区按街面增加拱窗、柱廊和入口。
+- 依据 [South Kensington 车站记录](https://historicengland.org.uk/listing/the-list/list-entry/1392067)建模拱廊、铁艺站名、弧形玻璃顶和两侧 13 个开间。替换站西侧的 `w101322157`，保留东侧 `w101322161` 站房。地图的站点快捷键仍定位站房。精修工程的 `custom_models` 列出需要 Blender 脚本补建的对象。整栋地标只挂在中心分块，不能直接当作 UE 流送资源。
+- [walk_scene.py](../scripts/kensington/walk_scene.py) 将建筑与街具放进独立 Blender Collection。打开 `walk/SouthKen.blend`，切到相机视图。1 至 193 帧每隔 24 帧切换检查机位。217 帧起进入约 750 米的步行镜头，从地铁拱廊经 Thurloe Street、Exhibition Road 和 Imperial College Road 走到 Queen’s Lawn。播放时可用实体着色预览。`route.json` 保存路线和机位。`check_walk.py` 每约半米向上及四侧检测一次静态遮挡，不能替代 UE 游戏碰撞测试。该路线用于场景检查，不作现实导航。

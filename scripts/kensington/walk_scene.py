@@ -1,0 +1,227 @@
+"""Blender-side scene assembly and street-height cameras."""
+from collections import defaultdict
+from math import floor, pi, atan2, hypot
+import json
+import sys
+
+import bpy
+from mathutils import Vector, Euler
+
+from forms import tower, station, furniture, facade, exhibition
+
+
+class Terrain:
+    """Resolve contact heights against the final mesh, including road-edge vertices."""
+    def __init__(self):
+        self.cells = defaultdict(list)
+
+    def add(self, mesh):
+        vs = mesh['vertices']
+        for i,j,k in mesh['faces']:
+            a,b,c = vs[i],vs[j],vs[k]
+            xs,ys,_ = zip(a,b,c)
+            for u in range(floor(min(xs)/8),floor(max(xs)/8)+1):
+                for v in range(floor(min(ys)/8),floor(max(ys)/8)+1):
+                    self.cells[u,v].append((a,b,c))
+
+    def __call__(self,x,y):
+        for (u,v,z),(p,q,h),(r,s,t) in self.cells[floor(x/8),floor(y/8)]:
+            d=(p-u)*(s-v)-(q-v)*(r-u)
+            if abs(d)<1e-10:
+                continue
+            a=((x-u)*(s-v)-(y-v)*(r-u))/d
+            b=((p-u)*(y-v)-(q-v)*(x-u))/d
+            if a>=-1e-7 and b>=-1e-7 and a+b<=1.0000001:
+                return z+a*(h-z)+b*(t-z)
+        raise ValueError(f'No terrain for {x}, {y}')
+
+
+def place(m, materials):
+    key = 'SK_%d_%d' % tuple(floor(v/128) for v in m.xy)
+    group=bpy.data.collections[key]
+    mesh=bpy.data.meshes.new(m.name)
+    mesh.from_pydata(m.v,[],m.f)
+    if mesh.validate():
+        raise ValueError(m.name)
+    names=sorted(set(m.m))
+    for name in names:
+        mesh.materials.append(materials[name])
+    mesh.polygons.foreach_set('material_index',[names.index(k) for k in m.m])
+    mesh.update()
+    obj=bpy.data.objects.new(m.name,mesh)
+    obj.location=(*m.xy,m.z)
+    obj.rotation_euler.z=m.angle
+    group.objects.link(obj)
+    for value,x,y,z,w,size,col,angle in m.labels:
+        data=bpy.data.curves.new(value,'FONT')
+        data.body=value
+        data.align_x='CENTER'
+        data.align_y='CENTER'
+        data.size=min(size,w/max(1,len(value)*.73))
+        data.extrude=.009
+        data.materials.append(materials[col])
+        text=bpy.data.objects.new(value,data)
+        text.parent=obj
+        text.location=(x,y,z)
+        text.rotation_euler=Euler((pi/2,0,angle))
+        group.objects.link(text)
+
+
+VIEWS = [
+    ('Lawn',(-3913,-749,1.65),(-3855,-712,32),19),
+    ('Campus',(-3996,-851,96),(-3856,-705,28),36),
+    ('Library',(-3871,-721,1.66),(-3928,-727,9),26),
+    ('Entrance',(-3664,-623,1.65),(-3689,-628,11),18),
+    ('Station',(-3658,-1138,1.65),(-3655,-1155,3.6),25),
+    ('Thurloe',(-3647,-1148,1.68),(-3613,-1137,3.35),29),
+    ('Exhibition',(-3653,-802,1.68),(-3648,-736,8),23),
+    ('Science',(-3644,-809,1.68),(-3663,-796,10),21),
+    ('NaturalHistory',(-3803,-1031,1.65),(-3813,-978,21),18),
+]
+
+
+def assemble(directory,scene,materials,grade):
+    data=json.loads((directory/'streets.json').read_text('utf-8'))
+    for m in tower(data['tower'],grade(*data['tower'])):
+        place(m,materials)
+    for m in station(data['doors'],grade(*data['doors'][0]['xy']), data['arcade']):
+        place(m,materials)
+    for row in data['walls']:
+        if row['style'] in ('gate','terrace','natural','science','va','library','sherfield'):
+            row['base'] = grade(*row['xy'])
+        m=facade(row)
+        if m:
+            place(m,materials)
+    for f in data['fixtures']:
+        place(furniture(f,grade),materials)
+    for m in exhibition(grade):
+        place(m,materials)
+    # Keep a light blue skyline while retaining a neutral environment for shadows.
+    nodes=scene.world.node_tree.nodes
+    links=scene.world.node_tree.links
+    bg=nodes.get('Background')
+    bg.inputs[1].default_value=.79
+    coords=nodes.new('ShaderNodeTexCoord')
+    separate=nodes.new('ShaderNodeSeparateXYZ')
+    links.new(coords.outputs['Normal'],separate.inputs[0])
+    gradient=nodes.new('ShaderNodeValToRGB')
+    invert=nodes.new('ShaderNodeMath')
+    invert.operation='ABSOLUTE'
+    links.new(separate.outputs['Z'],invert.inputs[0])
+    links.new(invert.outputs[0],gradient.inputs[0])
+    gradient.color_ramp.elements[0].color=(1.25,1.32,1.43,1)
+    gradient.color_ramp.elements[1].color=(.18,.46,.92,1)
+    gradient.color_ramp.elements[1].position=.74
+    sky=nodes.new('ShaderNodeTexSky')
+    sky.sky_type='HOSEK_WILKIE'
+    sky.sun_direction=(.45,-.64,.63)
+    sky.turbidity=3.4
+    mix=nodes.new('ShaderNodeMixRGB')
+    mix.inputs[0].default_value=.16
+    links.new(gradient.outputs[0],mix.inputs[1])
+    links.new(sky.outputs[0],mix.inputs[2])
+    links.new(mix.outputs[0],bg.inputs[0])
+    # Subtle mineral grain in world metres, continuous across the tile origins.
+    for key in ('portland','ivory','sand','concrete','buff','paving','brick','band','green','plaza','ground','terra','ochre'):
+        tree=materials[key].node_tree
+        geom=tree.nodes.new('ShaderNodeNewGeometry')
+        noise=tree.nodes.new('ShaderNodeTexNoise')
+        noise.inputs['Scale'].default_value=4 if key!='green' else 14
+        noise.inputs['Detail'].default_value=5
+        tree.links.new(geom.outputs['Position'],noise.inputs['Vector'])
+        ramp=tree.nodes.new('ShaderNodeValToRGB')
+        for element,k in zip(ramp.color_ramp.elements,(.44,1.43)):
+            element.color=[k*v for v in materials[key].diffuse_color[:3]]+[1]
+        tree.links.new(noise.outputs[0],ramp.inputs[0])
+        shader=tree.nodes.get('Principled BSDF')
+        tree.links.new(ramp.outputs[0],shader.inputs['Base Color'])
+        bump=tree.nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value=.32
+        bump.inputs['Distance'].default_value=.032
+        tree.links.new(noise.outputs[0],bump.inputs['Height'])
+        tree.links.new(bump.outputs[0],shader.inputs['Normal'])
+    scene.view_settings.view_transform='AgX'
+    scene.view_settings.look='AgX - Medium High Contrast'
+    scene.render.resolution_x=1560
+    scene.render.resolution_y=1000
+    scene.cycles.samples=8
+    scene.cycles.max_bounces=3
+    for i,(name,eye,target,lens) in enumerate(VIEWS):
+        camera=bpy.data.cameras.new(name)
+        camera.lens=lens
+        camera.clip_end=6000
+        obj=bpy.data.objects.new(name,camera)
+        scene.collection.objects.link(obj)
+        x,y,dz=eye
+        obj.location=(x,y,grade(x,y)+dz)
+        u,v,h=target
+        obj.rotation_euler=(Vector((u,v,grade(u,v)+h))-obj.location).to_track_quat('-Z','Y').to_euler()
+        scene.timeline_markers.new(name,frame=1+i*24).camera=obj
+    route(scene,grade,directory)
+    scene.frame_set(1)
+    scene.camera=bpy.data.objects[VIEWS[0][0]]
+    bpy.data.objects['Afternoon'].rotation_euler=Euler((.84,-.54,-.05))
+    bpy.data.objects['Afternoon'].data.energy=3.85
+    for key in ('glass','gold'):
+        shader=materials[key].node_tree.nodes.get('Principled BSDF')
+        shader.inputs['Emission Color'].default_value=materials[key].diffuse_color
+        shader.inputs['Emission Strength'].default_value=.55 if key=='glass' else .19
+    for key in ('pane','sky','glass','smoke'):
+        shader=materials[key].node_tree.nodes.get('Principled BSDF')
+        shader.inputs['Roughness'].default_value=.23
+        shader.inputs['Metallic'].default_value=.37
+
+
+def plates(directory,scene):
+    for i,(name,*_) in enumerate(VIEWS):
+        if '--only' in sys.argv and name not in sys.argv:
+            continue
+        scene.frame_set(1+i*24)
+        scene.camera=bpy.data.objects[name]
+        scene.render.filepath=str(directory/(name+'.png'))
+        if '--proof' in sys.argv:
+            scene.render.resolution_percentage=44
+            scene.cycles.samples=3
+        bpy.ops.render.render(write_still=True)
+
+
+
+def route(scene,grade,directory):
+    """A virtual camera move, sampled every half metre. Distances are in world metres."""
+    path=[(-3655.5,-1188),(-3655.11,-1154.77),(-3655.5,-1148.4),(-3606,-1133),(-3611,-1080),(-3617,-1020),(-3628.3,-985.5),(-3646.1,-878.3),(-3660,-784),(-3665,-738),(-3667,-728.1),(-3720.3,-735.2),(-3824.6,-750.4),(-3845.9,-753.7),(-3889,-723.5),(-3886,-709)]
+    start=1+len(VIEWS)*24
+    cam=bpy.data.cameras.new('Station to Queen’s Lawn')
+    cam.lens=21
+    cam.clip_end=4000
+    obj=bpy.data.objects.new(cam.name,cam)
+    scene.collection.objects.link(obj)
+    scene.timeline_markers.new('Walk',frame=start).camera=obj
+    total=0
+    samples=[]
+    for (x,y),(u,v) in zip(path,path[1:]):
+        length=hypot(u-x,v-y)
+        count=round(length*2)
+        for j in range(count):
+            s,t=x+(u-x)*j/count,y+(v-y)*j/count
+            samples.append((s,t,grade(s,t)+1.7,total+length*j/count))
+        total+=length
+    samples.append((*path[-1],grade(*path[-1])+1.7,total))
+    last=0
+    for i,(x,y,z,d) in enumerate(samples):
+        frame=start+round(d*scene.render.fps/1.65)
+        near=samples[max(0,i-4):i+5]
+        obj.location=(x,y,sum(q[2] for q in near)/len(near))
+        a,b=samples[max(i-5,0)],samples[min(i+12,len(samples)-1)]
+        heading=atan2(a[0]-b[0],b[1]-a[1])
+        heading+=round((last-heading)/(2*pi))*2*pi
+        last=heading
+        obj.rotation_euler=(pi/2+.07,0,heading)
+        obj.keyframe_insert(data_path='location',frame=frame)
+        obj.keyframe_insert(data_path='rotation_euler',frame=frame)
+    end=frame+96
+    target=Vector((-3854.5,-712.37,47))
+    obj.rotation_euler=(target-obj.location).to_track_quat('-Z','Y').to_euler('XYZ',obj.rotation_euler)
+    obj.keyframe_insert(data_path='rotation_euler',frame=end)
+    scene.frame_end=end
+    (directory/'route.json').write_text(json.dumps(dict(path=path,length=total,first=start,last=end,
+        views=[dict(name=n,xy=p[:2],frame=i*24+1) for i,(n,p,_,_) in enumerate(VIEWS)])), 'utf-8')

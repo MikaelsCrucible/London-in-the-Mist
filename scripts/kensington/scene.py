@@ -18,7 +18,14 @@ def main():
     if not bpy.app.background or bpy.data.filepath:
         raise RuntimeError('Use a fresh background Blender process')
     folder = Path(__file__).resolve().parents[2] / 'build/kensington'
-    directory = folder / 'tiles'
+    detailed = '--walk' in sys.argv
+    directory = folder / ('walk' if detailed else 'tiles')
+    if detailed:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from forms import COLORS
+        import walk_scene
+        PALETTE.update(COLORS)
+        grade = walk_scene.Terrain()
     info = json.loads((directory / 'manifest.json').read_text('utf-8'))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -54,6 +61,8 @@ def main():
     for row in info['tiles']:
         key = row['tile']
         data = json.loads((directory / f'{key}.json').read_text('utf-8'))
+        if detailed:
+            grade.add(data['ground'])
         group = bpy.data.collections.new(key)
         scene.collection.children.link(group)
         n, e, _ = row['ue_center_cm']
@@ -106,10 +115,15 @@ def main():
                 view.view_location = target
                 view.view_rotation = obj.rotation_euler.to_quaternion()
                 view.view_perspective = 'ORTHO'
+    if detailed:
+        walk_scene.assemble(directory, scene, materials, grade)
+        folder = directory
     scene.render.filepath = str(folder / 'SouthKen.png')
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / 'SouthKen.blend'), compress=True)
-    if '--preview' in sys.argv:
+    if detailed and '--preview' in sys.argv:
+        walk_scene.plates(directory, scene)
+    elif '--preview' in sys.argv:
         bpy.ops.render.render(write_still=True)
 
 

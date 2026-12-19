@@ -173,7 +173,7 @@ def unique_footprints(items):
         yield g, meta
 
 
-def build(items, survey, info, out):
+def build(items, survey, info, out, *, replacements=()):
     items = list(unique_footprints(items))
     out.mkdir(parents=True, exist_ok=True)
     campus, = [g for g, p in items if p['layer'] == 'campus']
@@ -190,7 +190,7 @@ def build(items, survey, info, out):
         seen = set()
         shells = dict(vertices=[], faces=[], materials=[])
         for g, props in local:
-            if props['layer'] == 'building' and g.intersects(box):
+            if props['layer'] == 'building' and props['id'] not in replacements and g.intersects(box):
                 building(shells, g, g.intersection(box, grid_size=.001), box, props, seen, survey)
         features = [dict(p, geometry=sh.geometry.mapping(g)) for g, p in vectors(local, box)]
         x, y = box.centroid.coords[0]
@@ -210,6 +210,8 @@ def build(items, survey, info, out):
     manifest = dict(credit=CREDIT, source=info, crs='EPSG:27700', origin=ORIGIN, axes='east,north,AOD metres',
                     area_m2=DOMAIN.area, boundary=list(DOMAIN.exterior.coords), size=SIZE,
                     counts=counts, heights=methods, lengths_m={k: round(v, 2) for k, v in lengths.items()}, tiles=tiles)
+    if replacements:
+        manifest['custom_models'] = sorted(replacements)
     dump(out / 'manifest.json', manifest)
     preview = []
     for g, p in data:
