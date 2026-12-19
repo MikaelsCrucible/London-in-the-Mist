@@ -42,6 +42,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
+在 [Bayswater 街景](docs/KENSINGTON.md#bayswater-街景)中增加 Queensway 和 Bayswater 站口、Whiteleys、两处公共建筑及沿街店面。使用 `--studio --bayswater` 可打开含原三区和 W2 的扩展场景。
+
 新增 [Bayswater 北扩数据](docs/KENSINGTON.md#bayswater-北扩数据)，覆盖 Queensway、Westbourne Grove 与 Porchester Centre 一带。在独立 `bayswater` 目录中合并后共有 370 个分块。
 
 用 `python3 scripts/kensington/review.py --partial` 可查看本机已渲染的 [场景对照图册](docs/KENSINGTON.md#场景对照图册)。

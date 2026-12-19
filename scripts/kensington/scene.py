@@ -19,9 +19,12 @@ def main():
         raise RuntimeError('Use a fresh background Blender process')
     folder = Path(__file__).resolve().parents[2] / 'build/kensington'
     studio = '--studio' in sys.argv
+    north = '--bayswater' in sys.argv
+    if north and not studio:
+        raise ValueError('Use --studio --bayswater for the separate extended scene')
     gardens = '--gardens' in sys.argv or studio
     detailed = '--walk' in sys.argv or gardens
-    directory = folder / ('studio' if studio else 'gardens' if gardens else 'walk' if detailed else 'tiles')
+    directory = folder / ('bayswater' if north else 'studio' if studio else 'gardens' if gardens else 'walk' if detailed else 'tiles')
     if detailed:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from forms import COLORS
@@ -71,6 +74,10 @@ def main():
         materials[key] = mat
 
     cuts = json.loads((directory/'excavation.json').read_text())['tiles'] if studio else {}
+    exclude=set()
+    if north:
+        # Give the bespoke screens priority over the distant perimeter material.
+        exclude=set(json.loads((directory/'north.json').read_text())['anchors'])
     for row in info['tiles']:
         key = row['tile']
         data = json.loads((directory / f'{key}.json').read_text('utf-8'))
@@ -83,7 +90,7 @@ def main():
         group = bpy.data.collections.new(key)
         scene.collection.children.link(group)
         if studio:
-            rim = park_edge.skyline(data)
+            rim = park_edge.skyline(data,exclude)
             if rim:
                 walk_scene.place(rim, materials)
         n, e, _ = row['ue_center_cm']

@@ -110,14 +110,14 @@ def palace(grade):
     yield rail
 
 
-def skyline(tile):
+def skyline(tile,exclude=()):
     """One compact mesh per edge tile. Skip internal tile seams and short party-wall returns."""
     x0,y0,x1,y1=tile['bounds']
     if y0<0 and (x0>=-4400 or y0<-385):
         return
     m=Model('Gardens • perimeter',((x0+x1)/2,(y0+y1)/2))
     for row in tile['features']:
-        if row['layer']!='building' or row['height']<5.8:
+        if row['layer']!='building' or row['height']<5.8 or row['id'] in exclude:
             continue
         palace=row['id']=='r904705'
         rng=Random(row['id'])

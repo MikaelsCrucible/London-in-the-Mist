@@ -30,6 +30,11 @@ def frontages(items,nodes):
     anchors={p['id']:g for g,p in buildings if p['id'] in SPECIAL}
     if set(anchors)!=SPECIAL:
         raise ValueError(f'Review changed OSM buildings {SPECIAL-anchors.keys()}')
+    from north_models import ANCHORS
+    for key,xy in ANCHORS.items():
+        footprint=anchors[key]
+        if footprint.distance(sh.Point(xy))>.85:
+            raise ValueError(f'Check landmark placement for {key}')
     roads=[(g,p) for g,p in items if p['layer']=='road' and p['name'] in CORRIDOR
            and g.intersects(NORTH)]
     street=sh.STRtree([g for g,p in roads])

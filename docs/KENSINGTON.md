@@ -173,3 +173,22 @@ python -m unittest discover -s scripts/kensington -v
 在与 studio 相同的环境下运行 `python scripts/kensington/bayswater.py`，缺少地理输入时加 `--fetch`。仍使用两张 5 公里方格的 EA 地形、表面与首次回波高程，不需要额外的地理供应商。西侧窗口扩至 TQ2580 左边界，公园树冠采样按原有世界坐标固定。向西和向北增加 54 个分块，保留原工程旧地图的边界条件。
 
 `build/kensington/bayswater` 是独立输出，含南肯辛顿、花园和本次扩展。2026 年 12 月本地输入生成 370 个 128 米单元（东边界部分切短），覆盖 5,970,688 平方米、6,457 个建筑轮廓。新增的 `north.json` 保存五个标志性建筑的轮廓、街道中心线、852 段面向街道的墙和投影至墙面的 207 个商铺节点。商铺名称和位置取自 OSM 快照，不代表当前经营状态。额外的入口与街具也是公开节点。回归测试覆盖 691 段相邻边界及公园数据一致性。
+
+### Bayswater 街景
+
+运行以下命令，进入与原 studio 并存的 `build/kensington/bayswater`。其中 `SouthKen.blend` 同时含有原来的 IC、南肯辛顿站、花园和新增 W2 区域，前 49 个固定机位的帧号不变。路线帧号请读同一目录的 route.json。
+
+```sh
+python scripts/kensington/bayswater.py
+"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/kensington/scene.py -- --studio --bayswater
+NORTH=build/kensington/bayswater/SouthKen.blend
+for check in check_walk check_transit check_north; do
+    "$BLENDER" --background --factory-startup --disable-autoexec "$NORTH" --python-exit-code 1 --python "scripts/kensington/$check.py" || exit 1
+done
+"$BLENDER" --background --factory-startup --disable-autoexec "$NORTH" --python-exit-code 1 --python scripts/kensington/plates.py -- --views Bayswater Queensway Whiteleys Parade Corner Zebra HighStreet Cupola Westbourne Porchester Moscow W2 --weather cloud --samples 20 --width 1920 --output north
+"$BLENDER" --background --factory-startup --disable-autoexec "$NORTH" --python-exit-code 1 --python scripts/kensington/plates.py -- --views Bayswater Queensway Whiteleys Parade Corner --weather dusk --samples 20 --width 1920 --output north
+```
+
+- [north_models.py](../scripts/kensington/north_models.py) 为 Bayswater 与 Queensway 两站入口、转角酒店、原 Whiteleys 商场、St Sophia 和 Porchester Hall 制作主要外观。仅南肯辛顿站有站内空间。原始 DSM 给 Whiteleys 的高度约 3.48 米，可能反映施工阶段，保留该数据，另以历史外观推定高层立面和圆顶。它们不代表最近一次改建的完成状态。参考 [Historic England 的 Whiteleys 记录](https://historicengland.org.uk/listing/the-list/list-entry/1227450)、[历史照片](https://commons.wikimedia.org/wiki/File:Whiteleys,_Queensway,_London.png)、[Bayswater 站口](https://commons.wikimedia.org/wiki/File:Bayswater_tube_station_building_front_view_2020.jpg)、[Queensway 站口](https://commons.wikimedia.org/wiki/File:Queensway_station_entrance_2020.jpg)、[酒店转角](https://commons.wikimedia.org/wiki/File:Queensway_at_the_corner_of_Bayswater_Road._-_geograph.org.uk_-_421505.jpg)、[St Sophia](https://commons.wikimedia.org/wiki/File:GreekOrthodoxCathedral_Bayswater_London.JPG) 和 [Porchester Hall](https://commons.wikimedia.org/wiki/File:Porchester_Hall,_Paddington_Library_-_2023-07-29.jpg)。
+- [queensway.py](../scripts/kensington/queensway.py) 从十段 OSM 道路中心线选取主轴，补建人行道、斑马线、路灯、店招、托檐、窗框和阳台。密集地段进行了艺术简化。参照 [Queensway 向北的街景](https://commons.wikimedia.org/wiki/File:View_N_up_Queensway_from_Bayswater_tube_station_entrance.jpg)。[north_props.py](../scripts/kensington/north_props.py) 生成可独立移除的静止车辆和电话亭。未复制参考照片的图像内容。车辆不受交通仿真控制。
+- 新路线在花园路线的北端接续，沿 Queensway 经过两座车站到 Whiteleys，约 632.14 米。[check_north.py](../scripts/kensington/check_north.py) 在保存的场景中每隔不超过 16 厘米检查地面、上方及两个高度的横向净空。这一版共检查 3,966 个位置。经过摆设的局部人行道和建筑入口仍需在 UE 内复查。

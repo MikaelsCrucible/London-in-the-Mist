@@ -10,7 +10,7 @@ folder = Path(bpy.data.filepath).parent
 meta = json.loads((folder/'route.json').read_text())
 tiles = json.loads((folder/'manifest.json').read_text())
 assert len(scene.collection.children) == len(tiles['tiles'])
-routes = [meta] + [meta[key] for key in ('park','imperial') if key in meta]
+routes = [meta] + [meta[key] for key in ('park','imperial','bayswater') if key in meta]
 if 'imperial' in meta:
     assert all(mesh.uv_layers.get('Metres') for mesh in bpy.data.meshes if mesh.polygons)
     assert all(im.packed_file for im in bpy.data.images if im.source=='FILE')

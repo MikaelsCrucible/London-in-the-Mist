@@ -27,7 +27,15 @@ def local(model,x,y,z,h,power,size,warm=(1,.746,.54),day=.09):
 def fittings(scene):
     bpy.context.view_layer.update()
     for o in list(scene.objects):
-        if o.name=='Serpentine • masonry':
+        if o.name=='Queensway • street lamp':
+            local(o,.229,0,6.183,.17,117,.61,day=0)
+        elif o.name=='Bayswater • entrance':
+            for x in (-4.363,0,4.363):
+                local(o,x,-3.421,3.987,0,157,1.31,day=.63)
+        elif o.name=='Queensway • street entrance':
+            x=-2.68 if o.rotation_euler.z>1 else 11.697
+            local(o,x,-2.56,3.884,.11,272,2.3,day=.5)
+        elif o.name=='Serpentine • masonry':
             for x in (-52,-28,0,28,52):
                 for side in (-1,1):
                     local(o,x,8.584*side,9.03-.28*(x/53)**2,5.24,121,.58,day=0)

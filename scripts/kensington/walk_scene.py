@@ -146,7 +146,11 @@ def assemble(directory,scene,materials,grade):
         if not studio or f['kind']!='tree':
             place(furniture(f,grade),materials)
     if studio:
-        planting.populate(data['fixtures'],grade,materials,place)
+        trees=data['fixtures']
+        if '--bayswater' in sys.argv:
+            north=json.loads((directory/'north.json').read_text())
+            trees=trees+north['fixtures']
+        planting.populate(trees,grade,materials,place)
         for m in thurloe.pavement(grade):
             place(m,materials)
         for m in fittings.street(grade):
@@ -162,6 +166,10 @@ def assemble(directory,scene,materials,grade):
             from park_edge import gardens_view
             VIEWS.extend(park_views)
             VIEWS.extend(gardens_view())
+            if '--bayswater' in sys.argv:
+                import queensway
+                queensway.populate(north,grade,materials,place)
+                VIEWS.extend(queensway.VIEWS)
     # Keep a light blue skyline while retaining a neutral environment for shadows.
     nodes=scene.world.node_tree.nodes
     links=scene.world.node_tree.links
@@ -269,6 +277,11 @@ def route(scene,grade,directory):
               (-3675,-655.2),(-3678.2,-635),(-3679.6,-626.3),(-3682.1,-626.64)]
         result['imperial']=track(scene,grade,path,result['park']['last']+1,
                                  'College Road to Imperial',(-3689,-627.56,grade(-3689,-627.56)+3.9))
+        if '--bayswater' in sys.argv:
+            import queensway
+            road=queensway.route(json.loads((directory/'north.json').read_text()))
+            result['bayswater']=track(scene,grade,road,result['imperial']['last']+1,
+                'Broad Walk to Bayswater',(-4685,1123,grade(-4685,1123)+12))
         from rail_paths import append_tracks
         result['rail']=append_tracks(scene,directory,grade)
     (directory/'route.json').write_text(json.dumps(result), 'utf-8')
