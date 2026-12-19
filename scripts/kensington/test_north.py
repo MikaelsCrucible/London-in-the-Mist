@@ -9,7 +9,7 @@ from park_models import CROSSING
 from queensway import axis,route,bays,street
 from north_models import landmarks,ANCHORS
 from north_props import props
-from queensway import point
+from queensway import WAYS,point
 import forms,imperial,arcade,campus,metro,park_edge,albert
 
 
@@ -27,6 +27,27 @@ class North(unittest.TestCase):
         self.assertFalse(set(m.m)-names)
         self.assertTrue(all(isfinite(k) for v in m.v for k in v))
         self.assertTrue(all(len(set(f))>=3 and 0<=min(f) and max(f)<len(m.v) for f in m.f))
+
+    def test_crossing_mesh(self):
+        # Flat ground exposes any artificial steps at the ends of the 0.5 m strips.
+        roads=[{'id':wid,'xy':[(0,590+60*i),(0,650+60*i)]} for i,wid in enumerate(WAYS)]
+        heights={}
+        for m in street({'streets':roads},lambda x,y:0):
+            if m.name!='Queensway • paving':
+                continue
+            for face,mat in zip(m.f,m.m):
+                if mat!='tilefloor':
+                    continue
+                a,b,c,d=[m.v[i] for i in face]
+                self.assertGreater(b[0],a[0])
+                self.assertLessEqual(abs(c[2]-b[2]),.031)
+                for x,y,z in (a,b,c,d):
+                    key=(x+m.xy[0],y+m.xy[1])
+                    self.assertEqual(heights.setdefault(key,z),z)
+        for side in (-1,1):
+            self.assertAlmostEqual(heights[side*5.4,824],.051)
+            self.assertAlmostEqual(heights[side*5.4,832],.143)
+            self.assertEqual(sum(1 for x,y in heights if x==side*5.4),1121)
 
     def test_anchors(self):
         self.assertEqual(set(ANCHORS),SPECIAL)

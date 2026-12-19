@@ -154,6 +154,16 @@ def bays(row,grade):
                 m.panel(x,-.385,1.803,pitch*.591,.106,'sash')
     return m
 
+CROSSINGS=((610,9),(666,5),(744,7),(824,3.2),(868,7),(879,5),(986,6),(1069,6),(1164,9))
+
+
+def pavement_height(y):
+    # Evaluate at both ends of each strip, including across 40 m mesh boundaries.
+    distance=min(abs(y-centre)-radius for centre,radius in CROSSINGS)
+    t=min(1.,max(0.,distance/1.5))
+    return .051*(1-t)+.143*t
+
+
 def street(data,grade):
     axis_points=axis(data)
     # Overlay metre-spaced strips on the original terrain. Leave pedestrian crossings flush.
@@ -165,17 +175,21 @@ def street(data,grade):
             return x-xy[0],v-xy[1],grade(x,v)+z
         for j in range(80):
             y=y0+j*.5
-            opening=any(abs(y-k)<r for k,r in [(610,9),(666,5),(744,7),(824,3.2),(868,7),
-                                                  (879,5),(986,6),(1069,6),(1164,9)])
-            h=.051 if opening else .143
-            def stripe(d,u,z,c):
-                m.quad(p(d,y,z),p(u,y,z),p(u,y+.5,z),p(d,y+.5,z),c)
+            h0,h1=pavement_height(y),pavement_height(y+.5)
+            opening=min(h0,h1)<.143
+            def stripe(d,u,z,c,end=None):
+                d,u=sorted((d,u))
+                end=z if end is None else end
+                m.quad(p(d,y,z),p(u,y,z),p(u,y+.5,end),p(d,y+.5,end),c)
             stripe(-3.528,3.528,.033,'road')
             for s in (-1,1):
                 for d,u,c in ((3.518,3.758,'slab'),(3.758,5.4,'tilefloor'),(5.4,7.08,'tilefloor'),
                               (7.08,9.42,'tilefloor')):
-                    stripe(s*d,s*u,h,c)
-                m.quad(p(s*3.52,y,.011),p(s*3.52,y+.5,.011),p(s*3.52,y+.5,h),p(s*3.52,y,h),'slab')
+                    stripe(s*d,s*u,h0,c,h1)
+                # Face the carriageway at the kerb and close the back against the terrain.
+                for d,normal in ((s*3.518,-s),(s*9.42,s)):
+                    edge=[p(d,y,-.15),p(d,y+.5,-.15),p(d,y+.5,h1),p(d,y,h0)]
+                    m.quad(*(edge if normal>0 else edge[::-1]),'slab')
                 for d in (3.271,3.414):
                     if not opening:
                         stripe(s*d,s*(d+.064),.048,'marigold')

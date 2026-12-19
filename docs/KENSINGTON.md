@@ -13,7 +13,7 @@
 3. [levels.py](../scripts/levels.py) 对游戏街面做平滑、坡度和河岸处理。[green/core.py](../scripts/green/core.py) 从 14 条线路各向外扩 48 米限定近景加工区。约 0.342 平方公里指近景区，底板和远景更大。旧底板在本地坐标的东西范围为 −2150 至 2150 米，南北范围为 −2150 至 1600 米。
 4. [pack.py](../scripts/pack.py) 按层级分组、打包网格，把东、北、高换成 UE 的北、东、高厘米。[SurveyBake](../Thames/Source/ThamesForge/SurveyBakeCommandlet.cpp) 和 [ForgeMap](../Thames/Source/ThamesForge/ForgeMap.cpp) 构建资源与 World Partition 关卡。历史脚本依赖缺失的 raw、材质、Survey、Windows DLL 等中间件，直接改旧脚本的范围无法重建完整关卡。
 
-## 这批覆盖到哪里
+## 初版白模覆盖到哪里
 
 以 South Kensington 站、Exhibition Road、帝国理工、皇家阿尔伯特音乐厅和三座博物馆为中心，包括 Gloucester Road 站、Harrods 和 Knightsbridge 至 Hyde Park Corner 方向的衔接带。工作范围是两个本地米坐标矩形的并集，面积 2,988,800 m²。它只代表制作范围。
 
@@ -22,7 +22,7 @@
 | 校区和博物馆 | −4480 … −3072 | −1536 … 0 |
 | 东接旧图 | −3072 … −2150 | −896 … 0 |
 
-与旧底板共边，未核对原地图边缘的实际高度、路口、远景模型与碰撞。旧版对远处仍有地形混合及天际线，接入时需检查重叠。Bayswater 和完整的 City of Westminster 尚未生成。
+与旧底板共边，未核对原地图边缘的实际高度、路口、远景模型与碰撞。旧版对远处仍有地形混合及天际线，接入时需检查重叠。下文的 [Bayswater 北扩版](#bayswater-北扩数据)已覆盖 Queensway 一带。完整的 City of Westminster 仍在范围以外。
 
 ## 在 Mac 复现
 
@@ -47,7 +47,7 @@ python -m unittest discover -s scripts/kensington -v
 | `tiles/SK_i_j.json` | 独立分块，含裁切矢量 features、地面 ground、建筑 buildings。网格顶点为全区统一的局部东、北、海拔米，faces 为从 0 起的索引，materials 与面一一对应。矢量不使用经纬度 |
 | `SouthKen.blend`、`SouthKen.png` | 每块一个 Collection，地面与建筑分别成网格。可在 Outliner 按 SK 编号隐藏或显示。PNG 是相机渲染。原工程 Blender 4.5 LTS 读取新版文件的兼容性未验证 |
 
-## 分块和验证结果
+## 初版分块和验证结果
 
 - [source.py](../scripts/kensington/source.py) 在城区边界外保留 32 米供道路缓冲，跳过地下、室内及桥隧道路。使用 TQ2575、TQ2580 的 1 米高程图，解压后的四个 TIFF 与 OSTN15 均通过原件清单校验。OSM 为 Geofabrik 快照 `2026-12-18T21:21:19Z`，SHA-256 为 `e0da91d1cbc45fd849517dfb8316e69556e84f50ae5547f5e939a7f68fa73982`。它与 1.0 的历史快照不同。latest 链接会变动，精确复现需保留本次 PBF。全伦敦扫描跳过 4 条无可读首环或节点的记录，未能定位其范围。
 - [build.py](../scripts/kensington/build.py) 先按图层合并路面，再按 128 米网格裁切，东侧最后一列止于旧底板西界。网格对齐 ForgeMap 的 Urban 尺寸，未生成 UE 分区文件。以 8 米网格和道路边缘共同切分地面，每个顶点取附近 DTM 中位数。道路中心线合计 64.72 公里，步行线 55.31 公里，自行车道 4.89 公里，含双向分离及私人道路，不能视作可通行里程。
@@ -56,7 +56,7 @@ python -m unittest discover -s scripts/kensington -v
 
 ## 下一步
 
-先在独立测试关卡对齐 Knightsbridge 东端与旧图 E 528350 的接缝，核对旧地形坡度和重复远景，补齐步行碰撞。等性能基准稳定，再固定同一构建、天气、路线和缓存状态，分别测旧图及加入新区后的首次加载、热加载、帧时间和显存峰值。向 Bayswater 或整个西敏扩展前需扩大栅格读取窗口、按目标边界增补图幅并更新分块范围、地标和测试。
+先在独立测试关卡对齐 Knightsbridge 东端与旧图 E 528350 的接缝，核对旧地形坡度和重复远景，补齐步行碰撞。等性能基准稳定，再固定同一构建、天气、路线和缓存状态，分别测旧图及加入新区后的首次加载、热加载、帧时间和显存峰值。继续向整个西敏扩展前需扩大栅格读取窗口、按目标边界增补图幅并更新分块范围、地标和测试。
 
 ## 数据署名
 
@@ -123,7 +123,7 @@ python -m unittest discover -s scripts/kensington -v
 
 - [campus.py](../scripts/kensington/campus.py) 处理 Abdus Salam Library 东立面与玻璃翼片、Sherfield 面向 Queen’s Lawn 的幕墙及塔楼木门和石作。参考 Commons 的[图书馆正面](https://commons.wikimedia.org/wiki/File:Imperial_College_Central_Library_on_Queen%27s_Lawn.jpg)和[草坪全景](https://commons.wikimedia.org/wiki/File:Queen%27s_Lawn,_Central_Library_and_Sherfield_Buildings,_Imperial_College_London.jpg)。楼层与构件按照片推断。没有直接使用照片像素。
 - [planting.py](../scripts/kensington/planting.py) 按独立街区的 OSM 树位共享 5 套树干、枝条和叶片，草叶按最终地面三角形材质排除步道。花坛、长椅补充、自行车架与车辆是场景布置。公园的简版树冠保留在 `--gardens`，`--studio` 使用下面的园林版本。模型为静态网格，植被还需要游戏用的细节层级。
-- 新增 105.27 米试走镜头从 Imperial College Road 转向正门。Mac 回读验证了 316 块、三条路线、分块中的实际灯光、UV 与内嵌图像。抽样的五向射线无阻挡，未覆盖所有高度与方向。单元测试覆盖共享树冠。下一步在车站和 Thurloe Street 核对近距离遮挡。
+- 新增 105.27 米试走镜头从 Imperial College Road 转向正门。Mac 回读验证了 316 块、三条路线、分块中的实际灯光、UV 与内嵌图像。抽样的五向射线无阻挡，未覆盖所有高度与方向。单元测试覆盖共享树冠。下节记录后续的车站和 Thurloe Street 细化工作。
 - [plates.py](../scripts/kensington/plates.py) 以保存的场景渲染指定机位。三个灯光版本共用几何，按 [practicals.py](../scripts/kensington/practicals.py) 中的灯具分别设置强度。渲染过程不回写场景。示例命令如下。
 
 ```sh
@@ -191,6 +191,7 @@ done
 
 - [north_models.py](../scripts/kensington/north_models.py) 为 Bayswater 与 Queensway 两站入口、转角酒店、原 Whiteleys 商场、St Sophia 和 Porchester Hall 制作主要外观。仅南肯辛顿站有站内空间。原始 DSM 给 Whiteleys 的高度约 3.48 米，可能反映施工阶段，保留该数据，另以历史外观推定高层立面和圆顶。它们不代表最近一次改建的完成状态。参考 [Historic England 的 Whiteleys 记录](https://historicengland.org.uk/listing/the-list/list-entry/1227450)、[历史照片](https://commons.wikimedia.org/wiki/File:Whiteleys,_Queensway,_London.png)、[Bayswater 站口](https://commons.wikimedia.org/wiki/File:Bayswater_tube_station_building_front_view_2020.jpg)、[Queensway 站口](https://commons.wikimedia.org/wiki/File:Queensway_station_entrance_2020.jpg)、[酒店转角](https://commons.wikimedia.org/wiki/File:Queensway_at_the_corner_of_Bayswater_Road._-_geograph.org.uk_-_421505.jpg)、[St Sophia](https://commons.wikimedia.org/wiki/File:GreekOrthodoxCathedral_Bayswater_London.JPG) 和 [Porchester Hall](https://commons.wikimedia.org/wiki/File:Porchester_Hall,_Paddington_Library_-_2023-07-29.jpg)。
 - [queensway.py](../scripts/kensington/queensway.py) 从十段 OSM 道路中心线选取主轴，补建人行道、斑马线、路灯、店招、托檐、窗框和阳台。密集地段进行了艺术简化。参照 [Queensway 向北的街景](https://commons.wikimedia.org/wiki/File:View_N_up_Queensway_from_Bayswater_tube_station_entrance.jpg)。[north_props.py](../scripts/kensington/north_props.py) 生成可独立移除的静止车辆和电话亭。未复制参考照片的图像内容。车辆不受交通仿真控制。
+- 核对 Queensway 站与 Whiteleys 的渲染后，修复了路口降缘处的黑缝。每半米取一次路缘高度，在 1.5 米内从 14.3 厘米降至 5.1 厘米。相邻面共用端点高程，铺装背侧延伸至地表以下。[test_north.py](../scripts/kensington/test_north.py) 检查两侧铺装沿线及跨网格的高度连续性。
 - 新路线在花园路线的北端接续，沿 Queensway 经过两座车站到 Whiteleys，约 632.14 米。[check_north.py](../scripts/kensington/check_north.py) 在保存的场景中每隔不超过 16 厘米检查地面、上方及两个高度的横向净空。这一版共检查 3,966 个位置。经过摆设的局部人行道和建筑入口仍需在 UE 内复查。
 
 ### 便携版与本地原图
