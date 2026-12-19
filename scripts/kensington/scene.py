@@ -18,14 +18,18 @@ def main():
     if not bpy.app.background or bpy.data.filepath:
         raise RuntimeError('Use a fresh background Blender process')
     folder = Path(__file__).resolve().parents[2] / 'build/kensington'
-    gardens = '--gardens' in sys.argv
+    studio = '--studio' in sys.argv
+    gardens = '--gardens' in sys.argv or studio
     detailed = '--walk' in sys.argv or gardens
-    directory = folder / ('gardens' if gardens else 'walk' if detailed else 'tiles')
+    directory = folder / ('studio' if studio else 'gardens' if gardens else 'walk' if detailed else 'tiles')
     if detailed:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from forms import COLORS
         import walk_scene
         PALETTE.update(COLORS)
+        if studio:
+            import imperial
+            PALETTE.update(imperial.COLORS)
         grade = walk_scene.Terrain()
     info = json.loads((directory / 'manifest.json').read_text('utf-8'))
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -119,6 +123,13 @@ def main():
     if detailed:
         walk_scene.assemble(directory, scene, materials, grade)
         folder = directory
+        if studio:
+            from surfaces import finish
+            finish(scene, materials)
+            for screen in bpy.context.screen.areas:
+                if screen.type == 'VIEW_3D':
+                    screen.spaces.active.region_3d.view_perspective='CAMERA'
+                    screen.spaces.active.overlay.show_overlays=False
     scene.render.filepath = str(folder / 'SouthKen.png')
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / 'SouthKen.blend'), compress=True)

@@ -70,8 +70,23 @@ def canopy(items, nodes, survey):
     return trees
 
 
-def produce(items, survey, folder, info, output):
-    build(items, survey, info, output, replacements={ARCADE,TOWER} | PLINTHS, domain=REGION)
+def studio_footprints(items):
+    """The business school is also mapped as part of the older City & Guilds block."""
+    business, = [g for g, p in items if p['id'] == 'w110085223']
+    for g, p in items:
+        if p['id'] == 'w110085228':
+            g = g.difference(business)
+            if g.is_empty or not g.is_valid:
+                raise ValueError("Check the surveyed City & Guilds outline")
+        yield g, p
+
+
+def produce(items, survey, folder, info, output, *, studio=False):
+    extra = set()
+    if studio:
+        items = list(studio_footprints(items))
+        extra = {'w110085216', 'w110085223'}
+    build(items, survey, info, output, replacements={ARCADE,TOWER} | PLINTHS | extra, domain=REGION)
     prepare(items, output, node_data(folder, STUDY))
     nodes=node_data(folder,PARKS)
     trees=canopy(items,nodes,survey)
@@ -83,8 +98,10 @@ def produce(items, survey, folder, info, output):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fetch', action='store_true', help='fetch missing EA first returns and base data')
+    parser.add_argument('--studio', action='store_true', help='reserve the atrium and entrance for bespoke meshes')
+    args=parser.parse_args()
     folder=OUT/'source'
-    info=inputs(folder,parser.parse_args().fetch,FIRST)
+    info=inputs(folder,args.fetch,FIRST)
     survey=Survey(folder,1536,True)
     items=list(unique_footprints(extract(folder,survey,REGION)))
-    produce(items,survey,folder,info,OUT/'gardens')
+    produce(items,survey,folder,info,OUT/('studio' if args.studio else 'gardens'), studio=args.studio)

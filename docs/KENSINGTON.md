@@ -99,3 +99,22 @@ python -m unittest discover -s scripts/kensington -v
 - [gardens.py](../scripts/kensington/gardens.py) 增加英国环境署 [TQ2575](https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_first_return_dsm/2022/1/TQ2575) 与 [TQ2580](https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_first_return_dsm/2022/1/TQ2580) 首回波 DSM。© Environment Agency 2022，OGL v3.0。首回波减去 DTM，筛选绿地内的局部高点并排除建筑、水面和道路。公园新增 1,328 个 OSM 树位与 901 个树冠估计位置，另有 279 张 OSM 长椅。树型与树高有推断，树冠高点不等于实测树干。地表下方仍保留统一地形网格。
 - [park_models.py](../scripts/kensington/park_models.py) 中的 [Albert Memorial](https://historicengland.org.uk/listing/the-list/list-entry/1217741) 按 OSM 台基坐标制作，替换原先的五个体块。雕塑和装饰为简化形体。[Serpentine Bridge](https://historicengland.org.uk/listing/the-list/list-entry/1217600) 采用五个水拱、两侧各一个较小的陆拱，位置取 OSM 403692200，桥面参考 DSM。公园路径及水面来自同一期 OpenStreetMap。桥面属于 Blender 增补模型，尚未加入游戏导航。
 - 扩展版验证覆盖 591 条地面接缝、13 个机位绑定及两条路线的静态探测。未在 UE 验证运行时加载、显存或实际角色可达性。下一步仍是独立测试关卡的东侧接缝核对。
+
+## Exhibition Road 近景
+
+在原来的 Mac 虚拟环境运行以下命令。`studio` 是完整的独立 Blender 场景，与 walk、gardens 并存。首次运行需下载 Poly Haven 的图像文件。保留本地 `source` 和 `asset-study`，后续可离线执行，去掉两个 `--fetch` 即可。Git 跟踪生成器和固定的贴图清单，原始下载和打包场景属于本地构建输出。
+
+```sh
+source build/kensington/venv/bin/activate
+python scripts/kensington/stock.py --fetch
+python scripts/kensington/gardens.py --studio --fetch
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/kensington/scene.py -- --studio --preview --proof --only Arrival Portico Atrium Entrance Northbound
+"$BLENDER" --background --factory-startup --disable-autoexec build/kensington/studio/SouthKen.blend --python-exit-code 1 --python scripts/kensington/check_walk.py
+python -m unittest discover -s scripts/kensington -v
+```
+
+- [gardens.py](../scripts/kensington/gardens.py) 只在 studio 输出中将 `w110085223` 的商学院轮廓从 `w110085228` 城市与行会大楼扣除，并把它和 `w110085216` 入口保留给 [imperial.py](../scripts/kensington/imperial.py)。五组几何包括柱架、双旋转门、百叶、玻璃中庭和室外楼梯。正门局部 X 向北，正面朝 −Y。位置和朝向取自建筑外墙，构件与室内布置为美术推定。参考 [Imperial 的入口介绍](https://www.imperial.ac.uk/events-and-hospitality/venues/main-entrance/)与 Shadowssettle 在 Commons 的 [2020 年正门](https://commons.wikimedia.org/wiki/File:Main_Entrance_Area_across_Exhibition_Road,_Imperial_College_London.jpg)和[侧面](https://commons.wikimedia.org/wiki/File:Main_Entrance_down_Exhibition_Road,_Imperial_College_London.jpg)。采用历史照片中的标牌风格，照片没有用作贴图。未采集 Google 影像或模型。
+- [boulevard.py](../scripts/kensington/boulevard.py) 以道路局部轴生成分段铺装、盲道、排水槽及高杆灯，覆盖正门和博物馆段。参考 [Stone Federation](https://www.stonefed.org.uk/app/uploads/prev/Website%20Brochure.pdf#page=11) 的 G684 和 G663 石材与 [Public Space](https://www.publicspace.org/works/-/project/g069-exhibition-road) 的灯杆设计。石块、颜色和间距是近似值。原有地形仍保留在装饰铺装下。
+- [surfaces.py](../scripts/kensington/surfaces.py) 给网格生成以米计的 UV，按材质设定重复尺寸。暗色花岗岩、浅色交叉带和接缝使用程序材质。单层玻璃采用菲涅耳反射与透明混合。[stock.json](../scripts/kensington/stock.json) 固定 9 套基础材质各 4 通道、3 张环境光贴图的下载路径及 SHA-256。来源为 [Poly Haven](https://polyhaven.com/)，[CC0](https://polyhaven.com/license)。Blender 使用 OpenGL 法线，移植到 UE 时需处理切线空间约定。测试板中的复古街灯没有用于这段道路。
+- 取消 `--proof` 可使用 1920×1200 和 32 采样，去掉 `--preview` 只保存场景。用 `--only` 后的机位名控制渲染范围。检查机位每 24 帧切换，路线与机位帧号以 studio/route.json 为准。暂未制作 UE 运行时材质、导航及碰撞。

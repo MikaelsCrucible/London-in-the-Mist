@@ -82,12 +82,31 @@ VIEWS = [
 
 
 def assemble(directory,scene,materials,grade):
+    studio='--studio' in sys.argv
+    if studio:
+        import boulevard, imperial
+        VIEWS[:0]=[
+            ('Arrival',(-3665.2,-646,1.65),(-3689,-628,10.7),23),
+            ('Portico',(-3674.2,-627.1,1.62),(-3689,-627,3.5),24),
+            ('Atrium',(-3669.7,-598,1.66),(-3690,-612,8.1),22),
+            ('Northbound',(-3663,-670,1.67),(-3684,-608,7.85),32),
+        ]
     data=json.loads((directory/'streets.json').read_text('utf-8'))
     for m in tower(data['tower'],grade(*data['tower'])):
         place(m,materials)
     for m in station(data['doors'],grade(*data['doors'][0]['xy']), data['arcade']):
         place(m,materials)
+    if studio:
+        for m in imperial.entrance(data['walls'],grade):
+            place(m,materials)
     for row in data['walls']:
+        if studio:
+            if row['style'] in ('gate','business'):
+                continue
+            x,y=row['xy']
+            if -677<y<-527 and -3682<x<-3647 and row['angle']<-1 and row['angle']>-1.8:
+                place(boulevard.terrace(row,grade),materials)
+                continue
         if row['style'] in ('gate','terrace','natural','science','va','library','sherfield'):
             row['base'] = grade(*row['xy'])
         m=facade(row)
@@ -95,9 +114,9 @@ def assemble(directory,scene,materials,grade):
             place(m,materials)
     for f in data['fixtures']:
         place(furniture(f,grade),materials)
-    for m in exhibition(grade):
+    for m in (boulevard.ground(grade) if studio else exhibition(grade)):
         place(m,materials)
-    if '--gardens' in sys.argv:
+    if '--gardens' in sys.argv or '--studio' in sys.argv:
         import park_models
         park_models.populate(json.loads((directory/'park.json').read_text()),grade,materials,place)
         VIEWS.extend(park_models.VIEWS)
@@ -200,7 +219,7 @@ def route(scene,grade,directory):
     start=1+len(VIEWS)*24
     result=track(scene,grade,path,start,'Station to Queen’s Lawn',(-3854.5,-712.37,47))
     result['views']=[dict(name=n,xy=p[:2],frame=i*24+1) for i,(n,p,_,_) in enumerate(VIEWS)]
-    if '--gardens' in sys.argv:
+    if '--gardens' in sys.argv or '--studio' in sys.argv:
         from park_models import CROSSING
         result['park']=track(scene,grade,CROSSING,result['last']+1,'Broad Walk to Albert Memorial',(-3921,-261,46))
     (directory/'route.json').write_text(json.dumps(result), 'utf-8')

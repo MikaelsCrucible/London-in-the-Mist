@@ -42,6 +42,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
+[Exhibition Road 近景](docs/KENSINGTON.md#exhibition-road-近景)采用独立的 `--studio` 输出，加入帝国理工正门、商学院玻璃中庭、菱形花岗岩铺装与 Poly Haven 材质。保留旧版分块、游戏关卡和性能分支。
+
 [South Kensington 制作与复现](docs/KENSINGTON.md)记录了从伦敦 OSM、英国环境署高程图到独立 Blender 场景的流程。首批以帝国理工南肯辛顿校区为中心，沿 Knightsbridge 延伸到旧地图底板西界，覆盖约 2.99 平方公里。Mac 已生成 188 个分块、离线地图与建筑体块预览。运行 `python scripts/kensington/build.py --fetch` 前请按文档准备 Python 环境。本批未接入 PlaneWalk，1.0 游戏范围不变。
 
 [校园与街道精修](docs/KENSINGTON.md#校园与街道精修)新增独立 Blender 场景、9 个检查机位和从 South Kensington 站到 Queen’s Lawn 的约 750 米步行镜头。

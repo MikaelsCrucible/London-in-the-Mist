@@ -1,0 +1,197 @@
+[
+  {
+    "path": "bark_platanus/bark_platanus_Diffuse.jpg",
+    "file": "Textures/jpg/2k/bark_platanus/bark_platanus_diff_2k.jpg",
+    "sha256": "68b2a75c71674dce0a1139aa0602df7b7e6d26cc0b3286f6e1e6bf33965cfd17"
+  },
+  {
+    "path": "bark_platanus/bark_platanus_nor_gl.jpg",
+    "file": "Textures/jpg/2k/bark_platanus/bark_platanus_nor_gl_2k.jpg",
+    "sha256": "6c4739aa0c2393661d3bef8368a27de8d3785c9445f98bc94c9a148154ed54ae"
+  },
+  {
+    "path": "bark_platanus/bark_platanus_Rough.jpg",
+    "file": "Textures/jpg/2k/bark_platanus/bark_platanus_rough_2k.jpg",
+    "sha256": "97c3971c17f696cea09a6a5c12ae6a83b35080262f6d38024eab99f72b20a617"
+  },
+  {
+    "path": "bark_platanus/bark_platanus_AO.jpg",
+    "file": "Textures/jpg/2k/bark_platanus/bark_platanus_ao_2k.jpg",
+    "sha256": "760fcfef4d61793f7110099ac036fd0b0e93610a25103cfad852ce628e3feda7"
+  },
+  {
+    "path": "belfast_sunset_puresky/belfast_sunset_puresky.hdr",
+    "file": "HDRIs/hdr/2k/belfast_sunset_puresky_2k.hdr",
+    "sha256": "273003109ca1cfb798ce6b96e09ac8440f763d0ef0c376bbe77492613540b4a3"
+  },
+  {
+    "path": "brown_brick_02/brown_brick_02_Diffuse.jpg",
+    "file": "Textures/jpg/1k/brown_brick_02/brown_brick_02_diff_1k.jpg",
+    "sha256": "d769443de69cc16482d25a8a1777b1fa826ada8b4175c7c29d7abb08a91f8ac2"
+  },
+  {
+    "path": "brown_brick_02/brown_brick_02_nor_gl.jpg",
+    "file": "Textures/jpg/1k/brown_brick_02/brown_brick_02_nor_gl_1k.jpg",
+    "sha256": "c4ca57e17a7ebfa27b561b126a6579e90b09a852c94ffa83a0b68d4ed62b46af"
+  },
+  {
+    "path": "brown_brick_02/brown_brick_02_Rough.jpg",
+    "file": "Textures/jpg/1k/brown_brick_02/brown_brick_02_rough_1k.jpg",
+    "sha256": "4f76762b9ae52f3d411e9902a2064bdba3de1eaf5c852df98b930716eaa7e17c"
+  },
+  {
+    "path": "brown_brick_02/brown_brick_02_AO.jpg",
+    "file": "Textures/jpg/1k/brown_brick_02/brown_brick_02_ao_1k.jpg",
+    "sha256": "17a4427a07a424826d247b04ccde282e23fc4af5e0eee48f5374e48ec09c94be"
+  },
+  {
+    "path": "concrete_pavement_02/concrete_pavement_02_Diffuse.jpg",
+    "file": "Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_diff_2k.jpg",
+    "sha256": "a634f169ef1bb928585340f7feac69375b2bbbdfc0448e316dbaebe03bd5bf89"
+  },
+  {
+    "path": "concrete_pavement_02/concrete_pavement_02_nor_gl.jpg",
+    "file": "Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_nor_gl_2k.jpg",
+    "sha256": "5bd05a222f82cceb6001847dcdf3b75b623ddb38b9cd00acbf4663299553c366"
+  },
+  {
+    "path": "concrete_pavement_02/concrete_pavement_02_Rough.jpg",
+    "file": "Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_rough_2k.jpg",
+    "sha256": "788dcdd015bafdf8759b83294628dc6cce464a5d38bc98e8f4458373941f8bc7"
+  },
+  {
+    "path": "concrete_pavement_02/concrete_pavement_02_AO.jpg",
+    "file": "Textures/jpg/2k/concrete_pavement_02/concrete_pavement_02_ao_2k.jpg",
+    "sha256": "b7e90bb77056bb4ffbe1b082b49862068d6a062f607e24585ed249d3ca92e598"
+  },
+  {
+    "path": "granite_tile_04/granite_tile_04_Diffuse.jpg",
+    "file": "Textures/jpg/1k/granite_tile_04/granite_tile_04_diff_1k.jpg",
+    "sha256": "b9398f9d9a2b0aa66cb869bbcff4582a686f90aaefb1b03dea872db15369de61"
+  },
+  {
+    "path": "granite_tile_04/granite_tile_04_nor_gl.jpg",
+    "file": "Textures/jpg/1k/granite_tile_04/granite_tile_04_nor_gl_1k.jpg",
+    "sha256": "985ee06cbf14c8cfdcead64761bc8eaeebe489a5b5572f846d4d5de60407a075"
+  },
+  {
+    "path": "granite_tile_04/granite_tile_04_Rough.jpg",
+    "file": "Textures/jpg/1k/granite_tile_04/granite_tile_04_rough_1k.jpg",
+    "sha256": "657b6a1c7c96a9b9cf43e02bd32c46acfa7fdc4fc44e20ef1bc5be7d9df84656"
+  },
+  {
+    "path": "granite_tile_04/granite_tile_04_AO.jpg",
+    "file": "Textures/jpg/1k/granite_tile_04/granite_tile_04_ao_1k.jpg",
+    "sha256": "ad591e1b39a697e9429f7debce79434c3dcfe4d3e3707bee90eb7e7421e8c6cb"
+  },
+  {
+    "path": "grass_ground/grass_ground_Diffuse.jpg",
+    "file": "Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+    "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b"
+  },
+  {
+    "path": "grass_ground/grass_ground_nor_gl.jpg",
+    "file": "Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+    "sha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826"
+  },
+  {
+    "path": "grass_ground/grass_ground_Rough.jpg",
+    "file": "Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg",
+    "sha256": "111341f948b7e073edf7ac6add8777e1bf10df8959400df3863243e89bbc8c08"
+  },
+  {
+    "path": "grass_ground/grass_ground_AO.jpg",
+    "file": "Textures/jpg/1k/grass_ground/grass_ground_ao_1k.jpg",
+    "sha256": "5f6c3623404f9c3f0ef4d27fb96cc3bf107554352e1193e8480ab3e2c9fb187d"
+  },
+  {
+    "path": "kloofendal_43d_clear_puresky/kloofendal_43d_clear_puresky.hdr",
+    "file": "HDRIs/hdr/2k/kloofendal_43d_clear_puresky_2k.hdr",
+    "sha256": "462a3cc63bfcd9fe0299137a0f33f4ade84e237f4cb6115fe46f5ab400693fe6"
+  },
+  {
+    "path": "kloofendal_overcast_puresky/kloofendal_overcast_puresky.hdr",
+    "file": "HDRIs/hdr/2k/kloofendal_overcast_puresky_2k.hdr",
+    "sha256": "312b1b04b7f10057a4f1418abc59d1166c8933cc93fc72051502edaf8d6b2fcd"
+  },
+  {
+    "path": "red_bricks_04/red_bricks_04_Diffuse.jpg",
+    "file": "Textures/jpg/2k/red_bricks_04/red_bricks_04_diff_2k.jpg",
+    "sha256": "6f6961031e8a85dc1a09cb6e6891d63d3c9baed8a0598f917856aa863d813828"
+  },
+  {
+    "path": "red_bricks_04/red_bricks_04_nor_gl.jpg",
+    "file": "Textures/jpg/2k/red_bricks_04/red_bricks_04_nor_gl_2k.jpg",
+    "sha256": "408b1e35c676257d7186db82b457c669e4187a2dd7497c3d6d56b586410cc130"
+  },
+  {
+    "path": "red_bricks_04/red_bricks_04_Rough.jpg",
+    "file": "Textures/jpg/2k/red_bricks_04/red_bricks_04_rough_2k.jpg",
+    "sha256": "b7699c3a26ce0dd07d13b376ebea00398db8c3f8c0348bcfcd20b410bf8963d1"
+  },
+  {
+    "path": "red_bricks_04/red_bricks_04_AO.jpg",
+    "file": "Textures/jpg/2k/red_bricks_04/red_bricks_04_ao_2k.jpg",
+    "sha256": "6789f0c29a8b26727e34d509011bee5c6a4c0cd7d932637ef020de563add0f1f"
+  },
+  {
+    "path": "weathered_brown_planks/weathered_brown_planks_Diffuse.jpg",
+    "file": "Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_diff_1k.jpg",
+    "sha256": "94833feda44e025a9139f7b5723ea84e4f0258d3b54939a79e1013c133085e29"
+  },
+  {
+    "path": "weathered_brown_planks/weathered_brown_planks_nor_gl.jpg",
+    "file": "Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_nor_gl_1k.jpg",
+    "sha256": "8d38f02f121c0e58eaedc19cd668faea21381ae3ff4d5332cd90de75e6683393"
+  },
+  {
+    "path": "weathered_brown_planks/weathered_brown_planks_Rough.jpg",
+    "file": "Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_rough_1k.jpg",
+    "sha256": "b80c45969d8299ca5f21de969f0269138a5e3e78e51fc911af809683d99c5bc9"
+  },
+  {
+    "path": "weathered_brown_planks/weathered_brown_planks_AO.jpg",
+    "file": "Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_ao_1k.jpg",
+    "sha256": "c7bb635f609726d19f180cfb2c9bc149b490847ac2823ffa59718cbdfc4779b7"
+  },
+  {
+    "path": "white_sandstone_blocks_02/white_sandstone_blocks_02_Diffuse.jpg",
+    "file": "Textures/jpg/1k/white_sandstone_blocks_02/white_sandstone_blocks_02_diff_1k.jpg",
+    "sha256": "0a43c8bc80581408f9c700ad98d2de64280e694148e37626d6648fdddf47a777"
+  },
+  {
+    "path": "white_sandstone_blocks_02/white_sandstone_blocks_02_nor_gl.jpg",
+    "file": "Textures/jpg/1k/white_sandstone_blocks_02/white_sandstone_blocks_02_nor_gl_1k.jpg",
+    "sha256": "14eb23e29a347b97394c65a6f1fe2c7c107da55b18fb95b912c7280c5a43b72d"
+  },
+  {
+    "path": "white_sandstone_blocks_02/white_sandstone_blocks_02_Rough.jpg",
+    "file": "Textures/jpg/1k/white_sandstone_blocks_02/white_sandstone_blocks_02_rough_1k.jpg",
+    "sha256": "f30c3c460130ac867d398cacf8041d86eaa760f134f00c84cc1a30348751d3f5"
+  },
+  {
+    "path": "white_sandstone_blocks_02/white_sandstone_blocks_02_AO.jpg",
+    "file": "Textures/jpg/1k/white_sandstone_blocks_02/white_sandstone_blocks_02_ao_1k.jpg",
+    "sha256": "f814ebb67e8db9fd105cde385545b50d7319cb42c6db25816167e1e8712708e0"
+  },
+  {
+    "path": "worn_asphalt/worn_asphalt_Diffuse.jpg",
+    "file": "Textures/jpg/2k/worn_asphalt/worn_asphalt_diff_2k.jpg",
+    "sha256": "8313d3f8d25515d6ef0be59d461cdeb0feb484694eae385711ecf688c0afa4de"
+  },
+  {
+    "path": "worn_asphalt/worn_asphalt_nor_gl.jpg",
+    "file": "Textures/jpg/2k/worn_asphalt/worn_asphalt_nor_gl_2k.jpg",
+    "sha256": "114db3391e7d74c03758b06c8af2901a2c9392cf4cb37e7a8a3254a3235ce63e"
+  },
+  {
+    "path": "worn_asphalt/worn_asphalt_Rough.jpg",
+    "file": "Textures/jpg/2k/worn_asphalt/worn_asphalt_rough_2k.jpg",
+    "sha256": "71572c4d7f3b4f33bd45f2b25368b853101e58c85c826a7109bab851eb847a6a"
+  },
+  {
+    "path": "worn_asphalt/worn_asphalt_AO.jpg",
+    "file": "Textures/jpg/2k/worn_asphalt/worn_asphalt_ao_2k.jpg",
+    "sha256": "9ffc3abc0ce840ab6bfc9e19aad40d5011a02f7c2f4095742dd048ca8afa34d1"
+  }
+]
