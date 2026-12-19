@@ -161,3 +161,9 @@ python -m unittest discover -s scripts/kensington -v
 ```sh
 "$BLENDER" --background --factory-startup --disable-autoexec build/kensington/studio/SouthKen.blend --python-exit-code 1 --python scripts/kensington/plates.py -- --views Memorial Waterfowl Bridge Gilding Palace Pond Serpentine LakeEdge Lancaster EastFront Crossing Finial Gardens --weather sun cloud dusk --samples 32 --width 1920 --output garden
 ```
+
+### 场景对照图册
+
+[review.py](../scripts/kensington/review.py) 将现有渲染整理为 `build/kensington/studio/index.html`，可从文件系统打开。点击缩略图或使用左右键切换相机，C 键打开可用的同机位对照。早期 walk 与 gardens 使用 1560 × 1000 画幅，居中裁去少量上下边缘以匹配 1920 × 1200 的水平视角。几何、材质、光照和采样设置均有变化。对照图无法单独说明某种材质带来的效果。
+
+高清图使用上文各组 `plates.py` 命令。街区另用 `--views Station Ironwork Arcade Thurloe Pelham Books Faience Westbound Crescent --weather cloud dusk sun --samples 32 --width 1920 --output station`。出图过程中可以使用 `python3 scripts/kensington/review.py --partial` 仅收录已有图。全部出图后去掉 `--partial`，在 Mac 上加 `--review` 会用系统 sips 生成缩小的可移植图册。页面无外部运行依赖。

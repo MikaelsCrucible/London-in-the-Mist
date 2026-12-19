@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>南肯辛顿 · London in the Mist</title>
+<style>
+:root{color-scheme:dark;--paper:#f2f0e9;--soft:#adb6b7;--edge:#344041;--mint:#b9e2c9;--ink:#101819}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--ink);color:var(--paper);font:15px/1.55 system-ui,"PingFang SC",sans-serif;margin:0 auto;max-width:1750px;padding:0 clamp(15px,3.5vw,64px)}
+header,nav,.row,.controls,.bar,.modes,.step,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);justify-content:space-between;min-height:76px;padding:14px 0}
+.brand{display:flex;align-items:center;gap:12px;font:20px Georgia,serif;letter-spacing:.04em}
+.brand svg{color:var(--mint);height:31px;width:37px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:clamp(18px,2.6vw,48px);margin:24px 0 14px}
+h1,h2,p,figure{margin:0}h1{font:normal clamp(28px,3.21vw,56px)/1.25 Georgia,serif;letter-spacing:-.028em}h2{font-size:19px;font-weight:500}
+small,.meta,footer{font:12px/1.6 ui-monospace,monospace;color:var(--soft)}
+.meta{color:var(--mint);font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+button,a{font:inherit;color:var(--paper);background:none;cursor:pointer;border:none;text-decoration:none;padding:8px 12px;border-radius:6px}
+button:hover,a:hover{background:#293738}
+button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #e3ab61;outline-offset:3px}
+.row,.bar,footer{justify-content:space-between}
+.row{margin:5px 0 19px}.bar{margin:11px 0}.step,.modes{gap:5px}
+.step button,.controls button,.controls a{border:1px solid var(--edge);font-size:13px;padding:7px 12px}
+.step button{font-size:18px;line-height:1.3}
+#stage{width:100%;aspect-ratio:8/5;position:relative;overflow:hidden;background:#070d0e;isolation:isolate;border-radius:5px;--split:50%}
+#stage img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;display:block}
+#stage #before{object-fit:cover;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#drag{cursor:ew-resize;position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;touch-action:pan-y}
+#stage:has(input:focus-visible){outline:3px solid var(--mint)}
+#rule{position:absolute;top:0;bottom:0;left:var(--split);border-left:2px solid #fff;filter:drop-shadow(0 1px 3px #0009);pointer-events:none}
+#rule b{position:absolute;left:-20px;top:49%;background:white;color:#17372c;text-align:center;font-size:19px;width:39px;height:39px;border-radius:50%;line-height:37px}
+.tag{position:absolute;top:13px;left:12px;padding:5px 11px;background:#07171cce;font-size:13px;border-radius:4px;pointer-events:none}
+.tag.end{right:12px;left:auto}
+aside{display:flex;flex-direction:column;min-height:0;position:relative}
+#list{position:absolute;inset:0;overflow:auto;scrollbar-color:#526463 transparent}
+#list button{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:9px 8px;margin:3px 0;font-size:13px}
+#list button[aria-current=true]{background:#2e413b;color:var(--mint)}
+#list img{border-radius:3px;width:83px;aspect-ratio:8/5;object-fit:cover;background:#0c1111}
+#list small{display:block;font-size:10px}
+.controls{justify-content:flex-end}figcaption{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;flex-wrap:wrap}
+details{margin-top:4px;border-top:1px solid var(--edge);padding:15px 0;color:var(--soft);font-size:13px}
+summary{color:var(--paper);cursor:pointer}details p{max-width:940px;margin:12px 0}
+footer{border-top:1px solid var(--edge);padding:14px 0 24px;font-size:11px}footer a{padding:0;color:var(--mint);font-size:11px}
+@media(max-width:950px){main{display:block;margin-top:16px}#list{display:flex;position:relative;gap:6px}#list button{flex:0 0 131px;display:block;padding:5px}#list img{width:100%}.row{margin:6px 0 14px}aside{margin:6px 0}nav{gap:2px}header{min-height:0}button{padding:7px 10px}figcaption{gap:7px;padding:10px 0}.controls{justify-content:flex-start;gap:5px}}
+@media(max-width:530px){.controls button,.controls a{font-size:12px;padding:6px 8px}header{padding:10px 0}.modes{gap:1px}nav button{font-size:14px}.bar{gap:6px}.bar small{font-size:10px}.step button{padding:4px 8px}#list button{flex-basis:111px}#stage{border-radius:2px}.brand{font-size:18px}.meta{font-size:10px}h2{font-size:17px}}
+</style>
+<header>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 44 36" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 31h42M6 31V16h8V9l8-6 8 6v7h8v15M13 31V18h18v13M19 31V21h6v10M17 14h10M22 3V0"/></svg>London in the Mist</div>
+<nav id="tabs" aria-label="地区"></nav>
+</header>
+<main>
+<section>
+<p class="meta">London SW7 &amp; W8 &nbsp; / &nbsp; Blender · Cycles</p>
+<div class="row"><h1 id="title"></h1><div class="step"><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></div></div>
+<figure>
+<div id="stage">
+<img id="photo" alt="">
+<div id="comparison" hidden>
+<img id="before" alt="同一机位的较早版本">
+<span class="tag">前一版</span><span class="tag end">当前版本</span>
+<div id="rule"><b>↔</b></div><input aria-label="旧版画面占比" id="drag" type="range" min="0" max="100" value="50">
+</div>
+</div>
+<figcaption>
+<div aria-live="polite"><h2 id="label"></h2><small id="frame"></small></div>
+<div class="controls"><div class="modes" id="modes" aria-label="光照"></div>
+<button id="compare" aria-pressed="false">对照旧版</button><a id="open" target="_blank" rel="noopener">原图 ↗</a></div>
+</figcaption>
+</figure>
+<div class="bar"><small id="number"></small><small>← → 切换机位 &nbsp; C 对照旧版</small></div>
+</section>
+<aside aria-label="检查机位"><div id="list"></div></aside>
+</main>
+<details><summary>制作范围与使用说明</summary>
+<p>这里展示独立 Blender 场景的静帧。建筑位置沿用公开轮廓。细部、标牌、植物和灯位依照参考资料设计。站内为游戏空间草案，站台高程和联络通道有简化。地铁列车与上下车功能尚未接入，无法用来规划实际行程。</p>
+<p>点击机位缩略图，再选择已有光照。对照模式下拖动竖线检查同机位的两个版本。旧版按当前画幅居中裁去少量上下边缘，沿用早期材质与光照，变化也包括渲染设置。帧号对应 SouthKen.blend 时间轴。地面和站内的路线验证仅覆盖采样位置。加载时间和显存需要在接入游戏后单独测试。</p>
+</details>
+<footer><span>__CREDIT__</span><span><a href="https://www.openstreetmap.org/copyright">OSM</a> · <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL</a> · <a href="https://polyhaven.com/license">Poly Haven</a></span></footer>
+<script>
+const sections=__SECTIONS__;
+const $=id=>document.getElementById(id);
+const names={cloud:'阴天',sun:'晴天',dusk:'黄昏'};
+const button=(label,run)=>{let b=document.createElement('button');b.textContent=label;b.onclick=run;return b};
+let group=0, index=0, weather='cloud', compare=false;
+function draw(){
+ const s=sections[group],v=s.entries[index];
+ const active=weather in v.src?weather:Object.keys(v.src)[0];
+ $('title').textContent=s.label;
+ $('label').textContent=v.label;
+ $('frame').textContent=v.name+'  ·  帧 '+v.frame+'  ·  __SIZE__';
+ $('number').textContent=String(index+1).padStart(2,'0')+' / '+s.entries.length+'   '+s.tag;
+ $('photo').src=$('open').href=v.src[active];
+ $('photo').alt=v.label+' · '+names[active];
+ $('modes').replaceChildren(...Object.keys(v.src).map(key=>{
+   let b=button(names[key],()=>{weather=key;draw()});
+   b.setAttribute('aria-pressed',key===active);return b
+ }));
+ $('modes').hidden=s.id==='underground';
+ $('compare').hidden=!v.old;
+ if(!v.old)compare=false;
+ $('comparison').hidden=!compare;
+ if(compare)$('before').src=v.old;
+ $('compare').setAttribute('aria-pressed',compare);
+ $('compare').textContent=compare?'退出对照':'对照旧版';
+ [...$('list').children].forEach((b,i)=>b.setAttribute('aria-current',index===i));
+ const sel=$('list').children[index],box=$('list');
+ if(sel.offsetTop<box.scrollTop||sel.offsetTop+sel.offsetHeight>box.scrollTop+box.clientHeight)
+   box.scrollTop=sel.offsetTop-12;
+ if(sel.offsetLeft<box.scrollLeft||sel.offsetLeft+sel.offsetWidth>box.scrollLeft+box.clientWidth)
+   box.scrollLeft=sel.offsetLeft-10;
+ location.replace('#'+v.name+'/'+active);
+}
+function change(to,at=0){
+ group=to;index=at;
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===group));
+ $('list').replaceChildren(...sections[group].entries.map((v,i)=>{
+    let b=button('',()=>{index=i;draw()});
+    let img=new Image();img.src=v.src[weather]||Object.values(v.src)[0];img.alt='';img.loading='lazy';
+    let title=document.createElement('span'), num=document.createElement('small');
+    num.textContent=String(i+1).padStart(2,'0');title.append(num,v.label);b.append(img,title);return b
+ }));
+ draw();
+}
+function step(n){
+ const v=sections[group].entries;
+ index=(index+n+v.length)%v.length;draw()
+}
+$('drag').oninput=e=>$('stage').style.setProperty('--split',e.target.value+'%');
+$('compare').onclick=()=>{if(!$('compare').hidden){compare=!compare;draw()}};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target===$('drag'))return;
+ if(e.key==='ArrowRight')step(1);
+ if(e.key==='ArrowLeft')step(-1);
+ if(e.key.toLowerCase()==='c')$('compare').click()
+});
+const [requested,light]=location.hash.slice(1).split('/');
+if(Object.hasOwn(names,light))weather=light;
+sections.forEach((s,i)=>{
+ $('tabs').append(button(s.tag,()=>change(i)));
+ const n=s.entries.findIndex(v=>v.name===requested);
+ if(n>=0){group=i;index=n}
+});
+change(group,index)
+</script>
+</html>
