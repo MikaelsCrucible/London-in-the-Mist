@@ -139,3 +139,21 @@ UE 5.8.4 Win64 Development，RTX 4060 Laptop 8 GB、32 GB 内存。沿用上方 
 四次缓存热运行，启动至进入 PlaneWalk 的 LoadMap（`launch_to_loadmap_s`）中位数为 4.71 s。其中从创建 D3D12 RHI 的日志到 Game Engine Initialized（`rhi_to_engine_s`）为 3.88 s。LoadMap 本身（`map_s`）为 1.79 s，完成后至就绪（`after_loadmap_s`）为 1.69 s。各区间分别取中位数，前两个区间嵌套。下一轮从进程启动开始录制 Insights，分开检查驱动、插件初始化、磁盘读取和线程等待。现有 `-FullTrace` 在角色启动后才开启，覆盖不了这段时间。日志间隔只用于选择跟踪区间。
 
 本地结果可用 `python3 scripts/bench1080.py captures/Lights{First,JsonA,BinA,BinB,JsonB,JsonC,BinC,BinD,JsonD}`（zsh）复算。汇总在 `reports/Lights-1080p.csv` 和 `reports/Lights-1080p.jsonl`，定点机位和截图对比在 `reports/Lights-cameras.csv` 和 `reports/Lights-views.csv`，采集和构建日志的校验清单在 `reports/Lights-sha256.json`。这些本机文件不随 Git 分发。
+
+## Shipping 启动器对照
+
+使用 [v1.0.0](https://github.com/hyh-1107/London-in-the-Mist/releases/tag/v1.0.0) 原始 Win64 两卷和 `36d7525` 的 Win64 Shipping 构建。两卷和合并文件均按 [BUILD.md](BUILD.md) 与仓库校验值验证。从同一磁盘分别启动根目录 `雾岸伦敦.exe` 和 `Thames.exe`，工作目录为各自的游戏根目录，均不传参数。计时起点在调用启动器前，未包括资源管理器处理鼠标双击的时间。
+
+同一 Windows 11 桌面、RTX 4060 Laptop、32 GB 内存，程序可用全部 24 个逻辑线程。两个独立测试配置都设为 1920 × 1080、无边框、步行画质、DLSS Quality、关帧生成，保留音频、欢迎界面和小地图。核对了保存配置、实际窗口尺寸和 Shipping 进程。画质选项以配置为准，未在 Shipping 内部采样 GPU 计数器。全局系统和驱动缓存保留。原版测试配置此前因试调捕获工具启动过两次，优化版首轮为 10.61 秒，二者均不用于计算配对收益。另用出厂配置试启原版时切入独占全屏，未能连续采集画面。这里没有全冷数据。
+
+使用 Windows Graphics Capture 仅读取本轮启动的前台游戏窗口。按本地单调时钟记录窗口可见、首个有内容的加载画面、首页第一项出现和确认后首个街景。将画面等比采样到宽 420 像素，在 `DrawWelcome` 的第一项金色按钮内部检查颜色。连续三帧确认后发送 Enter，以首帧为首页时刻。进入后发送短按 W，并复核加载页、菜单和漫游截图。首页前相邻采样间隔为 67–83 ms。此方法不能给出精确的首个可操作帧或全部纹理就绪时刻。
+
+| 三对热运行的中位数 | 原版 1.0 | 性能分支 36d7525 |
+| --- | ---: | ---: |
+| 启动至游戏窗口 | 5.27 s | 5.31 s |
+| 启动至加载画面 | 7.60 s | 7.85 s |
+| 启动至首页 | 9.85 s | 9.52 s |
+| 加载画面至首页 | 2.23 s | 1.66 s |
+| Enter 至漫游街景 | 0.20 s | 0.20 s |
+
+[逐轮记录](benchmarks/shipping-startup.csv)按实际顺序排列，`unpaired` 为配对前的独立记录。配对 7、8、9 交替先后顺序，首页分别提前 0.62、0.58、0.19 秒。各行独立取中位数。首页之前的大部分等待发生在第一张加载画面显示前，本次未证实这段提速。下一步对比引擎初始化、地图加载、角色首帧与界面资源读取。此处的可见首页与离屏路线 11 的 THAMES_READY 计时终点不同。
