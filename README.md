@@ -42,6 +42,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
+新增 [Bayswater 北扩数据](docs/KENSINGTON.md#bayswater-北扩数据)，覆盖 Queensway、Westbourne Grove 与 Porchester Centre 一带。在独立 `bayswater` 目录中合并后共有 370 个分块。
+
 用 `python3 scripts/kensington/review.py --partial` 可查看本机已渲染的 [场景对照图册](docs/KENSINGTON.md#场景对照图册)。
 
 在 [花园近景](docs/KENSINGTON.md#花园近景)中可查看 Albert Memorial、肯辛顿宫东面、Round Pond 与 Serpentine Bridge。studio 输出沿用 316 个分块，并为公园新增近景树木、水平水面和湖岸。

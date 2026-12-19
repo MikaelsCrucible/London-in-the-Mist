@@ -63,7 +63,7 @@ def inputs(folder, fetch, first_return=None):
 
 class Survey:
     """Read a 1 m window with a collar for full-footprint roof samples."""
-    def __init__(self, folder, north=256, first_return=False):
+    def __init__(self, folder, north=256, first_return=False, *, west_col=512):
         self.data = {}
         for kind in (('dtm', 'dsm', 'first') if first_return else ('dtm', 'dsm')):
             layers = []
@@ -76,10 +76,10 @@ class Survey:
                                 525000, top - 5000, 530000, top):
                             raise ValueError(tif)
                         rows = (5000-north, 5000) if tile == 'TQ2580' else (0, 2048)
-                        layers.append(ds.read(1, window=(rows, (512, 4096)), masked=True).filled(np.nan))
+                        layers.append(ds.read(1, window=(rows, (west_col, 4096)), masked=True).filled(np.nan))
             self.data[kind] = np.vstack(layers)
         self.first = self.data.pop('first', None)
-        self.west, self.north = -4988, north
+        self.west, self.north = 525000 + west_col - ORIGIN[0], north
 
     def samples(self, g):
         x0, y0, x1, y1 = g.bounds

@@ -57,7 +57,8 @@ def canopy(items, nodes, survey):
     # Local maxima cross-checked against the neighbouring canopy cover.
     candidates=[]
     for j in range(survey.north-870,survey.north+360,10):
-        for i in range(170,2290,10):
+        # Keep the park sampling lattice fixed when a wider survey starts farther west.
+        for i in range(-4818-survey.west,-2698-survey.west,10):
             sample=height[j:j+10,i:i+10]
             if (sample>5).sum()<35:
                 continue
@@ -81,12 +82,12 @@ def studio_footprints(items):
         yield g, p
 
 
-def produce(items, survey, folder, info, output, *, studio=False):
+def produce(items, survey, folder, info, output, *, studio=False, domain=REGION):
     extra = set()
     if studio:
         items = list(studio_footprints(items))
         extra = {'w110085216', 'w110085223', 'w101322161', 'w867652117'}
-    build(items, survey, info, output, replacements={ARCADE,TOWER} | PLINTHS | extra, domain=REGION)
+    build(items, survey, info, output, replacements={ARCADE,TOWER} | PLINTHS | extra, domain=domain)
     if studio:
         from rail_layout import check_survey, cut_ground
         check_survey(folder,output)

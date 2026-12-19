@@ -69,6 +69,18 @@ class LocalBuild(unittest.TestCase):
             self.assertTrue(REGION.covers(walk))
             self.assertGreater(min(walk.distance(sh.Point(x,y)) for x,y,_,_ in park['trees']), .8)
 
+    @unittest.skipUnless((OUT/'bayswater/manifest.json').exists(),'Run bayswater.py first')
+    def test_bayswater(self):
+        from bayswater import DISTRICT, SPECIAL
+        folder=OUT/'bayswater'
+        self.check_tiles(folder,DISTRICT,691)
+        north=json.loads((folder/'north.json').read_text())
+        self.assertEqual(set(north['anchors']),SPECIAL)
+        self.assertTrue({'Queensway','Westbourne Grove','Porchester Road'}<=set(w['street'] for w in north['walls']))
+        if (OUT/'studio/park.json').exists():
+            self.assertEqual(json.loads((folder/'park.json').read_text()),
+                             json.loads((OUT/'studio/park.json').read_text()))
+
     def check_tiles(self, directory, domain, expected_seams):
         index = json.loads((directory / 'manifest.json').read_text('utf-8'))
         boxes = dict(cells(domain))

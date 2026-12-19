@@ -167,3 +167,9 @@ python -m unittest discover -s scripts/kensington -v
 [review.py](../scripts/kensington/review.py) 将现有渲染整理为 `build/kensington/studio/index.html`，可从文件系统打开。点击缩略图或使用左右键切换相机，C 键打开可用的同机位对照。早期 walk 与 gardens 使用 1560 × 1000 画幅，居中裁去少量上下边缘以匹配 1920 × 1200 的水平视角。几何、材质、光照和采样设置均有变化。对照图无法单独说明某种材质带来的效果。
 
 高清图使用上文各组 `plates.py` 命令。街区另用 `--views Station Ironwork Arcade Thurloe Pelham Books Faience Westbound Crescent --weather cloud dusk sun --samples 32 --width 1920 --output station`。出图过程中可以使用 `python3 scripts/kensington/review.py --partial` 仅收录已有图。全部出图后去掉 `--partial`，在 Mac 上加 `--review` 会用系统 sips 生成缩小的可移植图册。页面无外部运行依赖。
+
+### Bayswater 北扩数据
+
+在与 studio 相同的环境下运行 `python scripts/kensington/bayswater.py`，缺少地理输入时加 `--fetch`。仍使用两张 5 公里方格的 EA 地形、表面与首次回波高程，不需要额外的地理供应商。西侧窗口扩至 TQ2580 左边界，公园树冠采样按原有世界坐标固定。向西和向北增加 54 个分块，保留原工程旧地图的边界条件。
+
+`build/kensington/bayswater` 是独立输出，含南肯辛顿、花园和本次扩展。2026 年 12 月本地输入生成 370 个 128 米单元（东边界部分切短），覆盖 5,970,688 平方米、6,457 个建筑轮廓。新增的 `north.json` 保存五个标志性建筑的轮廓、街道中心线、852 段面向街道的墙和投影至墙面的 207 个商铺节点。商铺名称和位置取自 OSM 快照，不代表当前经营状态。额外的入口与街具也是公开节点。回归测试覆盖 691 段相邻边界及公园数据一致性。
