@@ -98,8 +98,24 @@ def summarize(folder):
     ready_line = re.search(r"\[([0-9.:-]+)\].*THAMES_READY", text)
     if not ready_line:
         raise ValueError("Missing ready marker")
+    # Both the editor and the game can report Development. Identify the executable separately.
+    config = re.search(r"LogInit: Build Configuration: (\w+)", text)
+    data["configuration"] = config[1] if config else None
+    data["runtime"] = "editor-game" if "-game" in flags else "unknown"
+    startup = text[:ready_line.start()]
+    # UE emits cumulative milestones. The last one is a lower bound, never a per-frame count.
+    milestones = re.findall(r"LogPSOHitching: Encountered (\d+) PSO creation hitches so far", startup)
+    data["pre_ready_pso_hitches_min"] = max(map(int, milestones), default=None)
+    cache = re.search(r"Opened FPipelineCacheFile: .*/Saved/Thames_PCD3D_SM6\.upipelinecache .*?with (\d+) entries", startup)
+    data["user_pso_entries"] = int(cache[1]) if cache else None
+    data["new_library"] = "Creating new Pipeline Library" in startup
+    data["walk_mesh_wait_logs"] = text.partition("THAMES_START ")[2].partition("THAMES_COMPLETE ")[0].count(
+        "Waiting on static mesh ")
     if launch.exists():
         info = json.loads(launch.read_text(encoding="utf-8-sig"))
+        binary = info.get("binary", "").replace("\\", "/").lower()
+        if binary.endswith(("/thames.exe", "/thames-win64-shipping.exe")) and "-game" not in flags:
+            data["runtime"] = "standalone"
         if info.get("exitCode") != 0:
             raise ValueError("Run did not exit cleanly")
         start = dt.datetime.fromisoformat(info["start"])

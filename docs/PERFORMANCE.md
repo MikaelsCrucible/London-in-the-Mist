@@ -66,3 +66,26 @@ RTX 4060 Laptop 8 GB、32 GB RAM、UE 5.8.4。原版为 c8775dd。下表启动�
 StagedA 前 10 秒占 121/145 个超 20 ms 帧和全部 18 个超 50 ms 帧。第 2329 帧（6.860 秒）间隔 161.59 ms，下一行 gt_ms 为 162.08。B/C 在 21–24 秒峰值下一行分别只有 6.01/6.63 ms，LegacyA 为 51.50 ms。Meter 在角色 Tick 取相邻采样间隔，同时读取引擎线程计数，二者未严格同步。wp_busy 步行时按约 115 ms 轮询，cells/visible 约 311 ms 更新。不能据此确定阻塞点。按 THAMES_START 至 THAMES_COMPLETE 统计，A/B/C 各有 96 条 Waiting on static mesh，条数没有体现等待时长。没有 PSO 编译耗时证据。
 
 先确认健康盘能容纳引擎、插件、项目、DDC、Zen、临时文件和输出，并核对所有写入路径。重编后单独执行 `.\scripts\bench1080.ps1 -Run TraceWalk -FullTrace`，旧策略另取新名称加 -LegacyStreaming，独立包另加 -Stage。确认生成 Thames.utrace。traced 表示请求了追踪，排除这些轮次后再对比性能。按本轮 CSV 帧号找 Thames hitch 书签（超 20 ms 区间终点），向前检查文件读取、GC、分区激活、管线创建和线程等待，核对 Thames_CheckStreaming、Thames_MemoryAndLevels、Thames_RegisterGroup 的实际耗时。另用同一路段画面检查建筑、人物和灯光缺失，地面检查无法覆盖这些问题。
+
+## 独立 Development 包对照
+
+2026-12-19，源码 e403b82，UE 5.8.4，Windows，RTX 4060 Laptop 8 GB，32 GB RAM。临时副本使用 PlaneWalk 1.0、工程插件、独立 DDC 和 Zen。编译时传入 -NoUBA -NoUBALocal。初次两核 Cook 在距离场构建阶段手动结束，保留本次构建数据，补入同一机器已有的缺失缓存文件（LegacyDIST、LegacyCARD 和 Content）。以 -CoreLimit=8 重跑并按系统负载约束进程，完成 15,534 个包，BuildCookRun 成功，归档 4,232,386,536 字节。构建缓存和运行时管线缓存分开管理。
+
+按本文固定的路线 11 配置运行独立 Thames.exe。逐帧核对输出 1920×1080、内部 1281×721，DX12、DLSS Quality、无帧生成。就绪时间使用 launch.json 至 THAMES_READY。步行时目标 CPU 亲和性为 6 个逻辑处理器（掩码 0x555）。首轮启动过程中触发限载，后续从启动即约束，首轮启动耗时与后续轮次存在此差别。游戏、操作系统和驱动缓存没有统一清空。首轮代表新包第一次启动，未获得彻底冷机数据。
+
+| Dev11 后缀 | 条件 | 就绪 s | FPS | P99 ms | 最长 ms | >50 / >100 ms | 显存 / 工作集峰值 MiB | 21–24 s 峰值 ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| first | 新包首次 | 17.01 | 91.0 | 22.42 | 90.83 | 2 / 0 | 3732 / 2973 | 25.57 |
+| warm | 热缓存 | 9.87 | 102.3 | 11.84 | 14.55 | 0 / 0 | 3780 / 2882 | 14.55 |
+| legacy | 热缓存旧分区开关 | 9.66 | 102.0 | 12.01 | 14.75 | 0 / 0 | 3774 / 2901 | 13.59 |
+| repeat | 热缓存复测 | 9.44 | 101.8 | 11.94 | 14.18 | 0 / 0 | 3778 / 2908 | 13.06 |
+| noUE | 仅保留 D3D 库 | 9.24 | 101.8 | 11.93 | 13.36 | 0 / 0 | 3773 / 2870 | 13.25 |
+| noD3D | 仅保留 UE 用户缓存 | 9.50 | 101.1 | 12.11 | 15.41 | 0 / 0 | 3741 / 2862 | 14.31 |
+| neither | 两个文件均移开 | 9.62 | 101.7 | 11.94 | 13.41 | 0 / 0 | 3773 / 2887 | 12.94 |
+| restored | 两个文件均还原 | 9.63 | 101.7 | 11.87 | 13.66 | 0 / 0 | 3776 / 2893 | 13.66 |
+
+在已热机器上，额外四轮各从同一份临时包 Saved 文件备份选择性恢复 D3DDriverByteCodeBlob*.ushaderprecache 与 Thames_PCD3D_SM6.upipelinecache。各条件单次，系统与显卡驱动全局缓存未动。日志证实 noD3D、neither 重新创建管线库，noD3D、restored 打开 120 条 UE 用户记录。移开这两个文件不足以复现首轮差异。首轮就绪前有至少 250 次 PSO 创建卡顿记录，步行第 1.806、1.985 秒的两次超 50 ms 帧没有同步的 PSO 耗时证据。下一步优先在新环境跟踪启动至行走前 3 秒，区分 PSO、I/O 和线程等待。一次 Legacy 对照不足以判断分段激活在独立包的净收益。
+
+八轮均正常退出，无地面缺失、受阻、采样到的纹理预算超额或步行期静态网格等待日志。独立截图通过 THVantage 按 StagedB 的 0、5.5、6.86、21.9、22.55、23.2、26 秒相机位置和朝向，90° 视场，停稳后抽查。七张未见明显缺地面、缺整片建筑或默认材质。无法据此排除运动中的瞬时缺失。
+
+复算时使用 `python3 scripts/bench1080.py captures/Dev11{first,warm,legacy,repeat,noUE,noD3D,neither,restored}`（zsh）。runtime 与 configuration 分开读取，编辑器也可标为 Development。pre_ready_pso_hitches_min 是就绪前累计日志的最大值，缺记录返回 null。user_pso_entries 仅统计用户缓存打开日志，new_library 标记是否见到新建日志，walk_mesh_wait_logs 是测量段等待日志条数。原始采集、日志及汇总在本地 captures/ 和 reports/，不随 Git 分发。

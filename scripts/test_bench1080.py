@@ -58,6 +58,32 @@ class WalkTests(unittest.TestCase):
         self.log.write_text(self.log.read_text().replace("D3D12", "D3D11"))
         self.assertRaises(ValueError, self.measure)
 
+    def test_packaged_startup_markers(self):
+        launch = self.folder / "launch.json"
+        info = json.loads(launch.read_text(encoding="utf-8-sig"))
+        info["binary"] = r"D:\Trial\Windows\Thames\Binaries\Win64\Thames.exe"
+        launch.write_text(json.dumps(info))
+        self.log.write_text(
+            "LogInit: Build Configuration: Development\nCreating new Pipeline Library.\n"
+            "LogPSOHitching: Encountered 50 PSO creation hitches so far\n"
+            "LogPSOHitching: Encountered 100 PSO creation hitches so far\n"
+            "Opened FPipelineCacheFile: ../../../Thames/Saved/Thames_PCD3D_SM6.upipelinecache (GUID: X) with 109 entries.\n"
+            "Waiting on static mesh A\n" + self.log.read_text() +
+            "LogPSOHitching: Encountered 150 PSO creation hitches so far\n"
+            "Waiting on static mesh B\nTHAMES_COMPLETE t=12s\nWaiting on static mesh C\n")
+        d = self.measure()
+        self.assertEqual((d["runtime"], d["configuration"]), ("standalone", "Development"))
+        self.assertTrue(d["new_library"])
+        self.assertEqual((d["pre_ready_pso_hitches_min"], d["user_pso_entries"], d["walk_mesh_wait_logs"]),
+                         (100, 109, 1))
+
+    def test_development_alone_does_not_imply_standalone(self):
+        self.log.write_text("LogInit: Build Configuration: Development\n-game\n" + self.log.read_text())
+        d = self.measure()
+        self.assertEqual(d["runtime"], "editor-game")
+        self.assertIsNone(d["pre_ready_pso_hitches_min"])
+        self.assertIsNone(d["user_pso_entries"])
+
     def test_wrong_resolution(self):
         self.rows[-1]["out_x"] = 888
         self.assertRaises(ValueError, self.measure)

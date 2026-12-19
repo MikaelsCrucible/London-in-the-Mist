@@ -38,7 +38,7 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ![自然环境设置页，蓝调时刻和六种河景预览](docs/screens/weather.jpg)
 
-性能分支的[路线 11 长帧复核](docs/PERFORMANCE.md#路线-11-长帧复核)区分首轮前 10 秒和沿途重复尖峰。现有六组数据均来自编辑器，独立 Development 包待测。
+性能分支已完成[独立 Development 包对照](docs/PERFORMANCE.md#独立-development-包对照)。路线 11 的两次分段流送热运行 P99 为 11.84 和 11.94 ms，首轮为 22.42 ms。编辑器 22 秒附近的长帧未在独立包中复现。
 
 ## 工程结构
 
