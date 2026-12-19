@@ -122,7 +122,7 @@ python -m unittest discover -s scripts/kensington -v
 ### 校园内部与光照
 
 - [campus.py](../scripts/kensington/campus.py) 处理 Abdus Salam Library 东立面与玻璃翼片、Sherfield 面向 Queen’s Lawn 的幕墙及塔楼木门和石作。参考 Commons 的[图书馆正面](https://commons.wikimedia.org/wiki/File:Imperial_College_Central_Library_on_Queen%27s_Lawn.jpg)和[草坪全景](https://commons.wikimedia.org/wiki/File:Queen%27s_Lawn,_Central_Library_and_Sherfield_Buildings,_Imperial_College_London.jpg)。楼层与构件按照片推断。没有直接使用照片像素。
-- [planting.py](../scripts/kensington/planting.py) 按独立街区的 OSM 树位共享 5 套树干、枝条和叶片，草叶按最终地面三角形材质排除步道。花坛、长椅补充、自行车架与车辆是场景布置。公园保留远景树冠。模型为静态网格，植被还需要游戏用的细节层级。
+- [planting.py](../scripts/kensington/planting.py) 按独立街区的 OSM 树位共享 5 套树干、枝条和叶片，草叶按最终地面三角形材质排除步道。花坛、长椅补充、自行车架与车辆是场景布置。公园的简版树冠保留在 `--gardens`，`--studio` 使用下面的园林版本。模型为静态网格，植被还需要游戏用的细节层级。
 - 新增 105.27 米试走镜头从 Imperial College Road 转向正门。Mac 回读验证了 316 块、三条路线、分块中的实际灯光、UV 与内嵌图像。抽样的五向射线无阻挡，未覆盖所有高度与方向。单元测试覆盖共享树冠。下一步在车站和 Thurloe Street 核对近距离遮挡。
 - [plates.py](../scripts/kensington/plates.py) 以保存的场景渲染指定机位。三个灯光版本共用几何，按 [practicals.py](../scripts/kensington/practicals.py) 中的灯具分别设置强度。渲染过程不回写场景。示例命令如下。
 
@@ -150,3 +150,14 @@ python -m unittest discover -s scripts/kensington -v
 ```
 
 检查在保存的 Blender 场景上沿五条线抽取 3,026 个点，检查落脚面、头顶和左右间隙。这项测试没有覆盖全部可站立面。模型不可用作实际车站导航依据。
+
+### 花园近景
+
+- [albert.py](../scripts/kensington/albert.py) 在旧版纪念碑的位置建立四面尖拱、角塔、镀金收边和栏杆。座像、四角群像及环绕底座的 187 个浮雕人形均为程序简化造型，未做肖像还原。参考 [Royal Parks 的建筑介绍](https://www.royalparks.org.uk/visit/parks/kensington-gardens/monuments)、[整体比例](https://commons.wikimedia.org/wiki/File:Albert_Memorial_in_Kensington_Gardens.jpg)与[正面细节](https://commons.wikimedia.org/wiki/File:Albert_Memorial,_Londres,_Inglaterra,_2022-11-25,_DD_03.jpg)。
+- [park_edge.py](../scripts/kensington/park_edge.py) 按 r904705 加建肯辛顿宫东立面。周围街区沿现有轮廓按高度分层，生成窗带与檐口，使用每块共享网格。桥面沿 w403692200 的轴线，设七拱、石栏杆与桥灯。楼层、灯位、尺寸均为估算。参考[宫殿东面](https://commons.wikimedia.org/wiki/File:Kensington-Palace.jpg)、[Historic England 桥梁记录](https://historicengland.org.uk/listing/the-list/list-entry/1217600)和[石栏与券脚照片](https://commons.wikimedia.org/wiki/File:SerpentineBridge.jpg)。
+- [lakes.py](../scripts/kensington/lakes.py) 将 Round Pond、Long Water 与 Serpentine 的主要水面三角形分别落在两处近似水平面上。跨块抵消共享边，岸边增加收口与局部铺装。天鹅及水纹为静态场景布置。参考 [Round Pond 岸边](https://commons.wikimedia.org/wiki/File:Round_Pond_Kensington_Gardens.jpg)与[远岸](https://commons.wikimedia.org/wiki/File:Kensington_Gardens_Round_Pond.jpg)。没有提取参考照片中的贴图或模型。场景构建阶段改动只在内存中进行，原始地形和单独的 gardens 输出不变。
+- 公园沿用已有的 OSM 树位与 DSM 树冠估计，12 套简化枝叶共享网格。Mac 上重建后检测了 1,312.25 米的公园步行路线及其余五条站内、两条地面路线。所有抽样通过。可用下列命令查看。
+
+```sh
+"$BLENDER" --background --factory-startup --disable-autoexec build/kensington/studio/SouthKen.blend --python-exit-code 1 --python scripts/kensington/plates.py -- --views Memorial Waterfowl Bridge Gilding Palace Pond Serpentine LakeEdge Lancaster EastFront Crossing Finial Gardens --weather sun cloud dusk --samples 32 --width 1920 --output garden
+```

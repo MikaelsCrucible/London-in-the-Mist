@@ -155,8 +155,13 @@ def assemble(directory,scene,materials,grade):
         place(m,materials)
     if '--gardens' in sys.argv or '--studio' in sys.argv:
         import park_models
-        park_models.populate(json.loads((directory/'park.json').read_text()),grade,materials,place)
+        park_models.populate(json.loads((directory/'park.json').read_text()),grade,materials,place,studio)
         VIEWS.extend(park_models.VIEWS)
+        if studio:
+            from lakes import VIEWS as park_views
+            from park_edge import gardens_view
+            VIEWS.extend(park_views)
+            VIEWS.extend(gardens_view())
     # Keep a light blue skyline while retaining a neutral environment for shadows.
     nodes=scene.world.node_tree.nodes
     links=scene.world.node_tree.links

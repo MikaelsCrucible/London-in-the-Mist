@@ -27,7 +27,18 @@ def local(model,x,y,z,h,power,size,warm=(1,.746,.54),day=.09):
 def fittings(scene):
     bpy.context.view_layer.update()
     for o in list(scene.objects):
-        if o.name=='SK Rail • Public stairs':
+        if o.name=='Serpentine • masonry':
+            for x in (-52,-28,0,28,52):
+                for side in (-1,1):
+                    local(o,x,8.584*side,9.03-.28*(x/53)**2,5.24,121,.58,day=0)
+        elif o.name=='Albert • terrace and seated figure':
+            for s in (-1,1):
+                for q in (-1,1):
+                    mat=o.matrix_world
+                    area('Albert • uplight',mat@Vector((s*10.29,q*10.29,6.6)),
+                         mat@Vector((s*5.12,q*5.12,22)),1.157,829,(1,.754,.442),.02)
+            local(o,0,-2.6,23.46,11.74,769,3.1,day=.114)
+        elif o.name=='SK Rail • Public stairs':
             for y in (0,8.1):
                 for j in range(3):
                     local(o,5.64+3.49*j,y,9.74-j*1.01,4,135,1.37,(1,.88,.76),1)

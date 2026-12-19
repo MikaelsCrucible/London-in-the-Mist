@@ -7,6 +7,12 @@ from stock import CACHE, verify
 
 # Source, approximate repeat in metres, contribution of the source colour.
 STOCK = {
+    'stockbrick': ('brown_brick_02',2.51,.33),
+    'londonstock': ('brown_brick_02',2.48,.48),
+    'stonepier': ('white_sandstone_blocks_02',3.74,.39),
+    'grit': ('worn_asphalt',3.16,.27),
+    'porphyry': ('granite_tile_04',1.91,.16), 'aberdeen': ('granite_tile_04',1.91,.17),
+    'carving': ('white_sandstone_blocks_02',2.31,.071),
     'yellowbrick': ('brown_brick_02',2.44,.47), 'ballast': ('worn_asphalt',1.84,.8),
     'platform': ('granite_tile_04',2.4,.33),
     'shopstone': ('granite_tile_04', 2.7, .65), 'tilefloor': ('concrete_pavement_02', 2, .91),
@@ -31,7 +37,9 @@ STOCK = {
 }
 SKIES = {'cloud':'kloofendal_overcast_puresky', 'sun':'kloofendal_43d_clear_puresky',
          'dusk':'belfast_sunset_puresky'}
-HARD = {'ceramic':(.14,.35),'cooltile':(.12,.29),'railhead':(.73,.27),'clock':(.09,.34),
+HARD = {'ripple':(.76,.177),'rooflead':(.64,.416),'ironwork':(.62,.39),
+        'gilt':(.79,.262),'lapis':(.53,.342),'vine':(.69,.421),
+        'ceramic':(.14,.35),'cooltile':(.12,.29),'railhead':(.73,.27),'clock':(.09,.34),
         'oxblood':(.24,.21),'tilewine':(.33,.26),'claret':(.26,.19),'bronze':(.47,.27),
         'mirror':(.77,.067), 'tint':(.72,.088), 'riser':(.38,.27), 'mullion':(.53,.21),
         'metal':(.78,.37), 'enamel':(.26,.27), 'aluminium':(.72,.35), 'stainless':(.84,.21),
@@ -138,6 +146,33 @@ class Graph:
         self.feed(normal,'Strength',.8)
         self.feed(self.bs,'Normal',normal.outputs[0])
 
+    def ripples(self):
+        # Stretch noise across wind direction. The Metres layer continues over tile cuts.
+        coord=self.node('TexCoord',-1200,200)
+        stretch=self.node('VectorMath',-988,200)
+        stretch.operation='MULTIPLY'
+        self.feed(stretch,0,coord.outputs['UV'])
+        self.feed(stretch,1,(1.73,4.79,1))
+        waves=self.node('TexNoise',-746,300)
+        self.feed(waves,'Vector',stretch.outputs[0])
+        self.feed(waves,'Scale',1.418)
+        self.feed(waves,'Detail',3.34)
+        self.feed(waves,'Roughness',.574)
+        broad=self.node('TexNoise',-746,-96)
+        self.feed(broad,'Vector',coord.outputs['UV'])
+        self.feed(broad,'Scale',.631)
+        self.feed(broad,'Detail',2.)
+        height=self.math('ADD',waves.outputs[0],broad.outputs[0],-478,273)
+        bump=self.node('Bump',-238,236)
+        self.feed(bump,'Strength',.583)
+        self.feed(bump,'Distance',.043)
+        self.feed(bump,'Height',height)
+        self.feed(self.bs,'Normal',bump.outputs[0])
+        self.feed(self.bs,'Base Color',(.016,.043,.042,1))
+        self.feed(self.bs,'Roughness',.116)
+        self.feed(self.bs,'Metallic',.218)
+        self.feed(self.bs,'IOR',1.333)
+
     def glazing(self):
         # Thin architectural glass, without the double refraction of a solid pane.
         clear=self.node('BsdfTransparent',-10,590)
@@ -235,6 +270,11 @@ def daylight(scene,mode):
         bs=next(n for n in bpy.data.materials[key].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         bs.inputs['Emission Color'].default_value=bpy.data.materials[key].diffuse_color
         bs.inputs['Emission Strength'].default_value=power*(3.75 if mode=='dusk' and key!='trainlight' else 1)
+    if 'globe' in bpy.data.materials:
+        glass=bpy.data.materials['globe']
+        bs=next(n for n in glass.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+        bs.inputs['Emission Color'].default_value=glass.diffuse_color
+        bs.inputs['Emission Strength'].default_value=6.4 if mode=='dusk' else .27
     for key in ('opal','frit','riser'):
         bs=next(n for n in bpy.data.materials[key].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         bs.inputs['Emission Color'].default_value=bpy.data.materials[key].diffuse_color
@@ -256,6 +296,8 @@ def finish(scene,materials):
         g=Graph(mat)
         if key in STOCK:
             g.stock(mat,*STOCK[key])
+        if key=='water':
+            g.ripples()
         if key=='float':
             g.glazing()
         if key in ('basalt','rose'):

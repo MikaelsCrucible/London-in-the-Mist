@@ -1,4 +1,4 @@
-"""Linked foliage meshes for the street study. No changes to the park impostors."""
+"""Linked foliage for the campus and the park."""
 from math import sin,cos,tau,pi,floor,hypot
 from random import Random
 
@@ -14,7 +14,7 @@ def leaf(m,rng,x,y,z,size,c):
            (x+u,y+v,z+tilt),(x-v*.53,y+u*.53,z),c)
 
 
-def crown(seed):
+def crown(seed,park=False):
     m=Model('London plane • branches',(0,0))
     rng=Random(seed)
     # One gently bent trunk carries successive forks. Reuse these meshes at different scales.
@@ -33,25 +33,25 @@ def crown(seed):
             d=rng.uniform(.8,2.21) if i<8 else .91
             b=elbow[0]+d*cos(t),elbow[1]+d*sin(t),elbow[2]+rng.uniform(1.32,3.25)
             rod(m,elbow,b,.076,'bark',7,.039)
-            for k in range(6):
+            for k in range(5 if park else 6):
                 v=k*2.4+t
                 r=rng.uniform(.56,1.53)
                 p=b[0]+r*cos(v),b[1]+r*sin(v),b[2]+rng.uniform(-.54,1.88)
                 rod(m,b,p,.036,'bark',5,.011)
                 base=rng.choice(['moss','plane','deep','sage']) if i%2 else rng.choice(['deep','plane','lemon'])
-                for branch in range(4):
+                for branch in range(2 if park else 4):
                     w=tau*rng.random()
                     dist=rng.random()*.69
                     x,y,z=p[0]+dist*cos(w),p[1]+dist*sin(w),p[2]+rng.uniform(-.56,.75)
                     rod(m,p,(x,y,z),.014,'bark',4,.003)
-                    for l in range(22):
+                    for l in range(10 if park else 22):
                         t0=tau*rng.random()
                         radius=.73*rng.random()**.5
                         cx=x+radius*cos(t0)
                         cy=y+radius*sin(t0)
                         cz=z+rng.uniform(-.32,.3)-.43*radius
                         c=rng.choice([base,'plane','moss','deep' if cz<6.5 else 'lemon'])
-                        leaf(m,rng,cx,cy,cz,rng.uniform(.067,.172),c)
+                        leaf(m,rng,cx,cy,cz,rng.uniform(.143,.318) if park else rng.uniform(.067,.172),c)
     return m
 
 

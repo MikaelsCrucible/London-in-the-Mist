@@ -28,7 +28,11 @@ def main():
         import walk_scene
         PALETTE.update(COLORS)
         if studio:
-            import imperial, campus, arcade, metro
+            import imperial, campus, arcade, metro, albert, lakes, park_edge
+            banks = lakes.Banks()
+            PALETTE.update(albert.COLORS)
+            PALETTE.update(park_edge.COLORS)
+            PALETTE['ripple']='648282'
             PALETTE.update(imperial.COLORS)
             PALETTE.update(campus.COLORS)
             PALETTE.update(arcade.COLORS)
@@ -70,12 +74,18 @@ def main():
     for row in info['tiles']:
         key = row['tile']
         data = json.loads((directory / f'{key}.json').read_text('utf-8'))
+        if studio:
+            banks.flatten(data['ground'])
         if detailed:
             grade.add(data['ground'])
         if key in cuts:
             data['ground'] = cuts[key]
         group = bpy.data.collections.new(key)
         scene.collection.children.link(group)
+        if studio:
+            rim = park_edge.skyline(data)
+            if rim:
+                walk_scene.place(rim, materials)
         n, e, _ = row['ue_center_cm']
         for layer in ('ground', 'buildings'):
             m = data[layer]
@@ -98,6 +108,12 @@ def main():
             obj.location = (e/100, n/100, 0)
             group.objects.link(obj)
 
+    if studio:
+        for m in banks.models(grade):
+            walk_scene.place(m, materials)
+        for m in lakes.waterbirds(grade):
+            bird = walk_scene.place(m, materials)
+            bird.data.polygons.foreach_set('use_smooth', [True]*len(bird.data.polygons))
     sun = bpy.data.lights.new('Afternoon', 'SUN')
     sun.energy = 2.1
     sun.angle = radians(5)

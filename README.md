@@ -42,6 +42,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
+在 [花园近景](docs/KENSINGTON.md#花园近景)中可查看 Albert Memorial、肯辛顿宫东面、Round Pond 与 Serpentine Bridge。studio 输出沿用 316 个分块，并为公园新增近景树木、水平水面和湖岸。
+
 南肯辛顿站现可从拱廊沿两段楼梯进入站厅，并前往浅层岛式站台或经静态扶梯到深层站台。`transit.json` 包含四站台的轨道端点和五条站内路径。地下高程为游戏设定，列车和地铁功能尚未接入。
 
 [南肯辛顿站与 Thurloe Street](docs/KENSINGTON.md#南肯辛顿站与-thurloe-street)更新两个站口、玻璃拱廊、沿街店铺、铺装与街具。

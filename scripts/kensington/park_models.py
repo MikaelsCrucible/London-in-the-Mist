@@ -96,11 +96,17 @@ def bridge(xy,grade):
     return m
 
 
-def populate(data,grade,materials,place):
+def populate(data,grade,materials,place,studio=False):
     import bpy
-    for m in memorial(data['memorial']):
+    if studio:
+        from albert import models
+        from planting import crown
+        from park_edge import palace, promenade
+        for m in palace(grade):
+            place(m,materials)
+    for m in (models(data['memorial']) if studio else memorial(data['memorial'])):
         place(m,materials)
-    place(bridge(data['bridge'],grade),materials)
+    place((promenade if studio else bridge)(data['bridge'],grade),materials)
     for bench in data['benches']:
         # Align seating along the nearest segment to keep the walking corridor clear.
         seat=furniture(bench,grade)
@@ -120,7 +126,12 @@ def populate(data,grade,materials,place):
         variant=i%12
         if variant not in prototypes:
             f=dict(id=variant,kind='tree',xy=[x,y])
-            model=furniture(f,grade)
+            if studio:
+                model=crown(117+variant,park=True)
+                model.name='Park • plane tree'
+                model.xy=(x,y)
+            else:
+                model=furniture(f,grade)
             tree=place(model,materials)
             prototypes[variant]=(tree.data,max(v[2] for v in model.v))
         else:
