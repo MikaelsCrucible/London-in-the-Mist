@@ -68,3 +68,5 @@ For the Windows build, download **both** Win64 parts from the [release](https://
 [Shipping 游戏内帧时间和内存对照](docs/PERFORMANCE.md#shipping-漫游与长帧)覆盖路线 11 的短途与转向步行，以及路线 15 的花园路段。新增逐帧记录区分关卡切换和垃圾回收，支持没有引擎日志的 Shipping 包。
 
 [独立包动画采样](docs/PERFORMANCE.md#动画采样内存)共享相同曲线。PlaneWalk 的全部 2,823,743 个采样点逐字节核验通过，动画数据由 107.73 MiB 减至 67.57 MiB。
+
+[漫游植被与内存的 Shipping 对照](docs/PERFORMANCE.md#漫游植被和内存的配对结果)中，花园三轮中位数从 44.21 提升到 57.81 FPS，P99 从 34.57 降到 22.08 ms。路线 11 从 121.32 提升到 129.71 FPS，工作集峰值中位数降低约 485 MiB，但一次 129.82 ms 长帧与 GC 重叠。漫游模式缩短部分远处植被细节和风动距离，摄影模式保留原范围。

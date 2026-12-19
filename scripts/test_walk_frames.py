@@ -80,6 +80,25 @@ class WalkFramesTests(unittest.TestCase):
         self.finish.update(verified_keys=42, clip_bytes=412)
         self.assertEqual(self.measure()["verified_keys"], 42)
 
+    def test_return_leg(self):
+        self.start["command"].append("-THBack=350")
+        for row in self.rows:
+            row["leg"] = 0
+        with self.assertRaises(ValueError):
+            self.measure()
+        self.rows[3]["leg"] = 1
+        self.assertIn("-THBack=350", self.measure()["extra"])
+
+    def test_gc_stages_are_from_one_collection_interval(self):
+        for row in self.rows:
+            row.update(gc_pre_ms=0, gc_reach_ms=0, gc_post_ms=0)
+        self.rows[1].update(gc_count=1, gc_ms=2.8, gc_pre_ms=.2, gc_reach_ms=2.5, gc_post_ms=.1)
+        self.rows[3].update(gc_pre_ms=1, gc_reach_ms=1.5)
+        data = self.measure()
+        self.assertEqual(data["largest_gc_frame"], "2")
+        self.assertEqual(float(data["largest_gc_pre_ms"]), .2)
+        self.assertEqual(float(data["peak_gc_ms"]), 2.5)
+
 
 if __name__ == "__main__":
     unittest.main()

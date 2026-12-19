@@ -5,6 +5,8 @@
 #include "InputCoreTypes.h"
 #include "ThamesDistrict.h"
 #include "Engine/Engine.h"
+#include "Engine/Texture2D.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -343,8 +345,16 @@ void AThamesWalker::FinishTest(bool OK)
     Meter.Close();
     if(FParse::Param(FCommandLine::Get(),TEXT("THCloseTrace")))
         if(auto* PC=Cast<APlayerController>(Controller))PC->ConsoleCommand(TEXT("Trace.Stop"));
-    FString Json=FString::Printf(TEXT("{\"ok\":%s,\"frames\":%lld,\"elapsed\":%.4f,\"segment\":%.4f,\"shots\":%d,\"walk_m\":%.3f,\"ground_checks\":%d,\"missing_floor\":%d,\"blocked\":%d,\"route\":%d,\"free\":%d,\"flight\":%d,\"movie_frames\":%d,\"clip_bytes\":%lld,\"verified_keys\":%lld}"),
-        OK?TEXT("true"):TEXT("false"),Meter.Frames,Meter.Total,TestAge,ShotIndex,Travelled/100,GroundChecks,GroundMiss,Blocked,Route+1,bAutoWalk,bFlying,MovieIndex,Life.ClipBytes,Life.VerifiedKeys);
+    auto ReadSetting=[](const TCHAR* Name)
+    {
+        const auto* CVar=IConsoleManager::Get().FindConsoleVariable(Name);
+        return CVar?CVar->GetInt():-1;
+    };
+    FString Json=FString::Printf(TEXT("{\"ok\":%s,\"frames\":%lld,\"elapsed\":%.4f,\"segment\":%.4f,\"shots\":%d,\"walk_m\":%.3f,\"ground_checks\":%d,\"missing_floor\":%d,\"blocked\":%d,\"route\":%d,\"free\":%d,\"flight\":%d,\"movie_frames\":%d,\"clip_bytes\":%lld,\"verified_keys\":%lld,\"driver_cache\":%d,\"pso_log\":%d,\"pso_save\":%d,\"sky_texture\":%d,\"parallel_gc\":%d}"),
+        OK?TEXT("true"):TEXT("false"),Meter.Frames,Meter.Total,TestAge,ShotIndex,Travelled/100,GroundChecks,GroundMiss,Blocked,Route+1,bAutoWalk,bFlying,MovieIndex,Life.ClipBytes,Life.VerifiedKeys,
+        ReadSetting(TEXT("D3D12.PSO.DriverOptimizedDiskCache")),ReadSetting(TEXT("r.ShaderPipelineCache.LogPSO")),
+        ReadSetting(TEXT("r.ShaderPipelineCache.SaveUserCache")),int(SkyPlates&&SkyPlates->GetResource()),
+        ReadSetting(TEXT("gc.AllowParallelGC")));
     if(!RecordPath.IsEmpty())FFileHelper::SaveStringToFile(Json,*(RecordPath/TEXT("finish.json")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     FPlatformMisc::RequestExitWithStatus(false,OK?0:5);
 }

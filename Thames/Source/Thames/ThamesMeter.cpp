@@ -78,14 +78,30 @@ struct FThamesFrameEvents
 {
     TWeakObjectPtr<UWorld> World;
     int32 Added=0,Removed=0,Collections=0;
-    double Started=0,GCSeconds=0;
+    double Started=0,Collecting=0,Reachable=0;
+    double GCSeconds=0,BeforeSeconds=0,ReachSeconds=0,AfterSeconds=0;
     void OnAdded(ULevel*,UWorld* W){if(W&&W==World.Get())++Added;}
     void OnRemoved(ULevel*,UWorld* W){if(W&&W==World.Get())++Removed;}
-    void BeforeGC(){Started=FPlatformTime::Seconds();}
+    void BeforeGC()
+    {
+        Started=FPlatformTime::Seconds();
+        Collecting=Reachable=0;
+    }
+    void StartGC(){Collecting=FPlatformTime::Seconds();}
+    void PostReachability(){Reachable=FPlatformTime::Seconds();}
     void AfterGC()
     {
         if(Started==0)return;
-        GCSeconds+=FPlatformTime::Seconds()-Started;
+        const double End=FPlatformTime::Seconds();
+        GCSeconds+=End-Started;
+        // Delegate intervals include any waits. Report the total even if a
+        // particular collection does not broadcast all intermediate events.
+        if(Started<=Collecting&&Collecting<=Reachable&&Reachable<=End)
+        {
+            BeforeSeconds+=Collecting-Started;
+            ReachSeconds+=Reachable-Collecting;
+            AfterSeconds+=End-Reachable;
+        }
         Started=0;
         ++Collections;
     }
@@ -94,6 +110,8 @@ struct FThamesFrameEvents
         FWorldDelegates::LevelAddedToWorld.RemoveAll(this);
         FWorldDelegates::LevelRemovedFromWorld.RemoveAll(this);
         FCoreUObjectDelegates::GetPreGarbageCollectDelegate().RemoveAll(this);
+        FCoreUObjectDelegates::GetGarbageCollectStartedDelegate().RemoveAll(this);
+        FCoreUObjectDelegates::PostReachabilityAnalysis.RemoveAll(this);
         FCoreUObjectDelegates::GetPostGarbageCollect().RemoveAll(this);
     }
 };
@@ -114,10 +132,12 @@ void FThamesMeter::Begin(UWorld* World,FThamesOptions& Options,const FString& Lo
             FWorldDelegates::LevelAddedToWorld.AddSP(Observer,&FThamesFrameEvents::OnAdded);
             FWorldDelegates::LevelRemovedFromWorld.AddSP(Observer,&FThamesFrameEvents::OnRemoved);
             FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddSP(Observer,&FThamesFrameEvents::BeforeGC);
+            FCoreUObjectDelegates::GetGarbageCollectStartedDelegate().AddSP(Observer,&FThamesFrameEvents::StartGC);
+            FCoreUObjectDelegates::PostReachabilityAnalysis.AddSP(Observer,&FThamesFrameEvents::PostReachability);
             FCoreUObjectDelegates::GetPostGarbageCollect().AddSP(Observer,&FThamesFrameEvents::AfterGC);
         }
         Block.Reserve(196608);
-        Write(TEXT("frame,t,phase,leg,ms,gt_ms,rt_ms,rhi_ms,gpu_ms,fg_api_fps,actually_presented,reflex_ms,internal_x,internal_y,out_x,out_y,local_mib,budget_mib,nonlocal_mib,ram_mib,commit_mib,stream_mib,nonstream_mib,pool_mib,over_mib,wanted,cells,visible,wp_busy,live,lamps,loading,draws,rhi_tris,x,y,z,yaw,pitch,fg_request,fg_active,quality,aa,weather,focused,free_commit_mib,free_ram_mib,levels_added,levels_removed,gc_count,gc_ms,dx12,dlss_on\n"));
+        Write(TEXT("frame,t,phase,leg,ms,gt_ms,rt_ms,rhi_ms,gpu_ms,fg_api_fps,actually_presented,reflex_ms,internal_x,internal_y,out_x,out_y,local_mib,budget_mib,nonlocal_mib,ram_mib,commit_mib,stream_mib,nonstream_mib,pool_mib,over_mib,wanted,cells,visible,wp_busy,live,lamps,loading,draws,rhi_tris,x,y,z,yaw,pitch,fg_request,fg_active,quality,aa,weather,focused,free_commit_mib,free_ram_mib,levels_added,levels_removed,gc_count,gc_ms,dx12,dlss_on,gc_pre_ms,gc_reach_ms,gc_post_ms\n"));
     }
     Start=FPlatformTime::Seconds();Last=Start;
 }
@@ -178,15 +198,17 @@ void FThamesMeter::Measure(UWorld* World,const FVector& P,const FRotator& R,int 
     }
     if(Report)
     {
-        Write(FString::Printf(TEXT("%lld,%.6f,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%d,%.4f,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%d,%d,%d,%.4f,%d,%d\n"),
+        Write(FString::Printf(TEXT("%lld,%.6f,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%d,%.4f,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%d,%d,%d,%.4f,%d,%d,%.4f,%.4f,%.4f\n"),
             Frames,Total,Phase,Leg,Elapsed*1000,Game,Render,RHI,GPU,Display,Presented,Latency,RenderWidth,RenderHeight,OutputWidth,OutputHeight,
             Local,Budget,Shared,Physical,CPUCommitted,Tex,NonTex,Pool,Over,Wanting,Cells,Shown,WpPending,Live,Lamps,Waiting,GNumDrawCallsRHI[0],GNumPrimitivesDrawnRHI[0],P.X,P.Y,P.Z,R.Yaw,R.Pitch,
             int(Settings->bFrameGen),int(Settings->bUsingFG),Settings->Quality,Settings->Upscale,Settings->Weather,int(bForeground),FreeCommit,FreeRAM,
             Events->Added,Events->Removed,Events->Collections,Events->GCSeconds*1000,
             int(GDynamicRHI&&GDynamicRHI->GetInterfaceType()==ERHIInterfaceType::D3D12),
-            int(Settings->bUsingDLSS&&UDLSSLibrary::IsDLSSEnabled())));
+            int(Settings->bUsingDLSS&&UDLSSLibrary::IsDLSSEnabled()),
+            Events->BeforeSeconds*1000,Events->ReachSeconds*1000,Events->AfterSeconds*1000));
         Events->Added=Events->Removed=Events->Collections=0;
         Events->GCSeconds=0;
+        Events->BeforeSeconds=Events->ReachSeconds=Events->AfterSeconds=0;
     }
 }
 void FThamesMeter::PanelTick(float Time)

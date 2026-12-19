@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Engine/Engine.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Engine/GameViewportClient.h"
 #include "Widgets/SWindow.h"
@@ -737,6 +738,7 @@ void AThamesWalker::Tick(float Delta)
         FadeTime=FMath::Max(0.f,FadeTime-Safe);
     }
     if(!bBatch||bKeyTest||bPanelTest||bRehearsal)UpdateInput(PC,Safe);
+    if(bHelp&&SkyPlates&&!SkyPlates->GetResource())SkyPlates->UpdateResource();
     IsReady(Safe);
     Life.StepClock(bWaiting?0.:(bMovie?1./MovieFps:double(Safe)),CameraPosition);
     if(!bWaiting)

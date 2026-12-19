@@ -205,7 +205,7 @@ struct FThamesLife
     void StepClock(double Delta,const FVector& Camera);
     void MoveLaunch(double Delta);
     bool PlaceLaunch(const FInstance& Item,FTransform& T) const;
-    double Seconds=0,Elapsed=0,LightTime=-1,ShowersTime=-1;
+    double Seconds=0,Elapsed=0,LightTime=-1,DistrictTime=-1;
     float GaitPhase=0,ActiveGait=0,FloatPose=0,LandPose=0;
     int32 LastWeather=0,LastQuality=-1;
     float PooledWater=-1.f,DropActivity=0.f;
@@ -257,7 +257,7 @@ struct FThamesLife
     void StepPopulation(const FVector& Eye,float Delta);
     void StepLights(const FVector& Eye);
     void SampleTracks();
-    void UpdateRain();
+    void UpdateDistricts();
     void SetSky(UTextureCube* Cube);
     FVector SeatOffset(const FVector& Pivot) const;
     bool Ready() const {return bReady&&Pending==0;}

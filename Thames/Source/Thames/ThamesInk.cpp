@@ -4,20 +4,27 @@
 
 namespace ThamesArtwork
 {
-    UTexture2D* Texture(TArray<uint8>& Bytes,int W,int H,bool Linear)
+    UTexture2D* Texture(const TArray<uint8>& Bytes,int W,int H,bool Linear,bool bUpload=true)
     {
         if(Bytes.Num()!=W*H*4)return nullptr;
-        UTexture2D* T=UTexture2D::CreateTransient(W,H,PF_B8G8R8A8,NAME_None,TConstArrayView64<uint8>(Bytes.GetData(),Bytes.Num()));
+        // In UE 5.8 a nonempty initial view triggers UpdateResource immediately.
+        // Populate the CPU mip first so the final sampler settings need only one upload.
+        UTexture2D* T=UTexture2D::CreateTransient(W,H,PF_B8G8R8A8);
         if(!T)return nullptr;
+        auto& Mip=T->GetPlatformData()->Mips[0].BulkData;
+        void* Dest=Mip.Lock(LOCK_READ_WRITE);
+        FMemory::Memcpy(Dest,Bytes.GetData(),Bytes.Num());
+        Mip.Unlock();
         T->SRGB=!Linear;T->NeverStream=true;T->Filter=TF_Bilinear;
         T->AddressX=TA_Clamp;T->AddressY=TA_Clamp;
-        T->UpdateResource();return T;
+        if(bUpload)T->UpdateResource();
+        return T;
     }
-    UTexture2D* Load(const FString& Name,int W,int H)
+    UTexture2D* Load(const FString& Name,int W,int H,bool bUpload=true)
     {
         TArray<uint8> Data;
         if(!FFileHelper::LoadFileToArray(Data,*FThamesSurvey::Asset(Name)))return nullptr;
-        return Texture(Data,W,H,false);
+        return Texture(Data,W,H,false,bUpload);
     }
 }
 void AThamesWalker::ReadInk()
@@ -40,7 +47,8 @@ void AThamesWalker::ReadInk()
     }
     InkMasks=ThamesArtwork::Texture(Raw,Width,Width,true);
     Logotype=ThamesArtwork::Load(TEXT("London.bgra"),2048,416);
-    SkyPlates=ThamesArtwork::Load(TEXT("LondonSky.bgra"),2048,3072);
+    // Keep the full weather artwork ready in CPU memory until settings first opens.
+    SkyPlates=ThamesArtwork::Load(TEXT("LondonSky.bgra"),2048,3072,false);
 }
 void AThamesWalker::PrepareAtlas(bool bWithGallery)
 {

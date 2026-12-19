@@ -636,10 +636,10 @@ void FThamesLife::SetWeather(bool bForce)
         Lamps[L].Light.Reset();
     }
     bLightIndexValid=false;
-    ActiveLights.Reset();LightTime=-1;ShowersTime=-1;
+    ActiveLights.Reset();LightTime=-1;DistrictTime=-1;
     LastLightArea=-1.f;LastWaterfront=-1.f;
     LastWeather=W;LastQuality=Settings->Quality;
-    UpdateRain();
+    UpdateDistricts();
     UE_LOG(LogTemp,Display,TEXT("THAMES_SKY %d exposure=%.3f"),W,Bias);
 }
 
@@ -1072,12 +1072,13 @@ void FThamesLife::StepLights(const FVector& Eye)
         if(L.Track>=0&&L.Light.IsValid())L.Light->SetWorldTransform(L.Mount*Tracks[L.Track]);
     }
 }
-void FThamesLife::UpdateRain()
+void FThamesLife::UpdateDistricts()
 {
-    if(Elapsed<ShowersTime)return;
-    ShowersTime=Elapsed+.37;
+    if(Elapsed<DistrictTime)return;
+    DistrictTime=Elapsed+.37;
     for(TActorIterator<AThamesDistrict> It(World);It;++It)
     {
+        It->SetWalkVegetation(!Settings->Quality&&!Settings->bLegacyVegetation);
         if(It->Layer==TEXT("Drops") && It->IsHidden()==(Settings->Weather==5))It->SetActorHiddenInGame(Settings->Weather!=5);
         if(Settings->bNoTrees&&It->Layer==TEXT("Foliage")&&!It->IsHidden())It->SetActorHiddenInGame(true);
     }
@@ -1173,7 +1174,7 @@ void FThamesLife::Update(double Delta,const FVector& Camera)
     RefreshShopReflection(Camera,Delta);
     StepPopulation(Camera,float(Delta));
     StepLights(Camera);
-    UpdateRain();
+    UpdateDistricts();
 }
 void FThamesLife::Close()
 {

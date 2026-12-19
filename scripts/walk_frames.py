@@ -41,6 +41,8 @@ def summarize(folder, *, allow_unverified=False):
     rows = [r for r in frames if r["phase"] == "1"]
     if not rows or int(rows[-1]["frame"]) - int(rows[0]["frame"]) + 1 != len(rows):
         raise ValueError("Missing or interrupted measurement")
+    if "-THBack" in args and (rows[0]["leg"] != "0" or rows[-1]["leg"] != "1"):
+        raise ValueError("Missing return leg")
     events = {"levels_added", "levels_removed", "gc_count", "gc_ms", "dx12", "dlss_on"}
     verified = events.issubset(rows[0])
     if not verified and (not allow_unverified or events.intersection(rows[0])):
@@ -84,6 +86,16 @@ def summarize(folder, *, allow_unverified=False):
     data["verified_keys"] = result.get("verified_keys", "")
     if "-THVerifyClips" in args and (result.get("verified_keys", 0) <= 0 or result.get("clip_bytes", 0) <= 0):
         raise ValueError("Missing clip verification")
+    for key in ("driver_cache", "pso_log", "pso_save", "sky_texture", "parallel_gc"):
+        data[key] = result.get(key, "")
+    if "gc_pre_ms" in rows[0]:
+        largest = max(rows, key=lambda r: float(r["gc_ms"]))
+        data["largest_gc_frame"] = largest["frame"] if float(largest["gc_ms"]) else ""
+        for key in ("gc_pre_ms", "gc_reach_ms", "gc_post_ms"):
+            data["largest_"+key] = largest[key]
+    else:
+        for key in ("frame", "pre_ms", "reach_ms", "post_ms"):
+            data["largest_gc_"+key] = ""
     return data
 
 
