@@ -24,6 +24,11 @@ class Plates(unittest.TestCase):
         self.assertAlmostEqual(paths[3]['metres'][-1],route['bayswater']['length'])
         self.assertAlmostEqual(paths[7]['metres'][-1],rail['paths']['Piccadilly east']['length_m'],places=3)
 
+    def test_queensway_lighting(self):
+        for name in ('Queensway','Bayswater','Whiteleys','Parade'):
+            self.assertEqual(set(assets('north',name,True)),{'sun','cloud','dusk'})
+        self.assertEqual(set(assets('north','Porchester')),{'cloud','sun'})
+
     def test_view_sets(self):
         names=[name for _,_,views in SECTIONS.values() for name,_ in views]
         self.assertEqual(len(names),len(set(names)))

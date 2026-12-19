@@ -105,7 +105,12 @@ function draw(){
  if(compare)$('before').src=v.old;
  $('compare').setAttribute('aria-pressed',compare);
  $('compare').textContent=compare?'退出对照':'对照旧版';
- [...$('list').children].forEach((b,i)=>b.setAttribute('aria-current',index===i));
+ [...$('list').children].forEach((b,i)=>{
+   b.setAttribute('aria-current',index===i);
+   const sources=s.entries[i].src,img=b.querySelector('img');
+   const path=sources[weather]||Object.values(sources)[0];
+   if(img.getAttribute('src')!==path)img.src=path;
+ });
  const sel=$('list').children[index],box=$('list');
  if(sel.offsetTop<box.scrollTop||sel.offsetTop+sel.offsetHeight>box.scrollTop+box.clientHeight)
    box.scrollTop=sel.offsetTop-12;
@@ -118,7 +123,7 @@ function change(to,at=0){
  [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===group));
  $('list').replaceChildren(...sections[group].entries.map((v,i)=>{
     let b=button('',()=>{index=i;draw()});
-    let img=new Image();img.src=v.src[weather]||Object.values(v.src)[0];img.alt='';img.loading='lazy';
+    let img=new Image();img.alt='';img.loading='lazy';
     let title=document.createElement('span'), num=document.createElement('small');
     num.textContent=String(i+1).padStart(2,'0');title.append(num,v.label);b.append(img,title);return b
  }));

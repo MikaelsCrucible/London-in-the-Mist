@@ -57,6 +57,10 @@
 | Whiteleys 历史立面 | Queensway 街景 |
 | ![Whiteleys](plates/Whiteleys-cloud.jpg) | ![Queensway 沿街](plates/Parade-cloud.jpg) |
 
+| 晴天的 Bayswater 站 | 黄昏的 Queensway 站 |
+| --- | --- |
+| ![Bayswater 站日景](plates/Bayswater-sun.jpg) | ![Queensway 站黄昏](plates/Queensway-dusk.jpg) |
+
 ![Porchester Hall](plates/Porchester-cloud.jpg)
 
 ## 在本机查看

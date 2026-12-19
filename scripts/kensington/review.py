@@ -39,7 +39,7 @@ SECTIONS={
 KEEP={'Arrival','Entrance','Lawn','Library','Campus','Station','Thurloe','Arcade','Pelham',
       'TicketHall','Piccadilly','Island','Escalator','Memorial','Bridge','Waterfowl','Palace','Pond',
       'Bayswater','Queensway','Whiteleys','Parade','Porchester'}
-NIGHT={'Bayswater','Queensway','Whiteleys','Parade','Corner'}
+NORTH_SKIES={'Bayswater','Queensway','Whiteleys','Parade','Corner'}
 CREDIT='© OpenStreetMap contributors (ODbL 1.0) · © Environment Agency copyright and/or database right 2022 (OGL v3.0) · OSTN15 derived from Ordnance Survey · Poly Haven CC0'
 
 
@@ -65,8 +65,8 @@ def assets(section,name,small=False):
     if small and section!='underground':
         modes=['sun' if section=='garden' else 'cloud','dusk']
     if section=='north':
-        modes=['cloud','dusk'] if name in NIGHT else ['cloud']
-    if small and name not in {'Arrival','Entrance','Lawn','Station','Arcade','Memorial','Bayswater','Queensway'}:
+        modes=['cloud','sun','dusk'] if name in NORTH_SKIES else ['cloud','sun']
+    elif small and name not in {'Arrival','Entrance','Lawn','Station','Arcade','Memorial'}:
         modes=modes[:1]
     folder=BASE/'bayswater' if section=='north' else STUDIO
     return {mode: folder/section/f'{name}-{mode}.png' for mode in modes}

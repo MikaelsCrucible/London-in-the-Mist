@@ -187,6 +187,7 @@ for check in check_walk check_transit check_north; do
 done
 "$BLENDER" --background --factory-startup --disable-autoexec "$NORTH" --python-exit-code 1 --python scripts/kensington/plates.py -- --views Bayswater Queensway Whiteleys Parade Corner Zebra HighStreet Cupola Westbourne Porchester Moscow W2 --weather cloud --samples 20 --width 1920 --output north
 "$BLENDER" --background --factory-startup --disable-autoexec "$NORTH" --python-exit-code 1 --python scripts/kensington/plates.py -- --views Bayswater Queensway Whiteleys Parade Corner --weather dusk --samples 20 --width 1920 --output north
+"$BLENDER" --background --factory-startup --disable-autoexec "$NORTH" --python-exit-code 1 --python scripts/kensington/plates.py -- --views Bayswater Queensway Whiteleys Parade Corner Zebra HighStreet Cupola Westbourne Porchester Moscow W2 --weather sun --samples 20 --width 1920 --output north
 ```
 
 - [north_models.py](../scripts/kensington/north_models.py) 为 Bayswater 与 Queensway 两站入口、转角酒店、原 Whiteleys 商场、St Sophia 和 Porchester Hall 制作主要外观。仅南肯辛顿站有站内空间。原始 DSM 给 Whiteleys 的高度约 3.48 米，可能反映施工阶段，保留该数据，另以历史外观推定高层立面和圆顶。它们不代表最近一次改建的完成状态。参考 [Historic England 的 Whiteleys 记录](https://historicengland.org.uk/listing/the-list/list-entry/1227450)、[历史照片](https://commons.wikimedia.org/wiki/File:Whiteleys,_Queensway,_London.png)、[Bayswater 站口](https://commons.wikimedia.org/wiki/File:Bayswater_tube_station_building_front_view_2020.jpg)、[Queensway 站口](https://commons.wikimedia.org/wiki/File:Queensway_station_entrance_2020.jpg)、[酒店转角](https://commons.wikimedia.org/wiki/File:Queensway_at_the_corner_of_Bayswater_Road._-_geograph.org.uk_-_421505.jpg)、[St Sophia](https://commons.wikimedia.org/wiki/File:GreekOrthodoxCathedral_Bayswater_London.JPG) 和 [Porchester Hall](https://commons.wikimedia.org/wiki/File:Porchester_Hall,_Paddington_Library_-_2023-07-29.jpg)。
@@ -213,10 +214,10 @@ python3 scripts/kensington/deliver.py
 
 本地 `studio/map.html` 也可按里程检查路线。从「沿路线查看」选择地面或站内路径，拖动滑块可查看对应位置、累计里程与分块周围的地物。选中后会保留页面锚点，例如 `map.html#route/3/444` 位于花园北门至 Whiteleys 路线的 44.4%，接近 Bayswater 站。选择固定机位可退出路线模式并返回对应图片。地面镜头按平面里程估算帧号，终点驻留的 96 帧单独处理。站内使用三维里程，Z 为通道地面高程，虚线表示相应层的站台边缘。四条地面与两条站内路线绑定了动画，另外三条只有几何路径。
 
-北扩版的四条地面路线分别长 749.81、1,312.25、105.27 和 632.14 米。分支上的 26 项单元测试在具备本地数据的 Mac 环境中通过。另用 Blender 重开场景执行三项独立检查，确认四条地面路线未发现抽样阻挡、五条站内路线共 3,026 个点通过、Bayswater 两种高度的 3,966 个位置通过。站内坐标为游戏空间。地面路线是四段独立镜头，总长约 2.8 千米，未验证段与段之间的所有步行连接。
+北扩版的四条地面路线分别长 749.81、1,312.25、105.27 和 632.14 米。分支上的 27 项单元测试在具备本地数据的 Mac 环境中通过。另用 Blender 重开场景执行三项独立检查，确认四条地面路线未发现抽样阻挡、五条站内路线共 3,026 个点通过、Bayswater 两种高度的 3,966 个位置通过。站内坐标为游戏空间。地面路线是四段独立镜头，总长约 2.8 千米，未验证段与段之间的所有步行连接。
 
 ### 分支预览
 
-在 GitHub 可直接浏览[前后对照和精选画面](kensington/README.md)。下载分支后打开 `docs/kensington/index.html` 可切换 23 个机位，含八组前后对照。下载大图和地理数据前，可以先用此目录试看片段。图册请连同 `plates` 子目录一起复制。
+在 GitHub 可直接浏览[前后对照和精选画面](kensington/README.md)。下载分支后打开 `docs/kensington/index.html` 可切换 23 个机位，含八组前后对照。在北区，Queensway 和 Bayswater 两个站口、Whiteleys 和沿街商铺提供晴天、阴天和黄昏三种光照。完整离线包有 56 个机位、141 张高清图及 10 张早期版本。北区 12 个机位均可在晴天和阴天之间切换，其中 5 个还提供黄昏图。图册请连同 `plates` 子目录一起复制。
 
-图片来自分阶段的 Blender 场景。校区、南肯辛顿站、花园与北区分别出图，后续增加的远景可能改变视野边缘。Queensway 站和 Whiteleys 在路口降缘修复后重渲，其他北区图保留第一轮结果。请以最后保存的北扩场景为准。
+图片来自分阶段的 Blender 场景。校区、南肯辛顿站、花园与北区分别出图，后续增加的远景可能改变视野边缘。Queensway 站和 Whiteleys 在路口降缘修复后重渲。北区晴天图全部使用修复后的场景，其余机位的阴天及黄昏图保留第一轮结果。请以最后保存的北扩场景为准。
