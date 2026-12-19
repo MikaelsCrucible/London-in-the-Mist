@@ -80,6 +80,21 @@ struct FThamesLife
     TArray<uint8> Keys;
     const uint8* ClipData() const { return ClipView ? ClipView->GetMappedPtr() : Keys.GetData(); }
     TArray<FClip> Clips;
+    // The source format remains interleaved. Cooked readers keep a single copy
+    // of equal channels and only one sample for a constant channel.
+    struct FCurve
+    {
+        int32 Block,Stride;
+    };
+    struct FPose
+    {
+        FCurve Position,Rotation,Scale;
+    };
+    TArray<TArray<float>> Curves;
+    TArray<FPose> Poses;
+    const float* CurveAt(FCurve C,uint32 I) const { return Curves[C.Block].GetData()+C.Stride*I; }
+    int64 ClipBytes=0,VerifiedKeys=0;
+    bool ReadCurves(FArchive& Reader,bool bVerify);
     TArray<FVector> Deflection;
     int32 KeyBase=0;
     bool OpenClips(int32 Original);

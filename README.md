@@ -66,3 +66,5 @@ For the Windows build, download **both** Win64 parts from the [release](https://
 © OpenStreetMap contributors · [ODbL](https://www.openstreetmap.org/copyright). Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Credits](docs/Mist_Credits.txt) cover additional materials, people, audio, Unreal Engine and NVIDIA technology. Public access to this repository does not change the terms of third-party assets or grant a general licence to the project.
 
 [Shipping 游戏内帧时间和内存对照](docs/PERFORMANCE.md#shipping-漫游与长帧)覆盖路线 11 的短途与转向步行，以及路线 15 的花园路段。新增逐帧记录区分关卡切换和垃圾回收，支持没有引擎日志的 Shipping 包。
+
+[独立包动画采样](docs/PERFORMANCE.md#动画采样内存)共享相同曲线。PlaneWalk 的全部 2,823,743 个采样点逐字节核验通过，动画数据由 107.73 MiB 减至 67.57 MiB。

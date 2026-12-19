@@ -80,6 +80,10 @@ def summarize(folder, *, allow_unverified=False):
     for key in ("levels_added", "levels_removed", "gc_count"):
         data["sum_"+key] = sum(int(r[key]) for r in rows) if verified else ""
     data["max_gc_ms"] = max(float(r["gc_ms"]) for r in rows) if verified else ""
+    data["clip_bytes"] = result.get("clip_bytes", "")
+    data["verified_keys"] = result.get("verified_keys", "")
+    if "-THVerifyClips" in args and (result.get("verified_keys", 0) <= 0 or result.get("clip_bytes", 0) <= 0):
+        raise ValueError("Missing clip verification")
     return data
 
 

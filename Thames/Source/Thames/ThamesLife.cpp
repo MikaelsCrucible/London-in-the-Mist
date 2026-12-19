@@ -30,6 +30,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Crc.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformFileManager.h"
 #include "Async/Async.h"
@@ -290,9 +291,13 @@ bool FThamesLife::Open(UWorld* W,FThamesOptions& O)
 bool FThamesLife::OpenClips(int32 Expected)
 {
     const FString File=FThamesSurvey::Asset(TEXT("Circulation.bin"));
-    // Loose editor assets can be paged in. Compressed packages keep their normal UFS reader.
+    if(Expected<1||Expected>100000)return false;
+    const bool bBuffered=FParse::Param(FCommandLine::Get(),TEXT("THBufferedClips"));
+    const bool bVerify=FParse::Param(FCommandLine::Get(),TEXT("THVerifyClips"));
+    if(bBuffered&&bVerify)return false;
+    // Leave mapped editor assets in their original layout.
 #if WITH_EDITOR
-    if(!FParse::Param(FCommandLine::Get(),TEXT("THBufferedClips")))
+    if(!bBuffered&&!bVerify)
     {
         auto Open=FPlatformFileManager::Get().GetPlatformFile().OpenMappedEx2(*File);
         if(Open.HasValue())
@@ -303,9 +308,27 @@ bool FThamesLife::OpenClips(int32 Expected)
         }
     }
 #endif
-    if(!ClipView&&!FFileHelper::LoadFileToArray(Keys,*File))return false;
-    const int64 Bytes=ClipView?ClipView->GetMappedSize():Keys.Num();
-    const uint8* Data=ClipData();
+    TUniquePtr<FArchive> Reader;
+    TArray<uint8> Header;
+    if(!ClipView)
+    {
+        if(bBuffered)
+        {
+            if(!FFileHelper::LoadFileToArray(Keys,*File))return false;
+        }
+        else
+        {
+            Reader.Reset(IFileManager::Get().CreateFileReader(*File));
+            if(!Reader)return false;
+            const int32 HeaderBytes=8+Expected*sizeof(FClip);
+            if(Reader->TotalSize()<=HeaderBytes||Reader->TotalSize()>MAX_int32)return false;
+            Header.SetNumUninitialized(HeaderBytes);
+            Reader->Serialize(Header.GetData(),HeaderBytes);
+            if(Reader->IsError())return false;
+        }
+    }
+    const int64 Bytes=Reader?Reader->TotalSize():(ClipView?ClipView->GetMappedSize():Keys.Num());
+    const uint8* Data=Reader?Header.GetData():ClipData();
     if(Bytes<8||!Data||FMemory::Memcmp(Data,"TCL2",4)!=0)return false;
     int32 Count=0;
     FMemory::Memcpy(&Count,Data+4,4);
@@ -322,9 +345,70 @@ bool FThamesLife::OpenClips(int32 Expected)
         Samples+=C.Count;
     }
     if(Samples*40+KeyBase!=Bytes)return false;
+    VerifiedKeys=0;
+    ClipBytes=Bytes;
+    if(Reader&&(!ReadCurves(*Reader,bVerify)||!Reader->Close()))return false;
+    if(bVerify&&VerifiedKeys!=Samples)return false;
     Tracks.SetNum(Count);
-    UE_LOG(LogTemp,Display,TEXT("THAMES_CIRCULATION tracks=%d keys=%lld memory=%.2fMiB mapped=%d"),Count,Samples,Bytes/1048576.,int32(ClipView.IsValid()));
+    UE_LOG(LogTemp,Display,TEXT("THAMES_CIRCULATION tracks=%d keys=%lld memory=%.2fMiB mapped=%d compact=%d"),Count,Samples,ClipBytes/1048576.,int32(ClipView.IsValid()),int32(!Poses.IsEmpty()));
     return true;
+}
+bool FThamesLife::ReadCurves(FArchive& Reader,bool bVerify)
+{
+    TArray<float> Raw,Scratch;
+    TMultiMap<uint32,int32> Index;
+    Poses.Reserve(Clips.Num());
+    Curves.Reserve(Clips.Num()*3);
+    for(const FClip& Clip:Clips)
+    {
+        // The validated total byte count bounds all products below by MAX_int32.
+        const int32 N=int32(Clip.Count);
+        Raw.SetNumUninitialized(N*10,EAllowShrinking::No);
+        Reader.Serialize(Raw.GetData(),Raw.Num()*sizeof(float));
+        if(Reader.IsError())return false;
+        auto Intern=[&](int32 Offset,int32 Width)->FCurve
+        {
+            const float* First=Raw.GetData()+Offset;
+            const int32 Step=Width*sizeof(float);
+            int32 I=1;
+            while(I<N&&!FMemory::Memcmp(First,First+I*10,Step))++I;
+            const bool Constant=I==N;
+            const int32 Size=Constant?Width:N*Width;
+            const int32 Stride=Constant?0:Width;
+            Scratch.SetNumUninitialized(Size,EAllowShrinking::No);
+            for(int32 J=0;J<Size/Width;++J)
+                FMemory::Memcpy(Scratch.GetData()+J*Width,First+J*10,Step);
+            const int32 Bytes=Size*sizeof(float);
+            // A CRC only selects candidates. A collision cannot change a pose.
+            const uint32 Hash=FCrc::MemCrc32(Scratch.GetData(),Bytes);
+            for(auto It=Index.CreateConstKeyIterator(Hash);It;++It)
+            {
+                const auto& Block=Curves[It.Value()];
+                if(Block.Num()==Size&&!FMemory::Memcmp(Scratch.GetData(),Block.GetData(),Bytes))
+                    return {It.Value(),Stride};
+            }
+            const int32 Slot=Curves.Num();
+            Curves.AddDefaulted_GetRef().Append(Scratch);
+            Index.Add(Hash,Slot);
+            return {Slot,Stride};
+        };
+        const FPose Pose={Intern(0,3),Intern(3,4),Intern(7,3)};
+        Poses.Add(Pose);
+        if(bVerify)
+        {
+            for(int32 I=0;I<N;++I)
+            {
+                const float* P=Raw.GetData()+I*10;
+                if(FMemory::Memcmp(CurveAt(Pose.Position,I),P,3*sizeof(float))||
+                   FMemory::Memcmp(CurveAt(Pose.Rotation,I),P+3,4*sizeof(float))||
+                   FMemory::Memcmp(CurveAt(Pose.Scale,I),P+7,3*sizeof(float)))return false;
+                ++VerifiedKeys;
+            }
+        }
+    }
+    ClipBytes=Curves.GetAllocatedSize()+Poses.GetAllocatedSize();
+    for(const auto& Block:Curves)ClipBytes+=Block.GetAllocatedSize();
+    return Reader.Tell()==Reader.TotalSize();
 }
 void FThamesLife::SampleTracks()
 {
@@ -332,7 +416,7 @@ void FThamesLife::SampleTracks()
     if(!NumFrames)return;
     if(!bReplay)
     {
-        const float* Data=reinterpret_cast<const float*>(ClipData()+KeyBase);
+        const float* Data=Poses.IsEmpty()?reinterpret_cast<const float*>(ClipData()+KeyBase):nullptr;
         for(int i=0;i<Clips.Num();++i)
         {
             const auto& Segment=Clips[i];
@@ -354,8 +438,22 @@ void FThamesLife::SampleTracks()
             const uint32 B=(A+1)==Segment.Count?0:A+1;
             auto At=[&](uint32 Index)
             {
-                const float* P=Data+10*(Segment.Offset+Index);
-                return FTransform(FQuat(P[3],P[4],P[5],P[6]).GetNormalized(),FVector(P[0],P[1],P[2]),FVector(P[7],P[8],P[9]));
+                const float* P;
+                const float* Q;
+                const float* S;
+                if(Data)
+                {
+                    P=Data+10*(Segment.Offset+Index);
+                    Q=P+3;S=P+7;
+                }
+                else
+                {
+                    const auto& Pose=Poses[i];
+                    P=CurveAt(Pose.Position,Index);
+                    Q=CurveAt(Pose.Rotation,Index);
+                    S=CurveAt(Pose.Scale,Index);
+                }
+                return FTransform(FQuat(Q[0],Q[1],Q[2],Q[3]).GetNormalized(),FVector(P[0],P[1],P[2]),FVector(S[0],S[1],S[2]));
             };
             FVector Before=Tracks[i].GetLocation();
             if(bCheckMotion&&Segment.Kind==2&&bVisitor)Before-=Deflection[Segment.Parent];
@@ -1102,6 +1200,7 @@ void FThamesLife::Close()
     Drivers.Reset();DriverByRoot.Reset();Crossers.Reset();
     WalkLanes.Empty();Walkers.Empty();WalkGrid.Empty();NearbyLanes.Empty();Footfalls.Empty();
     ClipView.Reset();ClipFile.Reset();
+    Curves.Empty();Poses.Empty();ClipBytes=VerifiedKeys=0;
     NearbyLamps.Empty();Displays.Empty();bLightIndexValid=false;
     ActiveLights.Empty();Companies.Empty();Lamps.Empty();Keys.Empty();Clips.Reset();Tracks.Reset();Deflection.Reset();
 }

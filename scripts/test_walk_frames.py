@@ -72,6 +72,14 @@ class WalkFramesTests(unittest.TestCase):
         d = self.measure(allow_unverified=True)
         self.assertEqual((d["render_check"], d["max_gc_ms"]), ("request-only", ""))
 
+    def test_compact_storage_validation(self):
+        self.start["command"].remove("-THBufferedClips")
+        self.start["command"].append("-THVerifyClips")
+        with self.assertRaises(ValueError):
+            self.measure()
+        self.finish.update(verified_keys=42, clip_bytes=412)
+        self.assertEqual(self.measure()["verified_keys"], 42)
+
 
 if __name__ == "__main__":
     unittest.main()

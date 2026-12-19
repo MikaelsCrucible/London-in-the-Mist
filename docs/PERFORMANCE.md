@@ -196,3 +196,16 @@ python scripts/test_walk_frames.py
 - 路线 11 的 InstrumentA 在步行约 13.79 s 记录到一次 3.32 ms 的 GC。在 22.49–22.66 s 出现 12–13 ms 帧，流送忙，但这些帧未记录到关卡切换完成或 GC。InstrumentLegacy 的最慢帧在约 22.33 s，耗时 21.19 ms，其前后有移除和加入。两轮不足以证明流送策略的净收益或确定 PSO 原因。
 - 路线 15 从 1 m 开始、450 cm/s、每 13 秒转向的延长测试中，两版都在约 382.4 m 停止，地面检查各失败 34 次，已剔除。另从 352 m 以 300 cm/s 复现，首次失败点 382.514 m，向下射线命中 `Fin_Arbour_Walk_p002_p000_0`。实际高度 539.956 cm，路线 511.800 cm，相差 28.156 cm，超过 28.05 cm 限制，头顶探测无阻挡。未改碰撞和路线。
 - Garden15 两轮正常场景为 44.77 和 44.24 FPS，P99 为 34.38 和 34.31 ms。临时隐藏植被为 64.80 FPS，关闭全部阴影为 61.58 FPS，关闭局部灯光和人车分别为 44.37 和 44.62 FPS。各开关只做单项诊断，开销有重叠，不能相加。关闭全部阴影使用临时诊断程序把 `r.ShadowQuality` 设为 0。正式程序不包含这个测试开关。
+
+## 动画采样内存
+
+`Circulation.bin` 仍为场景包原始 TCL2 格式。独立包验证头部、片段长度、偏移和总长度后，经 UFS 按轨读取。每条轨迹分别保存位移、四元数和缩放。常量只存一份，重复曲线先用 CRC 找候选，再比较长度和全部字节才共享。索引和临时数组在读取结束时释放，曲线随场景关闭释放。磁盘格式、动画时钟、插值和回放路径未变。编辑器对松散文件仍优先只读映射。
+
+```powershell
+.\scripts\bench1080.ps1 -Stage Ship -Run Verify -VerifyClips -UserDir $profileDir
+.\scripts\bench1080.ps1 -Stage Ship -Run Compact -UserDir $profileDir
+.\scripts\bench1080.ps1 -Stage Ship -Run Buffered -BufferedClips -UserDir $profileDir
+python scripts/walk_frames.py captures/Verify captures/Compact captures/Buffered
+```
+
+`-VerifyClips` 强制使用紧凑布局，在释放每条源轨迹前，按游戏取样路径逐个核对全部 10 个浮点数的原始字节，核验轮单列。`-BufferedClips` 使用旧布局。两个开关互斥。PlaneWalk 的 Shipping 诊断程序在花园测试中核对了 841 条轨迹的全部 2,823,743 个样本。原始文件为 112,966,548 字节，紧凑曲线与索引数组的分配量为 70,849,064 字节，从 107.73 降到 67.57 MiB。两者都不含共同的轨迹元数据、加载临时空间和分配器外部开销。进程工作集还包含引擎、资源缓存和驱动分配，单次实测波动可以大于这 40.17 MiB。

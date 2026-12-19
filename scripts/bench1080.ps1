@@ -6,7 +6,8 @@ param(
     [switch]$LegacyStreaming,
     [switch]$JsonLights,
     [switch]$FullTrace,
-    [switch]$BufferedClips
+    [switch]$BufferedClips,
+    [switch]$VerifyClips
 )
 $ErrorActionPreference='Stop'
 $flags=@('-THRes=2','-THQuality=0','-THAA=0','-THFG=0','-THSky=3',
@@ -18,6 +19,8 @@ switch($Walk){
 }
 if($UserDir){$flags+="-UserDir=$UserDir"}
 if($LegacyStreaming){$flags+='-THLegacyStreaming'}
+if($VerifyClips -and $BufferedClips){throw 'VerifyClips requires compact storage.'}
+if($VerifyClips){$flags+='-THVerifyClips'}
 if($BufferedClips){$flags+='-THBufferedClips'}
 if($JsonLights){$flags+="-THJsonLights"}
 $opts=@{Run=$Run; Width=1920; Height=1080; ParamsUE=$flags}
