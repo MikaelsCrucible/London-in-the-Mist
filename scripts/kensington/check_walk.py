@@ -19,7 +19,7 @@ if 'imperial' in meta:
     assert sum(obj.type=='LIGHT' for obj in scene.objects)>30
     assert len({obj.data.name for obj in scene.objects if obj.name.startswith('London plane')})==5
     print('Studio mesh, lighting and packed texture checks passed.')
-assert len(scene.timeline_markers) == len(meta['views']) + len(routes)
+assert len(scene.timeline_markers) == len(meta['views']) + len(routes) + len(meta.get('rail',[]))
 for route in routes:
     obj = bpy.data.objects[route.get('name','Station to Queen’s Lawn')]
     scene.frame_set(route['first'])

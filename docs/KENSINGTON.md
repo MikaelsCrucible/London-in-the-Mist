@@ -134,4 +134,19 @@ python -m unittest discover -s scripts/kensington -v
 
 [arcade.py](../scripts/kensington/arcade.py) 按两个 OSM 出入口布置柱廊、铁艺字牌、球形灯、拱廊玻璃顶与东西两列展示窗。北侧朝 Thurloe Street，南侧朝 Pelham Street。南侧设置蓝色雨棚及东邻的红色釉面砖站房。地铁切槽使西侧 DTM 下降，室内店铺和地板沿通道中心线取高。检查脚本直接向所属地形网格投射，再对完整场景检测遮挡，避免跳过与装饰地面距离很近的路基。
 
-[thurloe.py](../scripts/kensington/thurloe.py) 生成上下推拉窗、阳台、商铺橱窗、雨篷、书架、花盆和街具。街区店铺按 OSM 近墙投影排序，拱廊内商户名称按历史参考示意。店铺、广告和街具均未逐一核实。参考 [Historic England 的车站登记](https://historicengland.org.uk/listing/the-list/list-entry/1392067)、[车站南口](https://commons.wikimedia.org/wiki/File:South_Kensington_Station_tube_station_entrance.jpg)、[北口铁艺](https://commons.wikimedia.org/wiki/File:South_Kensington_tube_station_entrance.jpg)、[Thurloe Street](https://commons.wikimedia.org/wiki/File:Thurloe_Street_-_geograph.org.uk_-_7956658.jpg)。可用 `plates.py -- --views Station Pelham TicketHall Arcade Westbound Thurloe Books` 检查。下一步按公开站台与楼梯轴线为地下站厅留出空间。
+[thurloe.py](../scripts/kensington/thurloe.py) 生成上下推拉窗、阳台、商铺橱窗、雨篷、书架、花盆和街具。街区店铺按 OSM 近墙投影排序，拱廊内商户名称按历史参考示意。店铺、广告和街具均未逐一核实。参考 [Historic England 的车站登记](https://historicengland.org.uk/listing/the-list/list-entry/1392067)、[车站南口](https://commons.wikimedia.org/wiki/File:South_Kensington_Station_tube_station_entrance.jpg)、[北口铁艺](https://commons.wikimedia.org/wiki/File:South_Kensington_tube_station_entrance.jpg)、[Thurloe Street](https://commons.wikimedia.org/wiki/File:Thurloe_Street_-_geograph.org.uk_-_7956658.jpg)。可用 `plates.py -- --views Station Pelham Ironwork Arcade Westbound Thurloe Books` 检查。
+
+### 站内与将来的地铁接口
+
+[rail_layout.py](../scripts/kensington/rail_layout.py) 从同一份 OSM 数据核对 13 条线，按西侧楼梯和浅层岛式站台拟合局部坐标。仅替换 studio 中两块地形的局部三角面，挖出站厅、出入口和露天铁路。未修改基础地形源文件。高程 HALL、UPPER、DEEP 为游戏内设定。深层站台间距按净空调整，和原始线位有偏移。参考 [TfL 的车站开发简报](https://content.tfl.gov.uk/sks-development-brief-december-2016.pdf#page=51)、[浅层站台](https://commons.wikimedia.org/wiki/File:South_Kensington_stn_westbound_District_Circle_look_west.JPG)与[深层东行站台](https://commons.wikimedia.org/wiki/File:South_Kensington_stn_Piccadilly_eastbound_look_west.JPG)。
+
+[metro.py](../scripts/kensington/metro.py) 构建楼梯、票厅、闸机、上下层通道、静止扶梯、1 至 4 站台与短轨道。博物馆通道仅留有一段封闭接口。站内文字、灯光、广告与站台布置是游戏示意。穿行列车接入时可单独隐藏 `SK Rail • Temporary light stops`，然后延长线路和隧道。尚未实现列车运行、乘车交互、UE 碰撞或寻路。
+
+[rail_paths.py](../scripts/kensington/rail_paths.py) 在 studio 输出中生成 `transit.json`。站台键下有方向、来源、站台边线和轨道中心端点。五条步行路线和轨道端点分别使用本地东、北、高米数和 UE 北、东、高厘米数，平面原点为 BNG 530500 / 180000。Z 轴保留上述游戏设定。两条站内相机路径与外景共用时间轴。检查命令如下。
+
+```sh
+"$BLENDER" --background --factory-startup --disable-autoexec build/kensington/studio/SouthKen.blend --python-exit-code 1 --python scripts/kensington/check_transit.py
+"$BLENDER" --background --factory-startup --disable-autoexec build/kensington/studio/SouthKen.blend --python-exit-code 1 --python scripts/kensington/plates.py -- --views ToTrains TicketHall Barriers Subsurface Island Canopy Escalator LowerHall Piccadilly Platform4 --weather cloud --samples 32 --width 1920 --output underground
+```
+
+检查在保存的 Blender 场景上沿五条线抽取 3,026 个点，检查落脚面、头顶和左右间隙。这项测试没有覆盖全部可站立面。模型不可用作实际车站导航依据。

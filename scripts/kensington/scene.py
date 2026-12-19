@@ -28,10 +28,11 @@ def main():
         import walk_scene
         PALETTE.update(COLORS)
         if studio:
-            import imperial, campus, arcade
+            import imperial, campus, arcade, metro
             PALETTE.update(imperial.COLORS)
             PALETTE.update(campus.COLORS)
             PALETTE.update(arcade.COLORS)
+            PALETTE.update(metro.COLORS)
         grade = walk_scene.Terrain()
     info = json.loads((directory / 'manifest.json').read_text('utf-8'))
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -65,11 +66,14 @@ def main():
         shader.inputs['Roughness'].default_value = .83
         materials[key] = mat
 
+    cuts = json.loads((directory/'excavation.json').read_text())['tiles'] if studio else {}
     for row in info['tiles']:
         key = row['tile']
         data = json.loads((directory / f'{key}.json').read_text('utf-8'))
         if detailed:
             grade.add(data['ground'])
+        if key in cuts:
+            data['ground'] = cuts[key]
         group = bpy.data.collections.new(key)
         scene.collection.children.link(group)
         n, e, _ = row['ue_center_cm']

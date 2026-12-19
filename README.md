@@ -42,6 +42,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
+南肯辛顿站现可从拱廊沿两段楼梯进入站厅，并前往浅层岛式站台或经静态扶梯到深层站台。`transit.json` 包含四站台的轨道端点和五条站内路径。地下高程为游戏设定，列车和地铁功能尚未接入。
+
 [南肯辛顿站与 Thurloe Street](docs/KENSINGTON.md#南肯辛顿站与-thurloe-street)更新两个站口、玻璃拱廊、沿街店铺、铺装与街具。
 
 [校园近景与光照](docs/KENSINGTON.md#校园内部与光照)加入 Queen’s Lawn、图书馆、Sherfield、街树和新校门步行镜头。可从同一份 studio 场景渲染阴天、晴天与黄昏。

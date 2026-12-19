@@ -27,7 +27,30 @@ def local(model,x,y,z,h,power,size,warm=(1,.746,.54),day=.09):
 def fittings(scene):
     bpy.context.view_layer.update()
     for o in list(scene.objects):
-        if o.name.startswith('Arcade • iron'):
+        if o.name=='SK Rail • Public stairs':
+            for y in (0,8.1):
+                for j in range(3):
+                    local(o,5.64+3.49*j,y,9.74-j*1.01,4,135,1.37,(1,.88,.76),1)
+        elif o.name=='SK Rail • Ticket hall':
+            for x in (16.2,21.64,26.11,30.01):
+                for y in (-16.46,-10.86,-5,1.63,8.2):
+                    local(o,x,y,6.25,3.52,112,2.08,(1,.91,.79),1)
+        elif o.name=='SK Rail • District and Circle':
+            for i in range(11):
+                local(o,39+i*7.52,0,3.38,0,218,3.84,(1,.91,.81),.25)
+        elif o.name=='SK Rail • Escalators':
+            for i in range(11):
+                x=33.2+i*3.24
+                h=3.49-(x-31.91)*20.92/35.5
+                local(o,x,-16.65,h+2.76,h,74,1.48,(1,.904,.787),1)
+        elif o.name=='SK Rail • Lower concourse':
+            for y in (-19.84,-16.65,-14.18):
+                local(o,71.23,y,-14.868,-17,83,1.65,(1,.92,.81),1)
+        elif o.name.startswith('SK Rail • Piccadilly'):
+            for j in range(20):
+                y=-23.64 if o.name.endswith('3') else -10.35
+                local(o,37.45+5.13*j,y,-13.953,-17,154,2.34,(1,.955,.904),1)
+        elif o.name.startswith('Arcade • iron'):
             for i in range(1,11):
                 local(o,0,37.12*i/11,3.84,0,93,.53,(1,.78,.49),.61)
         elif o.name.startswith(('Thurloe • station','Pelham • station')):

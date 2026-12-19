@@ -7,6 +7,8 @@ from stock import CACHE, verify
 
 # Source, approximate repeat in metres, contribution of the source colour.
 STOCK = {
+    'yellowbrick': ('brown_brick_02',2.44,.47), 'ballast': ('worn_asphalt',1.84,.8),
+    'platform': ('granite_tile_04',2.4,.33),
     'shopstone': ('granite_tile_04', 2.7, .65), 'tilefloor': ('concrete_pavement_02', 2, .91),
     'setts': ('granite_tile_04', 1.2, .46), 'cream': ('white_sandstone_blocks_02', 3.2, .16),
     'brick': ('red_bricks_04', 2.65, .95), 'band': ('brown_brick_02', 2.4, .85),
@@ -29,7 +31,8 @@ STOCK = {
 }
 SKIES = {'cloud':'kloofendal_overcast_puresky', 'sun':'kloofendal_43d_clear_puresky',
          'dusk':'belfast_sunset_puresky'}
-HARD = {'oxblood':(.24,.21),'tilewine':(.33,.26),'claret':(.26,.19),'bronze':(.47,.27),
+HARD = {'ceramic':(.14,.35),'cooltile':(.12,.29),'railhead':(.73,.27),'clock':(.09,.34),
+        'oxblood':(.24,.21),'tilewine':(.33,.26),'claret':(.26,.19),'bronze':(.47,.27),
         'mirror':(.77,.067), 'tint':(.72,.088), 'riser':(.38,.27), 'mullion':(.53,.21),
         'metal':(.78,.37), 'enamel':(.26,.27), 'aluminium':(.72,.35), 'stainless':(.84,.21),
         'steel':(.78,.4), 'rail':(.6,.34),'copper':(.63,.42), 'gold':(.79,.32), 'patina':(.46,.55),
@@ -228,10 +231,10 @@ def daylight(scene,mode):
     sun.rotation_euler=Vector((-.85,.46,-.71)).to_track_quat('-Z','Y').to_euler()
     sun.data.energy,sun.data.angle,bg.inputs[1].default_value,scene.view_settings.exposure={
         'sun':(2.38,.026,.48,-.32),'cloud':(.48,.38,.94,.04),'dusk':(.11,.22,.29,-.3)}[mode]
-    for key,power in [('litwhite',1.67),('tube',3.8),('luminous',2.2),('blindlit',.39)]:
+    for key,power in [('trainlight',4.8),('litwhite',1.67),('tube',3.8),('luminous',2.2),('blindlit',.39)]:
         bs=next(n for n in bpy.data.materials[key].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         bs.inputs['Emission Color'].default_value=bpy.data.materials[key].diffuse_color
-        bs.inputs['Emission Strength'].default_value=power*(3.75 if mode=='dusk' else 1)
+        bs.inputs['Emission Strength'].default_value=power*(3.75 if mode=='dusk' and key!='trainlight' else 1)
     for key in ('opal','frit','riser'):
         bs=next(n for n in bpy.data.materials[key].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         bs.inputs['Emission Color'].default_value=bpy.data.materials[key].diffuse_color

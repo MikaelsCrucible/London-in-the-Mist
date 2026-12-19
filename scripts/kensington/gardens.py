@@ -85,8 +85,12 @@ def produce(items, survey, folder, info, output, *, studio=False):
     extra = set()
     if studio:
         items = list(studio_footprints(items))
-        extra = {'w110085216', 'w110085223'}
+        extra = {'w110085216', 'w110085223', 'w101322161', 'w867652117'}
     build(items, survey, info, output, replacements={ARCADE,TOWER} | PLINTHS | extra, domain=REGION)
+    if studio:
+        from rail_layout import check_survey, cut_ground
+        check_survey(folder,output)
+        cut_ground(output)
     prepare(items, output, node_data(folder, STUDY))
     nodes=node_data(folder,PARKS)
     trees=canopy(items,nodes,survey)

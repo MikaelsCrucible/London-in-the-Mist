@@ -28,10 +28,14 @@ def main():
     s.render.resolution_percentage=100
     s.cycles.samples=args.samples
     s.render.image_settings.file_format='PNG'
+    markers={m.camera.name:m for m in s.timeline_markers if m.camera}
+    unknown=set(args.views)-markers.keys()
+    if unknown:
+        raise ValueError(f'Unknown view(s) {sorted(unknown)}. Available: {sorted(markers)}')
     for mode in args.weather:
         daylight(s,mode)
         for name in args.views:
-            marker=next(m for m in s.timeline_markers if m.camera and m.camera.name==name)
+            marker=markers[name]
             s.frame_set(marker.frame)
             assert s.camera.name==name
             s.render.filepath=str(folder/f'{name}-{mode}.png')

@@ -61,7 +61,8 @@ def place(m, materials):
         data.size=min(size,w/max(1,len(value)*.73))
         data.extrude=.009
         data.materials.append(materials[col])
-        text=bpy.data.objects.new(value,data)
+        # A station label must never claim the name of an inspection camera.
+        text=bpy.data.objects.new('Sign • '+value,data)
         text.parent=obj
         text.location=(x,y,z)
         text.rotation_euler=Euler((pi/2,0,angle))
@@ -85,7 +86,7 @@ VIEWS = [
 def assemble(directory,scene,materials,grade):
     studio='--studio' in sys.argv
     if studio:
-        import boulevard, imperial, campus, planting, fittings, arcade, thurloe
+        import boulevard, imperial, campus, planting, fittings, arcade, thurloe, metro
         VIEWS[:0]=[
             ('Arrival',(-3665.2,-646,1.65),(-3689,-628,10.7),23),
             ('Portico',(-3674.2,-627.1,1.62),(-3689,-627,3.5),24),
@@ -98,8 +99,8 @@ def assemble(directory,scene,materials,grade):
         ]
         VIEWS.extend([
             ('Pelham',(-3655.66,-1205.2,1.68),(-3655.66,-1192,3.68),26),
-            ('Faience',(-3653.37,-1203.87,1.67),(-3641.88,-1196.21,3.68),24),
-            ('TicketHall',(-3657.63,-1145.8,1.64),(-3655.11,-1154.77,3.44),23),
+            ('Faience',(-3651.97,-1200.35,1.67),(-3642.63,-1195.58,4.12),23),
+            ('Ironwork',(-3657.63,-1145.8,1.64),(-3655.11,-1154.77,3.44),23),
             ('Arcade',(-3655.22,-1161,1.65),(-3655.61,-1185,3.37),23),
             ('Crescent',(-3655.46,-1143.35,1.7),(-3664.68,-1158.18,3.48),26),
             ('Books',(-3617.88,-1131.7,1.67),(-3610.73,-1141.22,2.95),30),
@@ -113,13 +114,17 @@ def assemble(directory,scene,materials,grade):
     for m in station_models:
         place(m,materials)
     if studio:
+        import rail_paths
+        VIEWS.extend(rail_paths.views(grade))
+        for m in metro.models(grade):
+            place(m,materials)
         for m in campus.stonework(data['tower'],grade):
             place(m,materials)
         for m in imperial.entrance(data['walls'],grade):
             place(m,materials)
     for row in data['walls']:
         if studio:
-            if row['style'] in ('gate','business') or row['id']=='w101322161':
+            if row['style'] in ('gate','business') or row['id'] in ('w101322161','w867652117'):
                 continue
             custom=campus.frontage(row,grade)
             if custom:
@@ -259,6 +264,8 @@ def route(scene,grade,directory):
               (-3675,-655.2),(-3678.2,-635),(-3679.6,-626.3),(-3682.1,-626.64)]
         result['imperial']=track(scene,grade,path,result['park']['last']+1,
                                  'College Road to Imperial',(-3689,-627.56,grade(-3689,-627.56)+3.9))
+        from rail_paths import append_tracks
+        result['rail']=append_tracks(scene,directory,grade)
     (directory/'route.json').write_text(json.dumps(result), 'utf-8')
 
 

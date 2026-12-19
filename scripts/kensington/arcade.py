@@ -262,8 +262,14 @@ def arcade(data,grade):
         u=4.97*s
         start,stop=lo(u)+.27,hi(u)-.27
         d=(stop-start)/count
-        for j in range(count):
-            v=start+d*(j+.5)
+        # Leave both public stairs open on the eastern side of the through passage.
+        spans=[(start+j*d,start+(j+1)*d) for j in range(count)]
+        if s==-1:
+            limits=[(start,10.02,2),(14.36,18.12,1),(22.43,stop,3)]
+            spans=[(a+(b-a)*k/n,a+(b-a)*(k+1)/n) for a,b,n in limits for k in range(n)]
+        for j,(lo_v,hi_v) in enumerate(spans):
+            d=hi_v-lo_v
+            v=(lo_v+hi_v)*.5
             p=world(u,v)
             # The DTM dips into the railway cutting east of the pedestrian centreline.
             f=Model('Arcade • display',p,grade(*world(0,v)),angle-s*pi/2)
@@ -278,8 +284,10 @@ def arcade(data,grade):
         for h in (5.24,5.53):
             m.quad((inside,lo(inside),h),(outside,lo(outside),h),
                    (outside,hi(outside),h),(inside,hi(inside),h),'iron')
-        m.quad((outside,lo(outside),-.8),(outside,hi(outside),-.8),
-               (outside,hi(outside),5.57),(outside,lo(outside),5.57),'brick')
+        edges=[(lo(outside),hi(outside))] if s>0 else [(lo(outside),10),(14.4,18),(22.56,hi(outside))]
+        for a0,b0 in edges:
+            m.quad((outside,a0,-.8),(outside,b0,-.8),
+                   (outside,b0,5.57),(outside,a0,5.57),'brick')
     # Perspective of curved glass panels, longitudinal glazing bars and paired arch ribs.
     for j in range(24):
         t,r=pi*j/24,pi*(j+1)/24
