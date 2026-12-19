@@ -42,33 +42,21 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
-本地离线地图新增 [路线检查](docs/KENSINGTON.md#机位与路线地图)，可按里程查看 Bayswater 和 South Kensington 站内等九条路径。
+[查看校园、地铁站、花园与 Bayswater 的渲染和前后对照](docs/kensington/README.md) · [制作与复现](docs/KENSINGTON.md)
 
-完整本地图册的「地图」按钮可跳到当前机位。在地图上点位或按名称选择镜头，可以回看渲染并读取 Blender 帧号。
+[![从 Exhibition Road 看 Imperial 正门](docs/kensington/plates/Arrival-dusk.jpg)](docs/kensington/README.md)
 
-制作跨区离线包可运行 `python3 scripts/kensington/deliver.py`。解压 `build/kensington/Kensington-Studio.zip` 后打开 `studio/index.html` 看渲染，或用 Blender 打开 `bayswater/SouthKen.blend`。
+北扩版独立 Blender 工程覆盖约 5.97 平方公里，共 370 个分块。可从南肯辛顿站沿 Exhibition Road 查看校园，从肯辛顿花园北端接入 Queensway。还没有把模型写入 PlaneWalk，游戏 1.0 范围不变。加载和显存需另行测试。
 
-在 [Bayswater 街景](docs/KENSINGTON.md#bayswater-街景)中增加 Queensway 和 Bayswater 站口、Whiteleys、两处公共建筑及沿街店面。使用 `--studio --bayswater` 可打开含原三区和 W2 的扩展场景。
+| 场景 | 重点 |
+| --- | --- |
+| [Imperial](docs/KENSINGTON.md#校园内部与光照) | 正门、商学院中庭、Queen’s Lawn、图书馆与 Sherfield |
+| [South Kensington](docs/KENSINGTON.md#南肯辛顿站与-thurloe-street) | 南北站口、玻璃拱廊、Thurloe Street 店面 |
+| [车站内部](docs/KENSINGTON.md#站内与将来的地铁接口) | 售票厅、闸机、静态扶梯、四个站台、五条站内路线和轨道端点。列车功能待接入 |
+| [Kensington Gardens](docs/KENSINGTON.md#花园近景) | Albert Memorial、肯辛顿宫、Round Pond 和 Serpentine Bridge |
+| [Bayswater](docs/KENSINGTON.md#bayswater-街景) | Queensway 与 Bayswater 站口、Whiteleys、Moscow Road 和 Porchester Hall |
 
-新增 [Bayswater 北扩数据](docs/KENSINGTON.md#bayswater-北扩数据)，覆盖 Queensway、Westbourne Grove 与 Porchester Centre 一带。在独立 `bayswater` 目录中合并后共有 370 个分块。
-
-用 `python3 scripts/kensington/review.py --partial` 可查看本机已渲染的 [场景对照图册](docs/KENSINGTON.md#场景对照图册)。
-
-在 [花园近景](docs/KENSINGTON.md#花园近景)中可查看 Albert Memorial、肯辛顿宫东面、Round Pond 与 Serpentine Bridge。studio 输出沿用 316 个分块，并为公园新增近景树木、水平水面和湖岸。
-
-南肯辛顿站现可从拱廊沿两段楼梯进入站厅，并前往浅层岛式站台或经静态扶梯到深层站台。`transit.json` 包含四站台的轨道端点和五条站内路径。地下高程为游戏设定，列车和地铁功能尚未接入。
-
-[南肯辛顿站与 Thurloe Street](docs/KENSINGTON.md#南肯辛顿站与-thurloe-street)更新两个站口、玻璃拱廊、沿街店铺、铺装与街具。
-
-[校园近景与光照](docs/KENSINGTON.md#校园内部与光照)加入 Queen’s Lawn、图书馆、Sherfield、街树和新校门步行镜头。可从同一份 studio 场景渲染阴天、晴天与黄昏。
-
-[Exhibition Road 近景](docs/KENSINGTON.md#exhibition-road-近景)采用独立的 `--studio` 输出，加入帝国理工正门、商学院玻璃中庭、菱形花岗岩铺装与 Poly Haven 材质。保留旧版分块、游戏关卡和性能分支。
-
-[South Kensington 制作与复现](docs/KENSINGTON.md)记录了从伦敦 OSM、英国环境署高程图到独立 Blender 场景的流程。首批以帝国理工南肯辛顿校区为中心，沿 Knightsbridge 延伸到旧地图底板西界，覆盖约 2.99 平方公里。Mac 已生成 188 个分块、离线地图与建筑体块预览。运行 `python scripts/kensington/build.py --fetch` 前请按文档准备 Python 环境。本批未接入 PlaneWalk，1.0 游戏范围不变。
-
-[校园与街道精修](docs/KENSINGTON.md#校园与街道精修)新增独立 Blender 场景、9 个检查机位和从 South Kensington 站到 Queen’s Lawn 的约 750 米步行镜头。
-
-[肯辛顿花园扩展](docs/KENSINGTON.md#肯辛顿花园扩展)合并校园、车站与公园，覆盖 5.09 平方公里。Mac 上的离线图册位于 `build/kensington/Explore.html`，包含 13 个 Blender 机位、校区与公园两条镜头路线。
+下载本分支后可以直接在浏览器打开 [精选图册](docs/kensington/index.html)。完整场景由 [scripts/kensington](scripts/kensington) 的工具独立生成。按[离线包说明](docs/KENSINGTON.md#便携版与本地原图)生成并解压 `build/kensington/Kensington-Studio.zip`，用 Blender 打开 `bayswater/SouthKen.blend`，或用浏览器打开 `studio/index.html` 查看原图。还可在 [机位地图](docs/KENSINGTON.md#机位与路线地图) 中按里程查看九条路径，定位动画帧或站台位置。
 
 ## 工程结构
 
