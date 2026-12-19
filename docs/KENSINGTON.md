@@ -192,3 +192,14 @@ done
 - [north_models.py](../scripts/kensington/north_models.py) 为 Bayswater 与 Queensway 两站入口、转角酒店、原 Whiteleys 商场、St Sophia 和 Porchester Hall 制作主要外观。仅南肯辛顿站有站内空间。原始 DSM 给 Whiteleys 的高度约 3.48 米，可能反映施工阶段，保留该数据，另以历史外观推定高层立面和圆顶。它们不代表最近一次改建的完成状态。参考 [Historic England 的 Whiteleys 记录](https://historicengland.org.uk/listing/the-list/list-entry/1227450)、[历史照片](https://commons.wikimedia.org/wiki/File:Whiteleys,_Queensway,_London.png)、[Bayswater 站口](https://commons.wikimedia.org/wiki/File:Bayswater_tube_station_building_front_view_2020.jpg)、[Queensway 站口](https://commons.wikimedia.org/wiki/File:Queensway_station_entrance_2020.jpg)、[酒店转角](https://commons.wikimedia.org/wiki/File:Queensway_at_the_corner_of_Bayswater_Road._-_geograph.org.uk_-_421505.jpg)、[St Sophia](https://commons.wikimedia.org/wiki/File:GreekOrthodoxCathedral_Bayswater_London.JPG) 和 [Porchester Hall](https://commons.wikimedia.org/wiki/File:Porchester_Hall,_Paddington_Library_-_2023-07-29.jpg)。
 - [queensway.py](../scripts/kensington/queensway.py) 从十段 OSM 道路中心线选取主轴，补建人行道、斑马线、路灯、店招、托檐、窗框和阳台。密集地段进行了艺术简化。参照 [Queensway 向北的街景](https://commons.wikimedia.org/wiki/File:View_N_up_Queensway_from_Bayswater_tube_station_entrance.jpg)。[north_props.py](../scripts/kensington/north_props.py) 生成可独立移除的静止车辆和电话亭。未复制参考照片的图像内容。车辆不受交通仿真控制。
 - 新路线在花园路线的北端接续，沿 Queensway 经过两座车站到 Whiteleys，约 632.14 米。[check_north.py](../scripts/kensington/check_north.py) 在保存的场景中每隔不超过 16 厘米检查地面、上方及两个高度的横向净空。这一版共检查 3,966 个位置。经过摆设的局部人行道和建筑入口仍需在 UE 内复查。
+
+### 便携版与本地原图
+
+[deliver.py](../scripts/kensington/deliver.py) 根据站点和机位清单整理相对路径，生成 `build/kensington/Kensington-Studio.zip` 并检查压缩包的完整性。它包含扩展场景、北扩地理底图、路线、地铁接口及图册引用的原图。ZIP 是本地构建输出，Git 中保留脚本与精选预览。若只想打包已完成的机位，可以加 `--partial`。制作时先按上文渲染各组原图，再执行下列命令。
+
+```sh
+python3 scripts/kensington/review.py --bayswater --review
+python3 scripts/kensington/deliver.py
+```
+
+图册数据来自 `studio` 和 `bayswater` 两个输出。前者负责校园、街区、站内及花园，后者负责 W2。原有机位在两个工程中有相同的帧号。图册可用键盘、按钮或手机触屏查看。浏览器打开 ZIP 内的 HTML 前请完整解压目录。现场检查时可用 `python3 scripts/kensington/review.py --partial --bayswater` 单独刷新本地图册。

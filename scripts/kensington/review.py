@@ -29,10 +29,17 @@ SECTIONS={
         ('Lancaster','Lancaster Walk'),('Pond','Round Pond'),('LakeEdge','湖滨'),
         ('Waterfowl','水面与天鹅'),('Palace','肯辛顿宫'),('EastFront','东立面'),
         ('Bridge','Serpentine Bridge'),('Crossing','桥上步道'),('Serpentine','湖面鸟瞰'),
-        ('Gardens','Kensington Gardens · 全景')])
+        ('Gardens','Kensington Gardens · 全景')]),
+    'north':('Bayswater','北区',[
+        ('Queensway','Queensway 站'),('Corner','Bayswater Road 路口'),('HighStreet','Queensway 向北'),
+        ('Bayswater','Bayswater 站'),('Zebra','斑马线与雨棚'),('Parade','沿街商铺'),
+        ('Whiteleys','Whiteleys 转角'),('Cupola','圆顶与柱廊'),('Westbourne','Westbourne Grove'),
+        ('Porchester','Porchester Hall'),('Moscow','Moscow Road · St Sophia'),('W2','街区鸟瞰')])
 }
 KEEP={'Arrival','Entrance','Lawn','Library','Campus','Station','Thurloe','Arcade','Pelham',
-      'TicketHall','Piccadilly','Island','Escalator','Memorial','Bridge','Waterfowl','Palace','Pond'}
+      'TicketHall','Piccadilly','Island','Escalator','Memorial','Bridge','Waterfowl','Palace','Pond',
+      'Bayswater','Queensway','Whiteleys','Parade','Porchester'}
+NIGHT={'Bayswater','Queensway','Whiteleys','Parade','Corner'}
 CREDIT='© OpenStreetMap contributors (ODbL 1.0) · © Environment Agency copyright and/or database right 2022 (OGL v3.0) · OSTN15 derived from Ordnance Survey · Poly Haven CC0'
 
 
@@ -57,16 +64,24 @@ def assets(section,name,small=False):
     modes=['cloud'] if section=='underground' else ['sun','cloud','dusk']
     if small and section!='underground':
         modes=['sun' if section=='garden' else 'cloud','dusk']
-    return {mode: STUDIO/section/f'{name}-{mode}.png' for mode in modes}
+    if section=='north':
+        modes=['cloud','dusk'] if name in NIGHT else ['cloud']
+    if small and name not in {'Arrival','Entrance','Lawn','Station','Arcade','Memorial','Bayswater','Queensway'}:
+        modes=modes[:1]
+    folder=BASE/'bayswater' if section=='north' else STUDIO
+    return {mode: folder/section/f'{name}-{mode}.png' for mode in modes}
 
 
-def build(small=False,partial=False):
+def build(small=False,partial=False,north=False):
     out=ROOT/'docs/kensington' if small else STUDIO
     out.mkdir(parents=True,exist_ok=True)
-    views={v['name']:v for v in json.loads((STUDIO/'route.json').read_text())['views']}
+    scene=BASE/'bayswater' if north else STUDIO
+    views={v['name']:v for v in json.loads((scene/'route.json').read_text())['views']}
     sections=[]
     total=0
     for key,(title,tab,rows) in SECTIONS.items():
+        if key=='north' and not north:
+            continue
         entries=[]
         for name,label in rows:
             if small and name not in KEEP:
@@ -82,7 +97,10 @@ def build(small=False,partial=False):
                     dest=out/'plates'/(path.stem+'.jpg')
                     export_image(path,dest,True)
                     path=dest
-                sources[mode]=path.relative_to(out).as_posix()
+                if key=='north' and not small:
+                    sources[mode]='../bayswater/north/'+path.name
+                else:
+                    sources[mode]=path.relative_to(out).as_posix()
             if not sources:
                 continue
             old=previous(name)
@@ -109,9 +127,10 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--review',action='store_true',help='also write reduced images to docs/kensington on macOS')
     p.add_argument('--partial',action='store_true',help='preview finished local images during a render')
+    p.add_argument('--bayswater',action='store_true',help='use the extended camera timeline and W2 views')
     args=p.parse_args()
     if args.partial and args.review:
         p.error('Only full verified sets should be published')
-    build(partial=args.partial)
     if args.review:
-        build(small=True)
+        build(small=True,north=args.bayswater)
+    build(partial=args.partial or args.review,north=args.bayswater)
