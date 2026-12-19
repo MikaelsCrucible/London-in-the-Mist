@@ -40,6 +40,10 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 性能分支已完成[独立 Development 包对照](docs/PERFORMANCE.md#独立-development-包对照)。路线 11 的两次分段流送热运行 P99 为 11.84 和 11.94 ms，首轮为 22.42 ms。编辑器 22 秒附近的长帧未在独立包中复现。
 
+## 南肯辛顿独立制图
+
+[South Kensington 制作与复现](docs/KENSINGTON.md)记录了从伦敦 OSM、英国环境署高程图到独立 Blender 场景的流程。首批以帝国理工南肯辛顿校区为中心，沿 Knightsbridge 延伸到旧地图底板西界，覆盖约 2.99 平方公里。Mac 已生成 188 个分块、离线地图与建筑体块预览。运行 `python scripts/kensington/build.py --fetch` 前请按文档准备 Python 环境。本批未接入 PlaneWalk，1.0 游戏范围不变。
+
 ## 工程结构
 
 | 目录 | 内容 |

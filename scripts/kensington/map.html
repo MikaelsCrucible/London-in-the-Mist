@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>South Kensington · 雾岸伦敦</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ece9df;color:#193e42;font:14px -apple-system,BlinkMacSystemFont,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+aside,footer,nav{position:fixed;background:#fffdf7ef;box-shadow:0 3px 18px #2638351a;border:1px solid #cecfc5;border-radius:12px}
+aside{top:22px;left:22px;width:283px;padding:20px}small{letter-spacing:2px;font-weight:600;color:#617672;font-size:11px}
+h1{font:25px Georgia,serif;margin:6px 0}p{font-size:12px;margin:7px 0 14px;line-height:1.65}
+button,input{color:inherit;background:#fffdf8;border:1px solid #ccd3ca;border-radius:6px;padding:8px;font:inherit}
+button{cursor:pointer}button:hover,button.active{background:#164b50;color:white}#places{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;font-size:12px}
+input[type=search]{width:100%;margin-bottom:7px}label{display:inline-block;margin-right:9px;font-size:12px}input{accent-color:#276964;vertical-align:middle}
+article{border-top:1px solid #d2d4ca;padding-top:12px;margin-top:14px;font-size:13px;line-height:1.65}
+#note{color:#56706d;font-size:12px;white-space:pre-line}nav{right:22px;top:22px;display:grid;gap:4px;padding:5px}nav button{font-size:20px;width:37px}
+footer{bottom:10px;right:12px;padding:6px 10px;font-size:10px;max-width:90%}a{color:inherit}
+@media(max-width:710px){aside{left:8px;top:8px;padding:12px;width:calc(100% - 76px)}aside p,aside small{display:none}h1{font-size:19px}nav{right:8px;top:8px}article{margin-top:5px;padding-top:5px}#places{margin:5px 0}#places button{padding:4px 6px}footer{font-size:9px}}
+</style>
+<canvas aria-label="南肯辛顿街区地图"></canvas>
+<aside>
+<small>雾岸伦敦　 /　 01　 SW7</small>
+<h1>South Kensington</h1>
+<p id="stats"></p>
+<input id="search" type="search" list="names" placeholder="搜索楼名或街名，如 Blackett" aria-label="搜索楼名或街名"><datalist id="names"></datalist>
+<div id="places"></div>
+<label><input id="grid" type="checkbox">分块</label><label><input id="roads" type="checkbox" checked>道路</label><label><input id="blocks" type="checkbox" checked>建筑</label>
+<article><b id="title">帝国理工南肯辛顿校区</b><div id="note">蓝绿为校内建筑，橙色为地标。拖动平移，滚轮缩放，点击查看楼高估算。</div></article>
+</aside>
+<nav><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button></nav>
+<footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors · ODbL</a> / Geofabrik · © Environment Agency 2022 · <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a> · OSTN15 / OS</footer>
+<script>
+const [info,raw]=__DATA__;
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
+const colors={green:'#bdd3b4',water:'#92c2cf',campus:'#d0e3dc',walk:'#fffef5',plaza:'#faf9f4',cycle:'#c4977d',road:'#ffffff',building:'#bcb8b0'};
+const order=['green','campus','water','plaza','walk','cycle','road','building'];
+const places=[['IC 校园',-3800,-673,820],['South Ken 站',-3640,-1175,560],['博物馆',-3680,-919,790],
+              ['Knightsbridge',-2700,-440,1120],['全区',-3315,-768,2590]];
+const stations={'w101322161':'South Kensington','w80693041':'Gloucester Road'};
+const labels={"Queen's Tower":"Queen’s Tower","Royal Albert Hall":"Royal Albert Hall",
+ "Imperial College Main Entrance":"IC · Main Entrance","Abdus Salam Library":"Abdus Salam Library",
+ "Science Museum":"Science Museum","Natural History Museum":"Natural History Museum",
+ "Victoria and Albert Museum":"V&A","Harrods":"Harrods","Blackett Laboratory":"Blackett Laboratory",
+ "Imperial College Union":"Imperial College Union","Sherfield Building":"Sherfield Building","Ethos Gym":"Ethos"};
+const features=raw.map(([p,rings])=>{
+ const path=new Path2D(),xs=rings[0].map(q=>q[0]),ys=rings[0].map(q=>q[1]);
+ for(const ring of rings){ring.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));if(!p.width)path.closePath()}
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ return {p,path,x:(x0+x1)/2,y:(y0+y1)/2,r:Math.max(x1-x0,y1-y0)/2};
+}).sort((a,b)=>order.indexOf(a.p.layer)-order.indexOf(b.p.layer));
+const buildings=features.filter(f=>f.p.layer==='building');
+const named=features.filter(f=>f.p.name||stations[f.p.id]).sort((a,b)=>b.r-a.r);
+const nameOf=f=>stations[f.p.id]||f.p.name;
+for(const name of [...new Set(named.map(nameOf))].sort())$('names').append(new Option(name,name));
+$('stats').textContent=(info.area_m2/1e6).toFixed(2)+' km²　·　'+info.counts.building.toLocaleString()+' 个建筑轮廓　·　'+info.tiles.length+' 块';
+let X,Y,s,W,H,L,T,chosen,drag,view=0;
+function go(i){
+ view=i;
+ const [name,x,y,span]=places[i];X=x;Y=y;s=Math.min((W-L)/span,(H-T)/(i===4?1700:span*.83));
+ [...$('places').children].forEach((b,j)=>b.classList.toggle('active',j===i));
+ chosen=null;$('title').textContent=i?name:'帝国理工南肯辛顿校区';
+ $('note').textContent=i===4?'东侧虚线标记旧地图底板的西界。':'蓝绿为校内建筑，橙色为地标。拖动平移，滚轮缩放，点击查看楼高估算。';
+ draw()
+}
+places.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>go(i);$('places').append(b)});
+const sx=x=>(W+L)/2+(x-X)*s, sy=y=>(H+T)/2-(y-Y)*s;
+function label(text,x,y,color='#193e42',size=12){
+ c.font='600 '+size+'px -apple-system,sans-serif';c.textAlign='center';c.lineWidth=3.5;c.strokeStyle='#fffdf5ee';
+ c.strokeText(text,x,y);c.fillStyle=color;c.fillText(text,x,y)
+}
+function draw(){
+ const d=window.devicePixelRatio||1;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
+ c.save();c.translate(sx(0),sy(0));c.scale(s,-s);
+ c.fillStyle='#e0dccf';c.beginPath();info.boundary.forEach(([x,y])=>c.lineTo(x,y));c.fill();
+ c.lineJoin=c.lineCap='round';
+ for(const f of features){
+  const {p,path,x,y,r}=f,k=p.layer;
+  if(Math.abs(x-X)>W/s+r||Math.abs(y-Y)>H/s+r)continue;
+  if((p.width||k==='plaza')&&!$('roads').checked||k==='building'&&!$('blocks').checked)continue;
+  if(p.width){c.lineWidth=p.width;c.strokeStyle=f===chosen?'#d1512b':colors[k];c.stroke(path);continue}
+  c.fillStyle=f===chosen?'#e9522b':p.style==='campus'?'#428687':p.style==='landmark'?'#cc7049':colors[k];
+  c.fill(path,'evenodd');
+  if(k==='building'){c.lineWidth=.6/s;c.strokeStyle='#605d584d';c.stroke(path)}
+ }
+ if($('grid').checked)for(const t of info.tiles){
+   let [a,b,x,y]=t.bounds;c.strokeStyle='#0c515980';c.lineWidth=.65/s;c.strokeRect(a,b,x-a,y-b)
+ }
+ c.strokeStyle='#b7512d';c.lineWidth=2/s;c.setLineDash([6/s,6/s]);c.beginPath();c.moveTo(-2150,-896);c.lineTo(-2150,0);c.stroke();c.restore();
+ if($('grid').checked&&s>1)for(const t of info.tiles){const [x,y]=t.bounds;label(t.tile,sx(x)+41,sy(y)-5,'#385b66',10)}
+ const used=[];
+ if($('blocks').checked)for(const f of buildings){
+  const {p,x,y}=f,txt=stations[p.id]||labels[p.name];
+  if(!txt||s<.8&&!stations[p.id]&&p.style!=='landmark'&&p.name!=='Harrods')continue;
+  const a=sx(x),b=sy(y),w=txt.length*3.6;
+  if(used.some(([u,v,r])=>Math.abs(v-b)<17&&Math.abs(u-a)<w+r))continue;
+  used.push([a,b,w]);label(txt,a,b,stations[p.id]?'#243878':'#153735')
+ }
+ if($('roads').checked&&s>.57)for(const [name,x,y,angle] of [['Exhibition Road',-3634,-913,-1.43],['Cromwell Road',-3910,-1046,.17],['Queen’s Gate',-4039,-744,-1.39],['Knightsbridge',-2720,-220,-.16]]){
+  c.save();c.translate(sx(x),sy(y));c.rotate(angle);label(name,0,0,'#655c50',11);c.restore()
+ }
+ const n=[10,20,50,100,200,500].filter(v=>v*s<130).pop()||10;
+ c.fillStyle='#153e42';c.fillRect(23,H-52,s*n,3);label(n+' m',23+n*s/2,H-60);
+ label('↑ N',W-45,150)
+}
+function select(f){
+ chosen=f;$('title').textContent=nameOf(f)||f.p.building||f.p.highway;
+ const p=f.p,method={DSM62:'激光雷达',levels:'楼层推算',area:'面积推算',height:'OSM 标注'};
+ $('note').textContent=(p.height?'估高 '+p.height.toFixed(1)+' m · '+method[p.method]:p.width?'宽约 '+p.width.toFixed(1)+' m · '+p.highway:p.layer)+'\nOSM '+p.id+'　·　SK_'+Math.floor(f.x/info.size)+'_'+Math.floor(f.y/info.size);
+ draw()
+}
+function search(){
+ const q=$('search').value.trim().toLowerCase();if(!q)return;
+ const f=named.find(f=>nameOf(f).toLowerCase()===q)||named.find(f=>nameOf(f).toLowerCase().includes(q));
+ if(!f){$('title').textContent='没有匹配的地点';$('note').textContent='请尝试英文楼名或街名。';return}
+ X=f.x;Y=f.y;s=Math.min(3,(W-L)/Math.max(300,f.r*2.6));$('blocks').checked=$('roads').checked=true;select(f)
+}
+$('search').onchange=search;$('search').onkeydown=e=>{if(e.key==='Enter')search()};
+function zoom(f,x=(W+L)/2,y=(H+T)/2){
+ const old=s;s=Math.max(.12,Math.min(10,s*f));X+=(x-(W+L)/2)*(1/old-1/s);Y-=(y-(H+T)/2)*(1/old-1/s);draw()
+}
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.002),e.clientX,e.clientY)};
+$('plus').onclick=()=>zoom(1.4);$('minus').onclick=()=>zoom(1/1.4);
+for(const id of ['grid','blocks','roads'])$(id).onchange=draw;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,X,Y]};
+canvas.onpointermove=e=>{if(drag){X=drag[2]-(e.clientX-drag[0])/s;Y=drag[3]+(e.clientY-drag[1])/s;draw()}};
+canvas.onpointercancel=()=>drag=null;
+canvas.onpointerup=e=>{
+ const a=drag;drag=null;if(!a||Math.hypot(a[0]-e.clientX,a[1]-e.clientY)>4)return;
+ const x=X+(e.clientX-(W+L)/2)/s,y=Y-(e.clientY-(H+T)/2)/s;
+ c.save();c.resetTransform();
+ const f=features.findLast(({p,path,x:u,y:v,r})=>{
+  if(Math.abs(x-u)>r+10||Math.abs(y-v)>r+10)return false;
+  if(p.width){c.lineWidth=Math.max(p.width,6/s);return $('roads').checked&&c.isPointInStroke(path,x,y)}
+  return p.layer==='building'&&$('blocks').checked&&c.isPointInPath(path,x,y,'evenodd')
+ });
+ c.restore();if(f)select(f)
+};
+function resize(){
+ W=innerWidth;H=innerHeight;L=W>710?305:0;T=L?0:document.querySelector('aside').offsetHeight+15;
+ canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;go(view)
+}
+window.onresize=resize;resize()
+</script>
+</html>
