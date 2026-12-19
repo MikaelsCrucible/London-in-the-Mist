@@ -28,7 +28,7 @@ void AThamesWalker::ShowPlan(APlayerController* PC,bool bVisible)
     {
         V.bFromSetup=bHelp;bHelp=false;LensDial=-1;IntroTime=0;
         Speed=FVector::ZeroVector;
-        PrepareAtlas();V.Begin();
+        PrepareAtlas(true);V.Begin();
         V.bCollapsed=true;V.bDrag=V.bPanned=V.bTyping=V.bPointerDown=false;
         V.Query.Reset();V.Selected=INDEX_NONE;V.Category=0;V.Start=V.Row=0;
         V.Zoom=V.bTitle?1.04:2.23;V.Centre=V.bTitle?FVector2D(450.,405.):ThamesPlan::Screen(Feet);V.Bounds();

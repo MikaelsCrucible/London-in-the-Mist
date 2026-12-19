@@ -93,7 +93,7 @@ private:
     void MapKeys(APlayerController* PC);
     FVector StandingPlace(int Selection) const;
     void Visit(int Selection);
-    void PrepareAtlas();
+    void PrepareAtlas(bool bWithGallery=false);
     FVector Feet=FVector::ZeroVector,Speed=FVector::ZeroVector,CameraPosition=FVector::ZeroVector,Body=FVector::ZeroVector;
     FVector LastGood=FVector::ZeroVector,TravelDirection=FVector::ZeroVector,Lead=FVector::ZeroVector,Trail=FVector::ZeroVector;
     FRotator Look=FRotator::ZeroRotator,LastGoodView=FRotator::ZeroRotator;
@@ -102,6 +102,8 @@ private:
     float FollowArm=328.f,GoalFov=76;
     int Route=14,Lens=0,LensDial=-1;
     double RouteAt=0,RouteSign=1,Travelled=0,PathSpeed=156,BackAt=0;
+    bool bStagedStreaming=true;
+    float PredictionScale=.65f;
     bool bBooted=false,bContent=false,bWaiting=false,bStreaming=true,bFirst=true,bStand=false,bAborting=false;
     bool bCamera=false,bFlying=false,bTour=false,bHelp=false,bStats=false,bLegends=true,bOverlay=false,bPrecision=false;
     bool bDolly=false,bPreserveLast=false,bManualPan=false,bStop=false,bReturn=false,bInputBlocked=false;

@@ -56,6 +56,7 @@ void AThamesWalker::Initialise(APlayerController* PC)
         PC->PlayerCameraManager->ViewPitchMin=-88.5f;PC->PlayerCameraManager->ViewPitchMax=88.5f;
     }
     Options.Read();
+    bStagedStreaming=!FParse::Param(FCommandLine::Get(),TEXT("THLegacyStreaming"));
     bBatch=Options.bTest;
     FParse::Value(FCommandLine::Get(),TEXT("THFolder="),RecordPath);
     if(!RecordPath.IsEmpty()){FPaths::NormalizeDirectoryName(RecordPath);IFileManager::Get().MakeDirectory(*RecordPath,true);}
@@ -100,14 +101,26 @@ void AThamesWalker::EndPlay(const EEndPlayReason::Type Reason)
 bool AThamesWalker::GetStreamingSources(TArray<FWorldPartitionStreamingSource>& Out) const
 {
     if(!bBooted||!bContent)return false;
-    auto Add=[&](FName Id,FVector P,EStreamingSourcePriority Pri)
+    auto Add=[&](FName Id,FVector P,EStreamingSourcePriority Pri, EStreamingSourceTargetState State=EStreamingSourceTargetState::Activated)
     {
-        auto& T=Out.Emplace_GetRef(Id,P,Look,EStreamingSourceTargetState::Activated,false,Pri,false);
+        auto& T=Out.Emplace_GetRef(Id,P,Look,State,false,Pri,false);
         T.bUseVelocityContributionToCellsSorting=true;
     };
     Add(TEXT("Thames_View"),CameraPosition,EStreamingSourcePriority::High);
-    if(FVector::DistSquared2D(CameraPosition,Lead)>22500)Add(TEXT("Thames_Ahead"),Lead,EStreamingSourcePriority::Normal);
-    if(FVector::DistSquared2D(CameraPosition,Trail)>250000)Add(TEXT("Thames_Back"),Trail,EStreamingSourcePriority::Low);
+    // Keep the full near field (including collision). Let WP order and cancel speculative IO.
+    const bool Stage=bStagedStreaming && !bCamera && !bFlying && !Riding();
+    if(FVector::DistSquared2D(CameraPosition,Lead)>22500)
+    {
+        if(Stage)
+        {
+            Add(TEXT("Thames_Next"),FMath::Lerp(CameraPosition,Lead,.4),EStreamingSourcePriority::Normal);
+            Add(TEXT("Thames_Ahead"),Lead,EStreamingSourcePriority::Normal,EStreamingSourceTargetState::Loaded);
+        }
+        else Add(TEXT("Thames_Ahead"),Lead,EStreamingSourcePriority::Normal);
+    }
+    if(FVector::DistSquared2D(CameraPosition,Trail)>250000)
+        Add(TEXT("Thames_Back"),Trail,EStreamingSourcePriority::Low,
+            Stage?EStreamingSourceTargetState::Loaded:EStreamingSourceTargetState::Activated);
     return true;
 }
 void AThamesWalker::CalcCamera(float Delta,FMinimalViewInfo& Out)
@@ -142,7 +155,7 @@ void AThamesWalker::Preload(const FVector& P,bool bRequireGround)
     Steady=0;LandingWait=0;Speed=TravelDirection=FVector::ZeroVector;
     Feet=P;Body=P;CurrentEye=Feet.Z+EyeHeight;
     CameraPosition=Feet+FVector(0,0,EyeHeight);
-    Lead=Trail=CameraPosition;
+    Lead=Trail=CameraPosition;PredictionScale=.65f;
     SetActorLocation(Feet,false,nullptr,ETeleportType::TeleportPhysics);
     bFirst=true;AvatarYaw=Look.Yaw;FollowArm=325;
     if(auto* PC=Cast<APlayerController>(Controller))if(PC->PlayerCameraManager)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
@@ -679,6 +692,13 @@ void AThamesWalker::PrepareView(float Delta)
     float Keep=Life.Host.IsValid()?Life.Host->RetentionMetres:24.f;
     if(!bWaiting)
     {
+        if(bStagedStreaming && !bCamera && !bFlying && !Riding())
+        {
+            // Smooth the prediction itself so one slow frame cannot move the horizon abruptly.
+            const float Factor=FMath::GetMappedRangeValueClamped(FVector2f(0,400),FVector2f(.65f,1.1f),LatchedSpeed);
+            PredictionScale=FMath::FInterpTo(PredictionScale,Factor,Delta,2.f);
+            Range*=PredictionScale;
+        }
         const FVector Heading=TravelDirection.IsNearlyZero()?Look.Vector().GetSafeNormal2D():TravelDirection;
         FVector Target=CameraPosition+Heading*Range*100;
         if(bTour)Target=Survey.Routes[Route].Sample(RouteAt+RouteSign*Range*100).Feet;

@@ -1,0 +1,65 @@
+"""Regression checks for the benchmark gate, without requiring Unreal."""
+import csv
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from bench1080 import summarize
+
+
+class WalkTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name)
+        self.result = dict(ok=True, frames=3, route=11, walk_m=80.01, ground_checks=3, missing_floor=0, blocked=0)
+        base = dict(phase=1, out_x=1920, out_y=1080, quality=0, aa=0, weather=3, fg_active=0,
+                    local_mib=4000, ram_mib=7000, commit_mib=11000, over_mib=0, visible=70, cells=80)
+        self.rows = [dict(base, frame=1, t=1, ms=999, phase=0), dict(base, frame=2, t=2, ms=50),
+                     dict(base, frame=3, t=2.11, ms=110)]
+        self.log = self.folder / "engine.log"
+        self.log.write_text(
+            "-THWarm=5 -THVelocity=300 -RenderOffscreen -NoSound -THInterface\n"
+            "THAMES_PROFILE quality=0 sky=3 output=1920,1080 AA=DLSS Quality enabled=1 requestedFG=0\n"
+            "[2026.12.19-07.20.00:123] THAMES_READY t=6.2s\n"
+            "THAMES_START t=11.2s route=11 onguide=1 flight=0 distance=208.000 m\n")
+        (self.folder / "launch.json").write_text(
+            '{"start":"2026-12-19T15:19:30.0000000+08:00","exitCode":0}', encoding="utf-8-sig")
+
+    def measure(self):
+        (self.folder / "finish.json").write_text(json.dumps(self.result))
+        with (self.folder / "frames.csv").open("w", newline="") as f:
+            out = csv.DictWriter(f, fieldnames=self.rows[0])
+            out.writeheader()
+            out.writerows(self.rows)
+        return summarize(self.folder)
+
+    def test_metrics_exclude_warmup(self):
+        data = self.measure()
+        self.assertEqual((data["p99_ms"], data["gt50"], data["fps"]), (110, 1, 12.5))
+        self.assertEqual(data["launch_to_ready_s"], 30.12)
+
+    def test_wrong_resolution(self):
+        self.rows[-1]["out_x"] = 888
+        self.assertRaises(ValueError, self.measure)
+
+    def test_truncated_capture(self):
+        self.rows.pop()
+        self.assertRaises(ValueError, self.measure)
+
+    def test_incomplete_walk(self):
+        self.result["walk_m"] = 5
+        self.assertRaises(ValueError, self.measure)
+
+    def test_collision_failure(self):
+        self.result["missing_floor"] = 1
+        self.assertRaises(ValueError, self.measure)
+
+    def test_missing_dlss(self):
+        self.log.write_text(self.log.read_text().replace("enabled=1", "enabled=0"))
+        self.assertRaises(ValueError, self.measure)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -46,5 +46,5 @@ if($BadShaders){
 if(!(Test-Path -LiteralPath "$Dest\Windows\Thames.exe")){throw 'Archive missing bootstrap binary'}
 $manifest=Get-ChildItem -LiteralPath "$Dest\Windows" -File -Recurse
 $bytes=($manifest|Measure-Object -Property Length -Sum).Sum
-[ordered]@{stage=$Stage;map=$MapName;config=$Config;files=$manifest.Count;bytes=$bytes;finished=Get-Date -Format o} |ConvertTo-Json |Set-Content -LiteralPath "$Dest\build.json" -Encoding utf8NoBOM
+[ordered]@{stage=$Stage;map=$MapName;config=$Config;files=$manifest.Count;bytes=$bytes;finished=Get-Date -Format o} |ConvertTo-Json |Set-Content -LiteralPath "$Dest\build.json" -Encoding utf8
 Write-Output "$Stage ready. $bytes bytes"

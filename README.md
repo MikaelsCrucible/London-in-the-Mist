@@ -2,7 +2,7 @@
 
 沿着泰晤士河走一段，从金禧步行桥回望伦敦眼，穿过桥下市集，在码头登船。按 **Esc** 试试蓝调时刻，再从桥上看两岸的灯。
 
-**[下载 1.0 · Windows / UE / Blender](https://github.com/hyh-1107/London-in-the-Mist/releases/tag/v1.0.0)**　·　[操作指南](docs/Mist_Quickstart.txt)　·　[打开工程](docs/BUILD.md)　·　[来源和署名](docs/Mist_Credits.txt)
+**[下载 1.0 · Windows / UE / Blender](https://github.com/hyh-1107/London-in-the-Mist/releases/tag/v1.0.0)**　·　[操作指南](docs/Mist_Quickstart.txt)　·　[打开工程](docs/BUILD.md)　·　[1080p 性能测试](docs/PERFORMANCE.md)　·　[来源和署名](docs/Mist_Credits.txt)
 
 ![雾岸伦敦的启动界面，夕阳下的伦敦眼与金禧步行桥](docs/screens/start.jpg)
 

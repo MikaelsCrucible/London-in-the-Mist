@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "ThamesOptions.h"
+#include "Async/MappedFileHandle.h"
 #include "ThamesLift.h"
 #include "ThamesConcourse.h"
 #include "Engine/StreamableManager.h"
@@ -68,13 +69,20 @@ struct FThamesLife
     };
     TArray<FCompany> Companies;
     TArray<FPractical> Lamps;
+    TArray<int32> NearbyLamps;
+    FVector LightAnchor=FVector::ZeroVector;
+    bool bLightIndexValid=false;
     struct FClip
     {
         uint32 Offset,Count;
         float Period;
         int32 Parent,Kind;
     };
+    // Destruction order matters: unmap the view before closing the file.
+    TUniquePtr<IMappedFileHandle> ClipFile;
+    TUniquePtr<IMappedFileRegion> ClipView;
     TArray<uint8> Keys;
+    const uint8* ClipData() const { return ClipView ? ClipView->GetMappedPtr() : Keys.GetData(); }
     TArray<FClip> Clips;
     TArray<FVector> Deflection;
     int32 KeyBase=0;

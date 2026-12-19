@@ -43,6 +43,8 @@ $env:LONDON_UE_ENGINE = 'D:\Unreal\UE_5.8\Engine'
 
 Scene 包提供地图、外部 Actor、材质和运行数据。Meshes 包提供当前地图引用的 11,548 个网格资源。World Partition 在编辑器里可能只显示部分街区。如有需要，在 World Partition 窗口选中伦敦眼与威斯敏斯特桥一带，加载所选区域。
 
+编译后可按 [1080p 性能测试](PERFORMANCE.md) 建立本机资源索引，再按固定路线对比分区策略。
+
 ## 在 Blender 中编辑
 
 将 `Blender-Survey-1.0.zip` 解压到同一个仓库根目录。用 Blender 4.5 LTS 打开 `Blender/Thames_Survey.blend`，也可从 `Blender/library/ThamesAssets.blend` 追加单独的资产。校验时主场景读出 7,130 个对象，资产库读出 381 个对象。两份文件都可以在禁用自动执行脚本的情况下打开。

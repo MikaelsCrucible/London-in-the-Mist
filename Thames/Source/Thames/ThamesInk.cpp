@@ -42,7 +42,7 @@ void AThamesWalker::ReadInk()
     Logotype=ThamesArtwork::Load(TEXT("London.bgra"),2048,416);
     SkyPlates=ThamesArtwork::Load(TEXT("LondonSky.bgra"),2048,3072);
 }
-void AThamesWalker::PrepareAtlas()
+void AThamesWalker::PrepareAtlas(bool bWithGallery)
 {
     ReadInk();
     if(!HighStreet)
@@ -51,7 +51,7 @@ void AThamesWalker::PrepareAtlas()
         UE_LOG(LogTemp,Display,TEXT("THAMES_GUIDE shops=%d chart=%d mark=%d"),Life.Shops.Num(),HighStreet?1:0,Logotype?1:0);
     }
     if(!HighStreet&&!Plan)Plan=ThamesArtwork::Load(TEXT("Plan.bgra"),1920,1728);
-    if(!GuidePictures&&IFileManager::Get().FileExists(*FThamesSurvey::Asset(TEXT("Gallery.bgra"))))
+    if(bWithGallery&&!GuidePictures&&IFileManager::Get().FileExists(*FThamesSurvey::Asset(TEXT("Gallery.bgra"))))
     {
         const int64 Bytes=IFileManager::Get().FileSize(*FThamesSurvey::Asset(TEXT("Gallery.bgra")));
         constexpr int64 RowBytes=2048*288*4;

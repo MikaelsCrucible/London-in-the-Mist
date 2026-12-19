@@ -31,6 +31,8 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Misc/FileHelper.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformFileManager.h"
+#include "Async/Async.h"
 
 namespace ThamesAtmos
 {
@@ -104,6 +106,8 @@ bool FThamesLife::Open(UWorld* W,FThamesOptions& O)
     TMap<FString,TSoftObjectPtr<UStaticMesh>> Assets;
     for(auto& Mesh:Host->Movables)Assets.Add(Mesh.ToSoftObjectPath().GetAssetName(),Mesh);
     using FS=FThamesSurvey;
+    // Only the worker touches this JSON tree until Get(). No references to the world or actor.
+    auto LightingRead=Async(EAsyncExecution::ThreadPool, [] { return FThamesSurvey::Read(TEXT("Lights.json")); });
     const auto Life=FS::Read(TEXT("Population.json"));
     if(!Life)return false;
     NumFrames=Life->GetIntegerField(TEXT("frames"));TickRate=24.f/Life->GetNumberField(TEXT("stride"));
@@ -254,7 +258,7 @@ bool FThamesLife::Open(UWorld* W,FThamesOptions& O)
             Lamps.Add(L);
         }
     }
-    const auto Lighting=FS::Read(TEXT("Lights.json"));if(!Lighting)return false;
+    const auto Lighting=LightingRead.Get();if(!Lighting)return false;
     const TArray<TSharedPtr<FJsonValue>>* Planes=nullptr;
     if(Lighting->TryGetArrayField(TEXT("displays"),Planes))
     {
@@ -272,6 +276,7 @@ bool FThamesLife::Open(UWorld* W,FThamesOptions& O)
         PlateTarget=LoadObject<UTextureRenderTarget2D>(nullptr,TEXT("/Game/Thames/Surfaces/RT_ShopWindow.RT_ShopWindow"));
         UE_LOG(LogTemp,Display,TEXT("THAMES_GLAZING panels=%d renderTarget=%d"),Displays.Num(),int32(PlateTarget.IsValid()));
     }
+    Lamps.Reserve(Lamps.Num()+Lighting->GetArrayField(TEXT("fixtures")).Num());
     for(const auto& Val:Lighting->GetArrayField(TEXT("fixtures")))
     {
         auto& Item=Val->AsObject();FPractical P;
@@ -314,24 +319,40 @@ bool FThamesLife::Open(UWorld* W,FThamesOptions& O)
 bool FThamesLife::OpenClips(int32 Expected)
 {
     const FString File=FThamesSurvey::Asset(TEXT("Circulation.bin"));
-    if(!FFileHelper::LoadFileToArray(Keys,*File)||Keys.Num()<8||FMemory::Memcmp(Keys.GetData(),"TCL2",4)!=0)return false;
+    // Loose editor assets can be paged in. Compressed packages keep their normal UFS reader.
+#if WITH_EDITOR
+    if(!FParse::Param(FCommandLine::Get(),TEXT("THBufferedClips")))
+    {
+        auto Open=FPlatformFileManager::Get().GetPlatformFile().OpenMappedEx2(*File);
+        if(Open.HasValue())
+        {
+            ClipFile=Open.StealValue();
+            if(ClipFile->GetFileSize()>=8)ClipView.Reset(ClipFile->MapRegion());
+            if(!ClipView)ClipFile.Reset();
+        }
+    }
+#endif
+    if(!ClipView&&!FFileHelper::LoadFileToArray(Keys,*File))return false;
+    const int64 Bytes=ClipView?ClipView->GetMappedSize():Keys.Num();
+    const uint8* Data=ClipData();
+    if(Bytes<8||!Data||FMemory::Memcmp(Data,"TCL2",4)!=0)return false;
     int32 Count=0;
-    FMemory::Memcpy(&Count,Keys.GetData()+4,4);
+    FMemory::Memcpy(&Count,Data+4,4);
     if(Count!=Expected||Count<1||Count>100000)return false;
     static_assert(sizeof(FClip)==20);
     KeyBase=8+Count*sizeof(FClip);
-    if(Keys.Num()<=KeyBase)return false;
+    if(Bytes<=KeyBase||Bytes>MAX_int32)return false;
     Clips.SetNumUninitialized(Count);
-    FMemory::Memcpy(Clips.GetData(),Keys.GetData()+8,Count*sizeof(FClip));
+    FMemory::Memcpy(Clips.GetData(),Data+8,Count*sizeof(FClip));
     int64 Samples=0;
     for(const FClip& C:Clips)
     {
         if(C.Count<2||C.Offset!=Samples||C.Parent<0||C.Parent>=Count||!FMath::IsFinite(C.Period)||C.Period<1)return false;
         Samples+=C.Count;
     }
-    if(Samples*40+KeyBase!=Keys.Num())return false;
+    if(Samples*40+KeyBase!=Bytes)return false;
     Tracks.SetNum(Count);
-    UE_LOG(LogTemp,Display,TEXT("THAMES_CIRCULATION tracks=%d keys=%lld memory=%.2fMiB"),Count,Samples,Keys.Num()/1048576.);
+    UE_LOG(LogTemp,Display,TEXT("THAMES_CIRCULATION tracks=%d keys=%lld memory=%.2fMiB mapped=%d"),Count,Samples,Bytes/1048576.,int32(ClipView.IsValid()));
     return true;
 }
 void FThamesLife::SampleTracks()
@@ -340,7 +361,7 @@ void FThamesLife::SampleTracks()
     if(!NumFrames)return;
     if(!bReplay)
     {
-        const float* Data=reinterpret_cast<const float*>(Keys.GetData()+KeyBase);
+        const float* Data=reinterpret_cast<const float*>(ClipData()+KeyBase);
         for(int i=0;i<Clips.Num();++i)
         {
             const auto& Segment=Clips[i];
@@ -545,6 +566,7 @@ void FThamesLife::SetWeather(bool bForce)
         if(Lamps[L].Light.IsValid())Lamps[L].Light->DestroyComponent();
         Lamps[L].Light.Reset();
     }
+    bLightIndexValid=false;
     ActiveLights.Reset();LightTime=-1;ShowersTime=-1;
     LastLightArea=-1.f;LastWaterfront=-1.f;
     LastWeather=W;LastQuality=Settings->Quality;
@@ -608,6 +630,10 @@ void FThamesLife::StepPopulation(const FVector& Eye,float Delta)
     }
     if(!Settings->bIsolatePeople)StepPavements(Eye,Delta);
     StepLocal(bFrozen?0.:double(Delta),Eye);
+    // A frame-local queue cannot retain stale UObject pointers after a teleport.
+    struct FRequest { FCompany* Company; double DistanceSq; bool bVisible; };
+    TArray<FRequest,TInlineAllocator<64>> Requests;
+    int32 InFlight=0;
     for(auto& C:Companies)
     {
         if((Settings->bIsolateCars&&C.bVehicle&&!C.bRail)||
@@ -615,6 +641,7 @@ void FThamesLife::StepPopulation(const FVector& Eye,float Delta)
            (Settings->bIsolateWheel&&C.bEye))continue;
         bool bWanted=C.bPavement;
         double Nearest=C.PavementNearest;
+        double PrefetchDistance=Nearest;
         for(int i=0;i<C.Members.Num();i++)
         {
             auto& Item=C.Members[i];
@@ -714,7 +741,11 @@ void FThamesLife::StepPopulation(const FVector& Eye,float Delta)
             const double D=FVector::DistSquared(Eye,T.GetLocation());
             double Range=Item.Far;
             if(Settings->Quality && C.bCrowd)Range*=1.48;
-            if(D<FMath::Square(Range+(C.bVehicle?14500.:6900.)))bWanted=true;
+            if(D<FMath::Square(Range+(C.bVehicle?14500.:6900.)))
+            {
+                bWanted=true;
+                PrefetchDistance=FMath::Min(PrefetchDistance,D);
+            }
             if(D>FMath::Square(Range+(Item.bVisible?2160.:0.))){Item.bVisible=false;continue;}
             Item.bVisible=true;
             C.Selection.Add(i);
@@ -725,13 +756,14 @@ void FThamesLife::StepPopulation(const FVector& Eye,float Delta)
         if(!bWanted&&Elapsed-C.Seen>6)
         {
             if(auto* Group=C.Group.Get()){Group->DestroyComponent();C.Group.Reset();}
-            if(C.Ticket){C.Ticket->ReleaseHandle();C.Ticket.Reset();}
+            if(C.Ticket){C.Ticket->CancelHandle();C.Ticket.Reset();}
             C.Last.Reset();C.Previous.Reset();continue;
         }
         if(!C.Group.IsValid()&&!C.Ticket&&!C.Model.IsValid())
         {
-            if(bWanted)C.Ticket=UAssetManager::GetStreamableManager().RequestAsyncLoad(C.Model.ToSoftObjectPath(),FStreamableDelegate(),FStreamableManager::AsyncLoadHighPriority);
+            if(bWanted)Requests.Add(FRequest{&C,PrefetchDistance,!C.Selection.IsEmpty()});
         }
+        if(C.Ticket&&!C.Ticket->HasLoadCompleted())++InFlight;
         if(C.Selection.IsEmpty())
         {
             if(C.Group.IsValid()&&!C.Last.IsEmpty())
@@ -804,6 +836,22 @@ void FThamesLife::StepPopulation(const FVector& Eye,float Delta)
         }
         C.Next=Elapsed+((Settings->Quality||Nearest<8100.*8100.||C.bEye)?0.:Nearest<19000.*19000.?.027:.052);
     }
+    Requests.Sort([](const FRequest& A,const FRequest& B)
+    {
+        if(A.bVisible!=B.bVisible)return A.bVisible;
+        return A.DistanceSq<B.DistanceSq;
+    });
+    // Near/visible groups get priority; speculation cannot monopolise the next frame.
+    int32 Issued=0;
+    for(const FRequest& Request:Requests)
+    {
+        if(Issued>=12||(!Request.bVisible&&(Issued>=4||InFlight>=12)))break;
+        auto& C=*Request.Company;
+        C.Ticket=UAssetManager::GetStreamableManager().RequestAsyncLoad(
+            C.Model.ToSoftObjectPath(),FStreamableDelegate(),
+            Request.bVisible?FStreamableManager::AsyncLoadHighPriority:FStreamableManager::DefaultAsyncLoadPriority);
+        ++Issued;++InFlight;
+    }
 }
 void FThamesLife::StepLights(const FVector& Eye)
 {
@@ -824,7 +872,27 @@ void FThamesLife::StepLights(const FVector& Eye)
         int Limit=MaxLightCount.GetValueOnGameThread();
         const bool Evening=Settings->Weather==4||Settings->Weather==5||Settings->Weather==3;
         if(Limit<=0)Limit=Settings->Quality?(Evening?138:88):(Evening?81:43);
-        for(int i=0;i<Lamps.Num();i++)
+        // Broad phase only. Preserve authored order and exact distance tests below.
+        // A normal fixture reaches at most 30700 * 1.42 + 1470 cm. Keep long-range
+        // exceptions and moving fixtures unconditionally, even across teleports.
+        constexpr double Margin=6400.;
+        if(!bLightIndexValid||FVector::DistSquared(Eye,LightAnchor)>Margin*Margin)
+        {
+            TRACE_CPUPROFILER_EVENT_SCOPE(Thames_LampBroadPhase);
+            LightAnchor=Eye;
+            NearbyLamps.Reset();
+            const double Reach=30700.*(Settings->Quality?1.42:.90)+1471.+Margin;
+            for(int32 Id=0;Id<Lamps.Num();++Id)
+            {
+                const auto& Fixture=Lamps[Id];
+                if(Fixture.Track>=0||Fixture.bPalace||Fixture.bBridge||Fixture.bWash||
+                   FVector::DistSquared(Eye,Fixture.Base.GetLocation())<=Reach*Reach)
+                    NearbyLamps.Add(Id);
+            }
+            bLightIndexValid=true;
+            UE_LOG(LogTemp,Display,TEXT("THAMES_LIGHT_INDEX candidates=%d total=%d"),NearbyLamps.Num(),Lamps.Num());
+        }
+        for(int i:NearbyLamps)
         {
             auto& L=Lamps[i];
             if(L.Track>=0&&Tracks[L.Track].GetScale3D().GetAbsMax()<.004)continue;
@@ -1043,7 +1111,7 @@ void FThamesLife::Close()
     for(auto& G:Companies)
     {
         if(G.Group.IsValid())G.Group->DestroyComponent();
-        if(G.Ticket){G.Ticket->ReleaseHandle();G.Ticket.Reset();}
+        if(G.Ticket){G.Ticket->CancelHandle();G.Ticket.Reset();}
     }
     for(auto& L:Lamps)if(L.Light.IsValid())L.Light->DestroyComponent();
     if(RiverMirror.IsValid()){RiverMirror->DestroyComponent();RiverMirror.Reset();}
@@ -1061,7 +1129,9 @@ void FThamesLife::Close()
             TrafficSamples,GreenCarSum/TrafficSamples,ActiveCarSum/TrafficSamples,ActiveFootSum/TrafficSamples,TrafficSwitches);
     Drivers.Reset();DriverByRoot.Reset();Crossers.Reset();
     WalkLanes.Empty();Walkers.Empty();WalkGrid.Empty();NearbyLanes.Empty();Footfalls.Empty();
-    Companies.Reset();Lamps.Reset();Keys.Empty();Clips.Reset();Tracks.Reset();Deflection.Reset();
+    ClipView.Reset();ClipFile.Reset();
+    NearbyLamps.Empty();bLightIndexValid=false;
+    ActiveLights.Empty();Companies.Empty();Lamps.Empty();Keys.Empty();Clips.Reset();Tracks.Reset();Deflection.Reset();
 }
 
 namespace ThamesDisplay
