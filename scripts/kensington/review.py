@@ -72,6 +72,39 @@ def assets(section,name,small=False):
     return {mode: folder/section/f'{name}-{mode}.png' for mode in modes}
 
 
+def map_paths(route,transit):
+    """Keep metres and frame timing separate from the display projection."""
+    from math import dist
+    result=[]
+    def add(name,color,points,track,rail=False,edges=None):
+        offsets=[0.]
+        for a,b in zip(points,points[1:]):
+            offsets.append(offsets[-1]+dist(a,b))
+        record=dict(name=name,tint=color,points=points,metres=offsets,rail=rail,edges=edges or [])
+        if track:
+            # Surface cameras hold their final position for a 96-frame look-around.
+            record.update(first=track['first'],last=track['last']-(0 if rail else 96))
+        result.append(record)
+    for key,name,tint in [
+            ('','南肯辛顿站 → Queen’s Lawn','#2673a8'),
+            ('park','Broad Walk → Albert Memorial','#367543'),
+            ('imperial','College Road → IC 正门','#97482a'),
+            ('bayswater','花园北门 → Bayswater → Whiteleys','#b4466c')]:
+        item=route.get(key) if key else route
+        if item:
+            add(name,tint,item['path'],item)
+    if transit:
+        cameras={c['path']:c for c in route['rail']}
+        for key,label,level in [('District west','1 号站台 · 浅层西行','12'),
+                                ('Circle east','2 号站台 · 浅层东行','12'),
+                                ('Piccadilly west','3 号站台 · 深层西行','34'),
+                                ('Piccadilly east','4 号站台 · 深层东行','34'),
+                                ('Museum connection','博物馆通道 · 预留端','')]:
+            edges=[dict(id=i,line=transit['platforms'][i]['platform_edge_m']) for i in level]
+            add(label,'#43358c',transit['paths'][key]['points_m'],cameras.get(key),True,edges)
+    return result
+
+
 def map_page(scene,sections,out):
     # Reuse the survey vector payload. The gallery runs entirely from file:// URLs.
     start='const [info,raw]='
@@ -80,9 +113,8 @@ def map_page(scene,sections,out):
     # Parse and escape again since the vector source contains user-contributed labels.
     source,_=json.JSONDecoder().raw_decode(payload)
     route=json.loads((scene/'route.json').read_text())
-    colors={'park':'#367543','imperial':'#97482a','bayswater':'#b4466c'}
-    paths=[(route['path'],'#2673a8')]
-    paths.extend((route[key]['path'],color) for key,color in colors.items() if key in route)
+    transit=json.loads((scene/'transit.json').read_text()) if route.get('rail') else None
+    paths=map_paths(route,transit)
     areas={'imperial':0,'station':1,'underground':1,'garden':5,'north':7}
     points=[]
     for section in sections:

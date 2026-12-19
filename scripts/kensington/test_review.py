@@ -1,10 +1,29 @@
 """The local and portable galleries reference only their intended studio views."""
 import json
 import unittest
-from review import BASE,SECTIONS,KEEP,assets
+from review import BASE,SECTIONS,KEEP,assets,map_paths
 
 
 class Plates(unittest.TestCase):
+    @unittest.skipUnless((BASE/'bayswater/transit.json').exists(),'Build Bayswater first')
+    def test_route_metadata(self):
+        route=json.loads((BASE/'bayswater/route.json').read_text())
+        rail=json.loads((BASE/'bayswater/transit.json').read_text())
+        paths=map_paths(route,rail)
+        self.assertEqual(len(paths),9)
+        for path in paths:
+            distances=path['metres']
+            self.assertEqual(distances[0],0)
+            self.assertEqual(len(distances),len(path['points']))
+            self.assertTrue(all(b>a for a,b in zip(distances,distances[1:])))
+            if 'first' in path:
+                speed=1.46 if path['rail'] else 1.65
+                self.assertEqual(path['last']-path['first'],round(distances[-1]*24/speed))
+        self.assertEqual(sum('first' in p for p in paths),6)
+        self.assertEqual({e['id'] for p in paths for e in p['edges']},set(rail['platforms']))
+        self.assertAlmostEqual(paths[3]['metres'][-1],route['bayswater']['length'])
+        self.assertAlmostEqual(paths[7]['metres'][-1],rail['paths']['Piccadilly east']['length_m'],places=3)
+
     def test_view_sets(self):
         names=[name for _,_,views in SECTIONS.values() for name,_ in views]
         self.assertEqual(len(names),len(set(names)))

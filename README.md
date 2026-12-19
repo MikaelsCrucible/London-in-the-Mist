@@ -42,6 +42,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
+本地离线地图新增 [路线检查](docs/KENSINGTON.md#机位与路线地图)，可按里程查看 Bayswater 和 South Kensington 站内等九条路径。
+
 完整本地图册的「地图」按钮可跳到当前机位。在地图上点位或按名称选择镜头，可以回看渲染并读取 Blender 帧号。
 
 制作跨区离线包可运行 `python3 scripts/kensington/deliver.py`。解压 `build/kensington/Kensington-Studio.zip` 后打开 `studio/index.html` 看渲染，或用 Blender 打开 `bayswater/SouthKen.blend`。

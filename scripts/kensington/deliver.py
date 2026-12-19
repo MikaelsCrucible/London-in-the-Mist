@@ -22,7 +22,7 @@ def bundle(partial=False):
     notes=f"""London in the Mist   /   Kensington & Bayswater
 
 解压后打开 studio/index.html，可以在浏览器中对照不同版本。
-图册中的地图按钮可跳到实地机位。请保留目录结构。页面不需要联网，高清图片使用相对路径。
+图册中的地图按钮可跳到机位。选择路线可按里程定位，查看近似动画帧和站内投影。请保留目录结构。页面不需要联网，高清图片使用相对路径。
 本包包含 {sum(len(g['entries']) for g in sections)} 个检查机位，含旧版对照在内共 {len(photos)} 张实际渲染。
 
 在 Blender 5.2 中打开 bayswater/SouthKen.blend，贴图已打包。

@@ -16,8 +16,9 @@ article{border-top:1px solid #d2d4ca;padding-top:12px;margin-top:14px;font-size:
 #note{color:#56706d;font-size:12px;white-space:pre-line}nav{right:22px;top:22px;display:grid;gap:4px;padding:5px}nav button{font-size:20px;width:37px}
 footer{bottom:10px;right:12px;padding:6px 10px;font-size:10px;max-width:90%}a{color:inherit}
 @media(max-width:710px){aside{left:8px;top:8px;padding:12px;width:calc(100% - 76px)}aside p,aside small{display:none}h1{font-size:19px}nav{right:8px;top:8px}article{margin-top:5px;padding-top:5px}#places{margin:5px 0}#places button{padding:4px 6px}footer{font-size:9px}}
-aside{max-height:calc(100vh - 50px);overflow:auto}#tour{margin-top:11px;border-top:1px solid #d2d4ca;padding-top:10px}#views{display:block;width:100%;padding:7px 5px;margin:8px 0;font:13px system-ui;border:1px solid #becac8;color:inherit;background:white;border-radius:6px}#plate{font-size:13px;color:#184f54;font-weight:600}
-@media(max-width:710px){aside{max-height:49vh}#tour{margin-top:4px;padding-top:5px}#views{padding:3px;margin:4px 0}}
+aside{max-height:calc(100vh - 50px);overflow:auto}#tour{margin-top:11px;border-top:1px solid #d2d4ca;padding-top:10px}aside select{display:block;width:100%;padding:7px 5px;margin:8px 0;font:13px system-ui;border:1px solid #becac8;color:inherit;background:white;border-radius:6px}#plate{font-size:13px;color:#184f54;font-weight:600}
+@media(max-width:710px){aside{max-height:49vh}#tour{margin-top:4px;padding-top:5px}aside select{padding:3px;margin:4px 0}}
+#distance{width:100%;padding:0;margin:6px 0}#position{display:block;font-size:12px;font-variant-numeric:tabular-nums;margin:2px 0 9px}#seek{padding-top:2px}
 </style>
 <canvas aria-label="南肯辛顿街区地图"></canvas>
 <aside>
@@ -31,6 +32,11 @@ aside{max-height:calc(100vh - 50px);overflow:auto}#tour{margin-top:11px;border-t
 <label><input id="trails" type="checkbox" checked>步行镜头</label>
 <label><input id="pins" type="checkbox" checked>机位</label>
 <select id="views" aria-label="选择机位"></select>
+<select id="routes" aria-label="选择试走路线"></select>
+<div id="seek" hidden>
+<input type="range" id="distance" aria-label="沿路线移动" min="0" max="1000" value="0">
+<output id="position" for="distance"></output>
+</div>
 <a id="plate" href="index.html">回看渲染 ↗</a>
 </section>
 <article><b id="title">帝国理工南肯辛顿校区</b><div id="note">蓝绿为校内建筑，橙色为地标。拖动平移，滚轮缩放，点击查看楼高估算。</div></article>
@@ -169,9 +175,57 @@ canvas.onpointerup=e=>{
  });
  c.restore();if(f)select(f)
 };
+let routeIndex=-1,progress=0,marker=null;
+function hideRoute(){
+ routeIndex=-1;marker=null;
+ $('routes').value='';$('seek').hidden=true;
+}
+function seekRoute(i,fraction){
+ const route=tour.paths[i];
+ if(!route){go(view);return}
+ clearPin(true);chosen=null;
+ routeIndex=Number(i);progress=Math.max(0,Math.min(1,fraction));
+ $('routes').value=i;$('seek').hidden=false;$('trails').checked=true;
+ $('distance').value=Math.round(progress*1000);
+ const d=route.metres.at(-1)*progress;
+ let j=1;
+ while(j<route.points.length-1&&route.metres[j]<d)j++;
+ const a=route.points[j-1],b=route.points[j],span=route.metres[j]-route.metres[j-1];
+ const t=span?(d-route.metres[j-1])/span:0;
+ marker=a.map((v,k)=>v+t*(b[k]-v));
+ [X,Y]=marker;
+ const frame=route.first?Math.round(route.first+(route.last-route.first)*progress):null;
+ const status=d.toFixed(1)+' / '+route.metres.at(-1).toFixed(1)+' m';
+ $('position').textContent=status+(frame?' · 约帧 '+frame:' · 无动画');
+ $('title').textContent=route.name;
+ $('note').textContent=route.rail?'站内地面投影 · 通道 Z '+marker[2].toFixed(2)+' m\n高度为游戏设定，虚线为站台边缘。':
+   '按里程定位镜头。帧号不含终点驻留。';
+ T=L?0:document.querySelector('aside').offsetHeight+15;
+ s=Math.min(route.rail?9:3.6,(W-L)/(route.rail?116:278));
+ [...$('places').children].forEach(b=>b.classList.remove('active'));
+ history.replaceState(null,'','#route/'+i+'/'+Math.round(progress*1000));
+ draw()
+}
+function drawRoute(){
+ if(!marker||!$('trails').checked)return;
+ const r=tour.paths[routeIndex];
+ c.save();
+ for(const edge of r.edges){
+   const [a,b]=edge.line;
+   c.beginPath();c.moveTo(sx(a[0]),sy(a[1]));c.lineTo(sx(b[0]),sy(b[1]));
+   c.strokeStyle='#393554';c.lineWidth=1.8;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
+   label(edge.id+' 号站台',sx(b[0]),sy(b[1])-6,'#393554',11)
+ }
+ const x=sx(marker[0]),y=sy(marker[1]);
+ c.beginPath();c.arc(x,y,8,0,2*Math.PI);c.fillStyle=r.tint;c.fill();
+ c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();
+ label((progress*r.metres.at(-1)).toFixed(1)+' m',x,y-16,r.tint,13);
+ c.restore()
+}
 let selected=null;
 const views=tour?tour.views:[];
 function focusView(v){
+ hideRoute();
  selected=v;chosen=null;
  $('pins').checked=true;$('views').value=v.name;
  $('plate').href='index.html#'+v.name+'/'+v.sky;
@@ -186,15 +240,20 @@ function focusView(v){
  history.replaceState(null,'','#'+v.name);
  draw();
 }
-function clearPin(){
+function clearPin(keepRoute=false){
  if(!tour)return;
+ if(!keepRoute){
+   if((selected||marker)&&location.hash)history.replaceState(null,'','#');
+   hideRoute();
+ }
  selected=null;$('views').value='';$('plate').href='index.html';$('plate').textContent='返回图册 ↗'
 }
 function drawTour(){
  if(!tour)return;
  c.save();
  if($('trails').checked){
-   for(const [path,tint] of tour.paths){
+   for(const [i,{points:path,tint,rail}] of tour.paths.entries()){
+     if(routeIndex>=0?routeIndex!==i:rail)continue;
      c.beginPath();
      path.forEach(([x,y],i)=>i?c.lineTo(sx(x),sy(y)):c.moveTo(sx(x),sy(y)));
      c.lineWidth=5.4;c.strokeStyle='#fffef4db';c.stroke();
@@ -211,6 +270,7 @@ function drawTour(){
      if(active)label(v.label,x,y-15,'#892808',13)
    }
  }
+ drawRoute();
  c.restore()
 }
 function choosePin(x,y){
@@ -228,13 +288,20 @@ if(tour){
  $('views').append(new Option('选择机位 · '+views.length+' 处',''));
  for(const v of views)$('views').append(new Option(v.area+' / '+v.label,v.name));
  $('views').onchange=()=>{const v=views.find(v=>v.name===$('views').value);if(v)focusView(v);else{clearPin();draw()}};
- $('trails').onchange=$('pins').onchange=draw;
+ $('routes').append(new Option('沿路线查看 · 地面与站内',''));
+ tour.paths.forEach((r,i)=>$('routes').append(new Option(r.name,i)));
+ $('routes').onchange=()=>seekRoute($('routes').value,0);
+ $('distance').oninput=e=>seekRoute(routeIndex,Number(e.target.value)/1000);
+ $('trails').onchange=()=>{if(!$('trails').checked&&marker)go(view);else draw()};
+ $('pins').onchange=draw;
 }
 function resize(){
  W=innerWidth;H=innerHeight;L=W>710?305:0;T=L?0:document.querySelector('aside').offsetHeight+15;
- canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;if(selected)focusView(selected);else go(view)
+ canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;if(marker)seekRoute(routeIndex,progress);else if(selected)focusView(selected);else go(view)
 }
 window.onresize=resize;resize();
-const initial=views.find(v=>v.name===location.hash.slice(1));if(initial)focusView(initial)
+const initial=views.find(v=>v.name===location.hash.slice(1));if(initial)focusView(initial);
+const bookmark=location.hash.match(/^#route\/(\d+)\/(\d{1,4})$/);
+if(tour&&bookmark&&tour.paths[+bookmark[1]])seekRoute(+bookmark[1],+bookmark[2]/1000);
 </script>
 </html>
