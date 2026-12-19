@@ -64,7 +64,7 @@ void AThamesWalker::Initialise(APlayerController* PC)
         !FParse::Param(FCommandLine::Get(),TEXT("THMap"))&&!FParse::Param(FCommandLine::Get(),TEXT("THDirect"));
     if(bOpenMenu){Options.BeforeTitle=Options.Weather;Options.Weather=3;}
     Options.Apply(PC,!Options.bScreenSet);
-    Meter.Begin(Options,RecordPath);
+    Meter.Begin(GetWorld(),Options,RecordPath);
     bContent=Survey.Open()&&Life.Open(GetWorld(),Options);
     if(!bContent)
     {

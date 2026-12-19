@@ -157,3 +157,42 @@ UE 5.8.4 Win64 Development，RTX 4060 Laptop 8 GB、32 GB 内存。沿用上方 
 | Enter 至漫游街景 | 0.20 s | 0.20 s |
 
 [逐轮记录](benchmarks/shipping-startup.csv)按实际顺序排列，`unpaired` 为配对前的独立记录。配对 7、8、9 交替先后顺序，首页分别提前 0.62、0.58、0.19 秒。各行独立取中位数。首页之前的大部分等待发生在第一张加载画面显示前，本次未证实这段提速。下一步对比引擎初始化、地图加载、角色首帧与界面资源读取。此处的可见首页与离屏路线 11 的 THAMES_READY 计时终点不同。
+
+## Shipping 漫游与长帧
+
+在 RTX 4060 Laptop 8 GB、32 GB RAM 上，用同一磁盘的两个 Win64 Shipping 包对比发行版 1.0 与性能分支 `36d7525`。游戏在 6 个逻辑处理器上运行，测试进程 CPU 配额 25%，保留系统和驱动缓存。以下均为离屏无声音、HUD 开启，按前文参数请求 DX12、1920 × 1080、DLSS Quality、关闭帧生成、画质 0、天气 3，预热 5 秒。离屏计时不含显示器呈现延迟。批处理不会像交互模式一样预载小地图。
+
+[原始包与逐项诊断汇总](benchmarks/shipping-walk-baseline.csv)中 `request-only` 表示两个早期程序没有直接记录 DX12 和 DLSS 开关。已核对命令、1281 × 721 内部分辨率、1920 × 1080 输出和逐帧画质参数。后续 `runtime` 还要求实际 D3D12 接口和 DLSS 插件启用。每行是一次完整步行，工作集和 DXGI 本地显存约每 311 ms 采样一次，可能漏过短时峰值。
+
+| 程序和路线 | FPS | P99 ms | 最慢 ms | 显存峰值 MiB | 工作集峰值 MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 发行版 1.0，路线 11，80 m | 122.32 | 10.20 | 13.03 | 3767 | 2375 |
+| 分支 36d7525，路线 11，80 m，A | 122.94 | 10.38 | 15.02 | 3703 | 2710 |
+| 分支 36d7525，路线 11，80 m，B | 122.00 | 10.05 | 29.99 | 3768 | 2716 |
+| 发行版 1.0，路线 11，354 m 转向 | 125.96 | 11.79 | 19.01 | 3869 | 2316 |
+| 分支 36d7525，路线 11，354 m 转向 | 125.47 | 11.79 | 30.23 | 3808 | 2637 |
+
+这五轮均无超过 50 ms 的帧。平均 FPS 和 P99 接近，分支工作集峰值偏高约 320–341 MiB。两个包的配置和烘焙内容也有差别，不能把差值归给某一项改动。
+
+### 如何复测
+
+在健康工作盘上准备好 Win64 Shipping 包。以下示例的 `Ship` 对应 `packages\Ship\Windows`，同一程序重复使用同一份测试配置，换程序时换一个目录。使用不同的采集名保存每一轮。
+
+```powershell
+$profileDir = Join-Path (Get-Location) 'tmp\ProfileQA_Walk'
+.\scripts\bench1080.ps1 -Stage Ship -Run ShortA -Walk Route11 -UserDir $profileDir
+.\scripts\bench1080.ps1 -Stage Ship -Run TurnsA -Walk Turns11 -UserDir $profileDir
+.\scripts\bench1080.ps1 -Stage Ship -Run GardenA -Walk Garden15 -UserDir $profileDir
+python scripts/walk_frames.py captures/ShortA captures/TurnsA captures/GardenA
+python scripts/test_walk_frames.py
+```
+
+`Route11` 是固定的 208–288 m 区间。`Turns11` 从 24 m 走 354 m，每 9 秒转向。`Garden15` 从 270 m 走 109 m。这三组都以 300 cm/s 步行。脚本拒绝失败、缺地面、受阻、丢帧、分辨率不符和运行时配置不符的采集。旧程序显式加 `--allow-unverified` 才接受缺少整组新字段的记录。保留原有 `bench1080.py` 的引擎日志和就绪检查。这里仅比较 phase 1，P99 和 P99.9 取最近秩，16.67 和 33.33 ms 慢帧计数的精确阈值为 1000/60 和 1000/30 ms。
+
+### 诊断记录
+
+在同一份 `36d7525` 烘焙内容上增量编译 Shipping 主程序。仅在写逐帧文件时订阅当前世界关卡加入和移除完成事件，以及进程的 GC 前后回调。`levels_added`、`levels_removed`、`gc_count` 和 `gc_ms` 是相邻采样间的完成次数与 GC 回调区间总时长。异步加载和渲染工作可以跨帧，计数为零也可能有流送活动。
+
+- 路线 11 的 InstrumentA 在步行约 13.79 s 记录到一次 3.32 ms 的 GC。在 22.49–22.66 s 出现 12–13 ms 帧，流送忙，但这些帧未记录到关卡切换完成或 GC。InstrumentLegacy 的最慢帧在约 22.33 s，耗时 21.19 ms，其前后有移除和加入。两轮不足以证明流送策略的净收益或确定 PSO 原因。
+- 路线 15 从 1 m 开始、450 cm/s、每 13 秒转向的延长测试中，两版都在约 382.4 m 停止，地面检查各失败 34 次，已剔除。另从 352 m 以 300 cm/s 复现，首次失败点 382.514 m，向下射线命中 `Fin_Arbour_Walk_p002_p000_0`。实际高度 539.956 cm，路线 511.800 cm，相差 28.156 cm，超过 28.05 cm 限制，头顶探测无阻挡。未改碰撞和路线。
+- Garden15 两轮正常场景为 44.77 和 44.24 FPS，P99 为 34.38 和 34.31 ms。临时隐藏植被为 64.80 FPS，关闭全部阴影为 61.58 FPS，关闭局部灯光和人车分别为 44.37 和 44.62 FPS。各开关只做单项诊断，开销有重叠，不能相加。关闭全部阴影使用临时诊断程序把 `r.ShadowQuality` 设为 0。正式程序不包含这个测试开关。

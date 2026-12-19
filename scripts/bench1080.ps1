@@ -1,14 +1,22 @@
 param(
     [Parameter(Mandatory)][string]$Run,
     [string]$Stage,
+    [ValidateSet('Route11','Turns11','Garden15')][string]$Walk='Route11',
+    [string]$UserDir,
     [switch]$LegacyStreaming,
     [switch]$JsonLights,
     [switch]$FullTrace,
     [switch]$BufferedClips
 )
 $ErrorActionPreference='Stop'
-$flags=@('-THRes=2','-THQuality=0','-THAA=0','-THFG=0','-THSky=3','-THRoute=11',
-    '-THAt=208','-THMetres=80','-THSeconds=0','-THVelocity=300','-THWarm=5','-THInterface','-NoShaderWorkerDebug')
+$flags=@('-THRes=2','-THQuality=0','-THAA=0','-THFG=0','-THSky=3',
+    '-THSeconds=0','-THVelocity=300','-THWarm=5','-THInterface','-NoShaderWorkerDebug')
+switch($Walk){
+    'Route11' {$flags+=@('-THRoute=11','-THAt=208','-THMetres=80')}
+    'Turns11' {$flags+=@('-THRoute=11','-THAt=24','-THMetres=354','-THTurns','-THInterval=9')}
+    'Garden15' {$flags+=@('-THRoute=15','-THAt=270','-THMetres=109')}
+}
+if($UserDir){$flags+="-UserDir=$UserDir"}
 if($LegacyStreaming){$flags+='-THLegacyStreaming'}
 if($BufferedClips){$flags+='-THBufferedClips'}
 if($JsonLights){$flags+="-THJsonLights"}

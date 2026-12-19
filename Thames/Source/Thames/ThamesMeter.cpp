@@ -12,6 +12,8 @@
 #include "RHI.h"
 #include "RHIStats.h"
 #include "DynamicRHI.h"
+#include "UObject/UObjectGlobals.h"
+#include "DLSSLibrary.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMemory.h"
 #include "HAL/PlatformApplicationMisc.h"
@@ -70,7 +72,32 @@ struct FThamesGraphicsMemory
         if(SUCCEEDED(Adapter->QueryVideoMemoryInfo(0,DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL,&Info)))Shared=Info.CurrentUsage/1048576.;
     }
 };
-void FThamesMeter::Begin(FThamesOptions& Options,const FString& LogFolder)
+// Only record events for explicit captures. The level delegates count completed
+// transitions, not time spent in async IO or on the render thread.
+struct FThamesFrameEvents
+{
+    TWeakObjectPtr<UWorld> World;
+    int32 Added=0,Removed=0,Collections=0;
+    double Started=0,GCSeconds=0;
+    void OnAdded(ULevel*,UWorld* W){if(W&&W==World.Get())++Added;}
+    void OnRemoved(ULevel*,UWorld* W){if(W&&W==World.Get())++Removed;}
+    void BeforeGC(){Started=FPlatformTime::Seconds();}
+    void AfterGC()
+    {
+        if(Started==0)return;
+        GCSeconds+=FPlatformTime::Seconds()-Started;
+        Started=0;
+        ++Collections;
+    }
+    void Unbind()
+    {
+        FWorldDelegates::LevelAddedToWorld.RemoveAll(this);
+        FWorldDelegates::LevelRemovedFromWorld.RemoveAll(this);
+        FCoreUObjectDelegates::GetPreGarbageCollectDelegate().RemoveAll(this);
+        FCoreUObjectDelegates::GetPostGarbageCollect().RemoveAll(this);
+    }
+};
+void FThamesMeter::Begin(UWorld* World,FThamesOptions& Options,const FString& LogFolder)
 {
     Settings=&Options;Folder=LogFolder;
     View=FSceneViewExtensions::NewExtension<FThamesViewSize>();
@@ -79,8 +106,18 @@ void FThamesMeter::Begin(FThamesOptions& Options,const FString& LogFolder)
     {
         IFileManager::Get().MakeDirectory(*Folder,true);
         Report.Reset(IFileManager::Get().CreateFileWriter(*(Folder/TEXT("frames.csv")),FILEWRITE_AllowRead));
+        if(Report)
+        {
+            Events=MakeShared<FThamesFrameEvents>();
+            Events->World=World;
+            const auto Observer=Events.ToSharedRef();
+            FWorldDelegates::LevelAddedToWorld.AddSP(Observer,&FThamesFrameEvents::OnAdded);
+            FWorldDelegates::LevelRemovedFromWorld.AddSP(Observer,&FThamesFrameEvents::OnRemoved);
+            FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddSP(Observer,&FThamesFrameEvents::BeforeGC);
+            FCoreUObjectDelegates::GetPostGarbageCollect().AddSP(Observer,&FThamesFrameEvents::AfterGC);
+        }
         Block.Reserve(196608);
-        Write(TEXT("frame,t,phase,leg,ms,gt_ms,rt_ms,rhi_ms,gpu_ms,fg_api_fps,actually_presented,reflex_ms,internal_x,internal_y,out_x,out_y,local_mib,budget_mib,nonlocal_mib,ram_mib,commit_mib,stream_mib,nonstream_mib,pool_mib,over_mib,wanted,cells,visible,wp_busy,live,lamps,loading,draws,rhi_tris,x,y,z,yaw,pitch,fg_request,fg_active,quality,aa,weather,focused,free_commit_mib,free_ram_mib\n"));
+        Write(TEXT("frame,t,phase,leg,ms,gt_ms,rt_ms,rhi_ms,gpu_ms,fg_api_fps,actually_presented,reflex_ms,internal_x,internal_y,out_x,out_y,local_mib,budget_mib,nonlocal_mib,ram_mib,commit_mib,stream_mib,nonstream_mib,pool_mib,over_mib,wanted,cells,visible,wp_busy,live,lamps,loading,draws,rhi_tris,x,y,z,yaw,pitch,fg_request,fg_active,quality,aa,weather,focused,free_commit_mib,free_ram_mib,levels_added,levels_removed,gc_count,gc_ms,dx12,dlss_on\n"));
     }
     Start=FPlatformTime::Seconds();Last=Start;
 }
@@ -139,10 +176,18 @@ void FThamesMeter::Measure(UWorld* World,const FVector& P,const FRotator& R,int 
             UE_LOG(LogTemp,Display,TEXT("THAMES_FRAME %dx%d > %dx%d working set %.2f MiB budget %.1f"),RenderWidth,RenderHeight,OutputWidth,OutputHeight,Local,Budget);
         }
     }
-    if(Report)Write(FString::Printf(TEXT("%lld,%.6f,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%d,%.4f,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%.2f,%.2f\n"),
-        Frames,Total,Phase,Leg,Elapsed*1000,Game,Render,RHI,GPU,Display,Presented,Latency,RenderWidth,RenderHeight,OutputWidth,OutputHeight,
-        Local,Budget,Shared,Physical,CPUCommitted,Tex,NonTex,Pool,Over,Wanting,Cells,Shown,WpPending,Live,Lamps,Waiting,GNumDrawCallsRHI[0],GNumPrimitivesDrawnRHI[0],P.X,P.Y,P.Z,R.Yaw,R.Pitch,
-        int(Settings->bFrameGen),int(Settings->bUsingFG),Settings->Quality,Settings->Upscale,Settings->Weather,int(bForeground),FreeCommit,FreeRAM));
+    if(Report)
+    {
+        Write(FString::Printf(TEXT("%lld,%.6f,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f,%d,%.4f,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%.2f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%.2f,%.2f,%d,%d,%d,%.4f,%d,%d\n"),
+            Frames,Total,Phase,Leg,Elapsed*1000,Game,Render,RHI,GPU,Display,Presented,Latency,RenderWidth,RenderHeight,OutputWidth,OutputHeight,
+            Local,Budget,Shared,Physical,CPUCommitted,Tex,NonTex,Pool,Over,Wanting,Cells,Shown,WpPending,Live,Lamps,Waiting,GNumDrawCallsRHI[0],GNumPrimitivesDrawnRHI[0],P.X,P.Y,P.Z,R.Yaw,R.Pitch,
+            int(Settings->bFrameGen),int(Settings->bUsingFG),Settings->Quality,Settings->Upscale,Settings->Weather,int(bForeground),FreeCommit,FreeRAM,
+            Events->Added,Events->Removed,Events->Collections,Events->GCSeconds*1000,
+            int(GDynamicRHI&&GDynamicRHI->GetInterfaceType()==ERHIInterfaceType::D3D12),
+            int(Settings->bUsingDLSS&&UDLSSLibrary::IsDLSSEnabled())));
+        Events->Added=Events->Removed=Events->Collections=0;
+        Events->GCSeconds=0;
+    }
 }
 void FThamesMeter::PanelTick(float Time)
 {
@@ -176,6 +221,7 @@ void FThamesMeter::PanelTick(float Time)
 }
 void FThamesMeter::Close()
 {
+    if(Events){Events->Unbind();Events.Reset();}
     if(Report)
     {
         if(Block.Num())Report->Serialize(Block.GetData(),Block.Num());
