@@ -129,3 +129,9 @@ python -m unittest discover -s scripts/kensington -v
 ```sh
 "$BLENDER" --background --factory-startup --disable-autoexec build/kensington/studio/SouthKen.blend --python-exit-code 1 --python scripts/kensington/plates.py -- --views Arrival ReadingRoom Lawn Portico TowerSteps Frames Quad Entrance Northbound Atrium Library Campus --weather dusk cloud sun --samples 36 --width 1920 --output imperial
 ```
+
+### 南肯辛顿站与 Thurloe Street
+
+[arcade.py](../scripts/kensington/arcade.py) 按两个 OSM 出入口布置柱廊、铁艺字牌、球形灯、拱廊玻璃顶与东西两列展示窗。北侧朝 Thurloe Street，南侧朝 Pelham Street。南侧设置蓝色雨棚及东邻的红色釉面砖站房。地铁切槽使西侧 DTM 下降，室内店铺和地板沿通道中心线取高。检查脚本直接向所属地形网格投射，再对完整场景检测遮挡，避免跳过与装饰地面距离很近的路基。
+
+[thurloe.py](../scripts/kensington/thurloe.py) 生成上下推拉窗、阳台、商铺橱窗、雨篷、书架、花盆和街具。街区店铺按 OSM 近墙投影排序，拱廊内商户名称按历史参考示意。店铺、广告和街具均未逐一核实。参考 [Historic England 的车站登记](https://historicengland.org.uk/listing/the-list/list-entry/1392067)、[车站南口](https://commons.wikimedia.org/wiki/File:South_Kensington_Station_tube_station_entrance.jpg)、[北口铁艺](https://commons.wikimedia.org/wiki/File:South_Kensington_tube_station_entrance.jpg)、[Thurloe Street](https://commons.wikimedia.org/wiki/File:Thurloe_Street_-_geograph.org.uk_-_7956658.jpg)。可用 `plates.py -- --views Station Pelham TicketHall Arcade Westbound Thurloe Books` 检查。下一步按公开站台与楼梯轴线为地下站厅留出空间。

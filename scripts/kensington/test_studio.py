@@ -46,6 +46,24 @@ class Frontage(unittest.TestCase):
             self.assertFalse(set(m.m)-COLORS.keys()-PLANTS.keys())
             self.assertTrue(all(isfinite(x) for p in m.v for x in p))
 
+    def test_arcade(self):
+        from arcade import arcade, COLORS as RAIL
+        from campus import COLORS as PLANTS
+        folder=CACHE.parent/'studio'
+        if not (folder/'streets.json').exists():
+            self.skipTest('Build studio first')
+        data=json.loads((folder/'streets.json').read_text())
+        def cutting(x,y):
+            return 3 if x>-3652 else 7
+        models=list(arcade(data,cutting))
+        bays=[m for m in models if m.name=='Arcade • display']
+        self.assertEqual(len(bays),13)
+        self.assertTrue(all(m.z==7 for m in bays))
+        self.assertEqual(sum(m.name.endswith('projecting sign') for m in models),2)
+        for m in models:
+            self.assertEqual(len(m.f),len(m.m))
+            self.assertFalse(set(m.m)-COLORS.keys()-EXTRA.keys()-RAIL.keys()-PLANTS.keys())
+
     def test_registry(self):
         files=json.loads(LOCK.read_text())
         self.assertEqual(len({f['path'] for f in files}),len(files))

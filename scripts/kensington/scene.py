@@ -28,9 +28,10 @@ def main():
         import walk_scene
         PALETTE.update(COLORS)
         if studio:
-            import imperial, campus
+            import imperial, campus, arcade
             PALETTE.update(imperial.COLORS)
             PALETTE.update(campus.COLORS)
+            PALETTE.update(arcade.COLORS)
         grade = walk_scene.Terrain()
     info = json.loads((directory / 'manifest.json').read_text('utf-8'))
     bpy.ops.wm.read_factory_settings(use_empty=True)

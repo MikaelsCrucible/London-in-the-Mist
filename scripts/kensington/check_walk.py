@@ -2,6 +2,7 @@
 import bpy
 from mathutils import Vector
 from pathlib import Path
+from math import floor
 import json
 
 scene = bpy.context.scene
@@ -29,14 +30,15 @@ for route in routes:
         n = max(1, round((Vector(a)-Vector(b)).length*2))
         for j in range(n):
             xy = Vector(a).lerp(Vector(b), j/n)
-            hit, pos, _, _, surface, _ = scene.ray_cast(deps, Vector((*xy, 60)), (0,0,-1), distance=90)
+            # Query the owning terrain mesh directly. A step through the decorative
+            # arcade floor can skip the underlying terrain where both skins approach.
+            key='SK_%d_%d_ground' % (floor(xy.x/128),floor(xy.y/128))
+            obj=bpy.data.objects[key].evaluated_get(deps)
+            origin=obj.matrix_world.inverted() @ Vector((*xy,60))
+            hit,local,_,_=obj.ray_cast(origin,(0,0,-1),distance=90)
             if not hit:
-                raise ValueError(xy)
-            # Look for a real terrain triangle even under a sign, a canopy or the arcade roof.
-            while not surface.name.endswith('_ground'):
-                hit, pos, _, _, surface, _ = scene.ray_cast(deps, pos-Vector((0,0,.015)), (0,0,-1), distance=90)
-                if not hit:
-                    raise ValueError(xy)
+                raise ValueError((xy,key))
+            pos=obj.matrix_world @ local
             for direction in [(0,0,1),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0)]:
                 blocked, _, _, _, obstacle, _ = scene.ray_cast(
                     deps, pos+Vector((0,0,.28)), direction, distance=1.55 if direction[2] else .28)

@@ -85,7 +85,7 @@ VIEWS = [
 def assemble(directory,scene,materials,grade):
     studio='--studio' in sys.argv
     if studio:
-        import boulevard, imperial, campus, planting, fittings
+        import boulevard, imperial, campus, planting, fittings, arcade, thurloe
         VIEWS[:0]=[
             ('Arrival',(-3665.2,-646,1.65),(-3689,-628,10.7),23),
             ('Portico',(-3674.2,-627.1,1.62),(-3689,-627,3.5),24),
@@ -96,10 +96,21 @@ def assemble(directory,scene,materials,grade):
             ('TowerSteps',(-3867,-741,1.6),(-3855,-714,9.6),27),
             ('Northbound',(-3663,-670,1.67),(-3684,-608,7.85),32),
         ]
+        VIEWS.extend([
+            ('Pelham',(-3655.66,-1205.2,1.68),(-3655.66,-1192,3.68),26),
+            ('Faience',(-3653.37,-1203.87,1.67),(-3641.88,-1196.21,3.68),24),
+            ('TicketHall',(-3657.63,-1145.8,1.64),(-3655.11,-1154.77,3.44),23),
+            ('Arcade',(-3655.22,-1161,1.65),(-3655.61,-1185,3.37),23),
+            ('Crescent',(-3655.46,-1143.35,1.7),(-3664.68,-1158.18,3.48),26),
+            ('Books',(-3617.88,-1131.7,1.67),(-3610.73,-1141.22,2.95),30),
+            ('Westbound',(-3621.81,-1137.92,1.58),(-3655,-1152,3.78),32),
+        ])
     data=json.loads((directory/'streets.json').read_text('utf-8'))
     for m in tower(data['tower'],grade(*data['tower'])):
         place(m,materials)
-    for m in station(data['doors'],grade(*data['doors'][0]['xy']), data['arcade']):
+    station_models=arcade.arcade(data,grade) if studio else station(
+        data['doors'],grade(*data['doors'][0]['xy']),data['arcade'])
+    for m in station_models:
         place(m,materials)
     if studio:
         for m in campus.stonework(data['tower'],grade):
@@ -108,13 +119,16 @@ def assemble(directory,scene,materials,grade):
             place(m,materials)
     for row in data['walls']:
         if studio:
-            if row['style'] in ('gate','business'):
+            if row['style'] in ('gate','business') or row['id']=='w101322161':
                 continue
             custom=campus.frontage(row,grade)
             if custom:
                 place(custom,materials)
                 continue
             x,y=row['xy']
+            if row['style']=='terrace' and row['length']>4.6 and -1166<y<-1060 and -3686<x<-3580:
+                place(thurloe.parade(row,grade),materials)
+                continue
             if -677<y<-527 and -3682<x<-3647 and row['angle']<-1 and row['angle']>-1.8:
                 place(boulevard.terrace(row,grade),materials)
                 continue
@@ -128,6 +142,8 @@ def assemble(directory,scene,materials,grade):
             place(furniture(f,grade),materials)
     if studio:
         planting.populate(data['fixtures'],grade,materials,place)
+        for m in thurloe.pavement(grade):
+            place(m,materials)
         for m in fittings.street(grade):
             place(m,materials)
     for m in (boulevard.ground(grade) if studio else exhibition(grade)):

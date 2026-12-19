@@ -7,6 +7,8 @@ from stock import CACHE, verify
 
 # Source, approximate repeat in metres, contribution of the source colour.
 STOCK = {
+    'shopstone': ('granite_tile_04', 2.7, .65), 'tilefloor': ('concrete_pavement_02', 2, .91),
+    'setts': ('granite_tile_04', 1.2, .46), 'cream': ('white_sandstone_blocks_02', 3.2, .16),
     'brick': ('red_bricks_04', 2.65, .95), 'band': ('brown_brick_02', 2.4, .85),
     'terra': ('red_bricks_04', 2.8, .62), 'ochre': ('brown_brick_02', 2.3, .48),
     'portland': ('white_sandstone_blocks_02', 3.8, .53),
@@ -27,7 +29,8 @@ STOCK = {
 }
 SKIES = {'cloud':'kloofendal_overcast_puresky', 'sun':'kloofendal_43d_clear_puresky',
          'dusk':'belfast_sunset_puresky'}
-HARD = {'mirror':(.77,.067), 'tint':(.72,.088), 'riser':(.38,.27), 'mullion':(.53,.21),
+HARD = {'oxblood':(.24,.21),'tilewine':(.33,.26),'claret':(.26,.19),'bronze':(.47,.27),
+        'mirror':(.77,.067), 'tint':(.72,.088), 'riser':(.38,.27), 'mullion':(.53,.21),
         'metal':(.78,.37), 'enamel':(.26,.27), 'aluminium':(.72,.35), 'stainless':(.84,.21),
         'steel':(.78,.4), 'rail':(.6,.34),'copper':(.63,.42), 'gold':(.79,.32), 'patina':(.46,.55),
         'frit':(.27,.34),'opal':(.29,.29),'fin':(.53,.33),'gasket':(.16,.46),'grille':(.48,.57),
@@ -225,7 +228,7 @@ def daylight(scene,mode):
     sun.rotation_euler=Vector((-.85,.46,-.71)).to_track_quat('-Z','Y').to_euler()
     sun.data.energy,sun.data.angle,bg.inputs[1].default_value,scene.view_settings.exposure={
         'sun':(2.38,.026,.48,-.32),'cloud':(.48,.38,.94,.04),'dusk':(.11,.22,.29,-.3)}[mode]
-    for key,power in [('tube',3.8),('luminous',2.2),('blindlit',.39)]:
+    for key,power in [('litwhite',1.67),('tube',3.8),('luminous',2.2),('blindlit',.39)]:
         bs=next(n for n in bpy.data.materials[key].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         bs.inputs['Emission Color'].default_value=bpy.data.materials[key].diffuse_color
         bs.inputs['Emission Strength'].default_value=power*(3.75 if mode=='dusk' else 1)
@@ -254,6 +257,9 @@ def finish(scene,materials):
             g.glazing()
         if key in ('basalt','rose'):
             g.granite(key=='rose')
+        if key in ('setts','tilefloor'):
+            g.feed(g.bs,'Coat Weight',.49)
+            g.feed(g.bs,'Coat Roughness',.18)
         if key in HARD:
             metal,rough=HARD[key]
             g.feed(g.bs,'Metallic',metal)

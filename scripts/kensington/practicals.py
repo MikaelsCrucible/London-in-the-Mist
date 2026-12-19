@@ -27,7 +27,16 @@ def local(model,x,y,z,h,power,size,warm=(1,.746,.54),day=.09):
 def fittings(scene):
     bpy.context.view_layer.update()
     for o in list(scene.objects):
-        if o.name.startswith('Exhibition • light mast'):
+        if o.name.startswith('Arcade • iron'):
+            for i in range(1,11):
+                local(o,0,37.12*i/11,3.84,0,93,.53,(1,.78,.49),.61)
+        elif o.name.startswith(('Thurloe • station','Pelham • station')):
+            for x in (-4.68,-1.56,1.56,4.68):
+                local(o,x,-1.06,1.87,0,32,.31,(1,.71,.49),.58)
+            local(o,0,-1.6,5.3,0,249,2.6,(1,.89,.74),.31)
+        elif o.name.startswith('Thurloe • steel column'):
+            local(o,0,0,5.3,0,339,.68,day=0)
+        elif o.name.startswith('Exhibition • light mast'):
             local(o,0,0,12.19,0,1050,.81,(1,.836,.674),0)
         elif o.name=='Imperial • Portal':
             for x in (-6.9,0,6.9):

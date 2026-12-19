@@ -42,6 +42,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
+[南肯辛顿站与 Thurloe Street](docs/KENSINGTON.md#南肯辛顿站与-thurloe-street)更新两个站口、玻璃拱廊、沿街店铺、铺装与街具。
+
 [校园近景与光照](docs/KENSINGTON.md#校园内部与光照)加入 Queen’s Lawn、图书馆、Sherfield、街树和新校门步行镜头。可从同一份 studio 场景渲染阴天、晴天与黄昏。
 
 [Exhibition Road 近景](docs/KENSINGTON.md#exhibition-road-近景)采用独立的 `--studio` 输出，加入帝国理工正门、商学院玻璃中庭、菱形花岗岩铺装与 Poly Haven 材质。保留旧版分块、游戏关卡和性能分支。
