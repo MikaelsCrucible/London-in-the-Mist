@@ -27,7 +27,8 @@ STOCK = {
 }
 SKIES = {'cloud':'kloofendal_overcast_puresky', 'sun':'kloofendal_43d_clear_puresky',
          'dusk':'belfast_sunset_puresky'}
-HARD = {'metal':(.78,.37), 'enamel':(.26,.27), 'aluminium':(.72,.35), 'stainless':(.84,.21),
+HARD = {'mirror':(.77,.067), 'tint':(.72,.088), 'riser':(.38,.27), 'mullion':(.53,.21),
+        'metal':(.78,.37), 'enamel':(.26,.27), 'aluminium':(.72,.35), 'stainless':(.84,.21),
         'steel':(.78,.4), 'rail':(.6,.34),'copper':(.63,.42), 'gold':(.79,.32), 'patina':(.46,.55),
         'frit':(.27,.34),'opal':(.29,.29),'fin':(.53,.33),'gasket':(.16,.46),'grille':(.48,.57),
         'pane':(.63,.13),'glass':(.58,.15),'sky':(.6,.14),'smoke':(.39,.19),'ambient':(.53,.2),
@@ -120,6 +121,8 @@ class Graph:
         mat['source']='https://polyhaven.com/a/'+source
         mat['repeat_m']=scale
         tinted=self.mix(weight,mat.diffuse_color,maps['Diffuse'],-810,670)
+        if mat.name in ('green','lawn'):
+            tinted=self.mix(.86,tinted,(.35,.96,.13,1),-778,941,'MULTIPLY')
         patina=self.mix(.4,tinted,maps['AO'],-555,600,'MULTIPLY')
         self.feed(self.bs,'Base Color',patina)
         self.feed(self.bs,'Roughness',maps['Rough'])
@@ -212,7 +215,7 @@ def daylight(scene,mode):
     sky=tree.nodes.new('ShaderNodeTexEnvironment')
     sky.location=(-380,0)
     name=SKIES[mode]
-    sky.image=bpy.data.images.load(str(CACHE/name/(name+'.hdr')),check_existing=True)
+    sky.image=bpy.data.images.get(name+'.hdr') or bpy.data.images.load(str(CACHE/name/(name+'.hdr')),check_existing=True)
     bg=tree.nodes.new('ShaderNodeBackground')
     out=tree.nodes.new('ShaderNodeOutputWorld')
     out.location=(260,0)
@@ -226,15 +229,20 @@ def daylight(scene,mode):
         bs=next(n for n in bpy.data.materials[key].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         bs.inputs['Emission Color'].default_value=bpy.data.materials[key].diffuse_color
         bs.inputs['Emission Strength'].default_value=power*(3.75 if mode=='dusk' else 1)
-    for key in ('opal','frit'):
+    for key in ('opal','frit','riser'):
         bs=next(n for n in bpy.data.materials[key].node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         bs.inputs['Emission Color'].default_value=bpy.data.materials[key].diffuse_color
         bs.inputs['Emission Strength'].default_value=.04 if mode=='dusk' else .32
+    for lamp in bpy.data.lights:
+        if 'dusk' in lamp:
+            lamp.energy=lamp['dusk' if mode=='dusk' else 'day']
     scene['sky']=mode
 
 
 def finish(scene,materials):
+    import practicals
     verify()
+    practicals.fittings(scene)
     for obj in scene.objects:
         if obj.type=='MESH':
             unwrap(obj)

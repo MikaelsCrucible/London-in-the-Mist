@@ -38,6 +38,14 @@ class Frontage(unittest.TestCase):
             self.assertEqual({(u,h) for u,v,h in a.v if v==40},
                              {(u,h) for u,v,h in b.v if v==0})
 
+    def test_planting(self):
+        from campus import COLORS as PLANTS
+        from planting import crown, garden_plant
+        for m in (crown(1),garden_plant(1)):
+            self.assertEqual(len(m.m),len(m.f))
+            self.assertFalse(set(m.m)-COLORS.keys()-PLANTS.keys())
+            self.assertTrue(all(isfinite(x) for p in m.v for x in p))
+
     def test_registry(self):
         files=json.loads(LOCK.read_text())
         self.assertEqual(len({f['path'] for f in files}),len(files))

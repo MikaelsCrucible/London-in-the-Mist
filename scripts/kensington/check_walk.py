@@ -9,7 +9,15 @@ folder = Path(bpy.data.filepath).parent
 meta = json.loads((folder/'route.json').read_text())
 tiles = json.loads((folder/'manifest.json').read_text())
 assert len(scene.collection.children) == len(tiles['tiles'])
-routes = [meta] + ([meta['park']] if 'park' in meta else [])
+routes = [meta] + [meta[key] for key in ('park','imperial') if key in meta]
+if 'imperial' in meta:
+    assert all(mesh.uv_layers.get('Metres') for mesh in bpy.data.meshes if mesh.polygons)
+    assert all(im.packed_file for im in bpy.data.images if im.source=='FILE')
+    assert {'Imperial • Solar screen','Imperial • Glass atrium','Imperial • Portal',
+            'Abdus Salam • glass fins','Queen’s Lawn • blades'} <= set(bpy.data.objects.keys())
+    assert sum(obj.type=='LIGHT' for obj in scene.objects)>30
+    assert len({obj.data.name for obj in scene.objects if obj.name.startswith('London plane')})==5
+    print('Studio mesh, lighting and packed texture checks passed.')
 assert len(scene.timeline_markers) == len(meta['views']) + len(routes)
 for route in routes:
     obj = bpy.data.objects[route.get('name','Station to Queen’s Lawn')]

@@ -209,6 +209,9 @@ def atrium(m):
 
 def escape(m):
     # Folded stair and balustrades on the south elevation.
+    m.box(-19.52,-.49,-.82,20.72,1.07,3.49,'ashlar')
+    m.box(-19.52,-.49,.961,20.72,1.17,.093,'slab')
+    m.box(-19.52,8,-.15,20.65,16,1.69,'concrete')
     for k in range(7):
         z=.94+2.71*k
         sign=1 if k%2==0 else -1

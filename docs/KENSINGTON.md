@@ -118,3 +118,14 @@ python -m unittest discover -s scripts/kensington -v
 - [boulevard.py](../scripts/kensington/boulevard.py) 以道路局部轴生成分段铺装、盲道、排水槽及高杆灯，覆盖正门和博物馆段。参考 [Stone Federation](https://www.stonefed.org.uk/app/uploads/prev/Website%20Brochure.pdf#page=11) 的 G684 和 G663 石材与 [Public Space](https://www.publicspace.org/works/-/project/g069-exhibition-road) 的灯杆设计。石块、颜色和间距是近似值。原有地形仍保留在装饰铺装下。
 - [surfaces.py](../scripts/kensington/surfaces.py) 给网格生成以米计的 UV，按材质设定重复尺寸。暗色花岗岩、浅色交叉带和接缝使用程序材质。单层玻璃采用菲涅耳反射与透明混合。[stock.json](../scripts/kensington/stock.json) 固定 9 套基础材质各 4 通道、3 张环境光贴图的下载路径及 SHA-256。来源为 [Poly Haven](https://polyhaven.com/)，[CC0](https://polyhaven.com/license)。Blender 使用 OpenGL 法线，移植到 UE 时需处理切线空间约定。测试板中的复古街灯没有用于这段道路。
 - 取消 `--proof` 可使用 1920×1200 和 32 采样，去掉 `--preview` 只保存场景。用 `--only` 后的机位名控制渲染范围。检查机位每 24 帧切换，路线与机位帧号以 studio/route.json 为准。暂未制作 UE 运行时材质、导航及碰撞。
+
+### 校园内部与光照
+
+- [campus.py](../scripts/kensington/campus.py) 处理 Abdus Salam Library 东立面与玻璃翼片、Sherfield 面向 Queen’s Lawn 的幕墙及塔楼木门和石作。参考 Commons 的[图书馆正面](https://commons.wikimedia.org/wiki/File:Imperial_College_Central_Library_on_Queen%27s_Lawn.jpg)和[草坪全景](https://commons.wikimedia.org/wiki/File:Queen%27s_Lawn,_Central_Library_and_Sherfield_Buildings,_Imperial_College_London.jpg)。楼层与构件按照片推断。没有直接使用照片像素。
+- [planting.py](../scripts/kensington/planting.py) 按独立街区的 OSM 树位共享 5 套树干、枝条和叶片，草叶按最终地面三角形材质排除步道。花坛、长椅补充、自行车架与车辆是场景布置。公园保留远景树冠。模型为静态网格，植被还需要游戏用的细节层级。
+- 新增 105.27 米试走镜头从 Imperial College Road 转向正门。Mac 回读验证了 316 块、三条路线、分块中的实际灯光、UV 与内嵌图像。抽样的五向射线无阻挡，未覆盖所有高度与方向。单元测试覆盖共享树冠。下一步在车站和 Thurloe Street 核对近距离遮挡。
+- [plates.py](../scripts/kensington/plates.py) 以保存的场景渲染指定机位。三个灯光版本共用几何，按 [practicals.py](../scripts/kensington/practicals.py) 中的灯具分别设置强度。渲染过程不回写场景。示例命令如下。
+
+```sh
+"$BLENDER" --background --factory-startup --disable-autoexec build/kensington/studio/SouthKen.blend --python-exit-code 1 --python scripts/kensington/plates.py -- --views Arrival ReadingRoom Lawn Portico TowerSteps Frames Quad Entrance Northbound Atrium Library Campus --weather dusk cloud sun --samples 36 --width 1920 --output imperial
+```

@@ -17,22 +17,23 @@ class Terrain:
 
     def add(self, mesh):
         vs = mesh['vertices']
-        for i,j,k in mesh['faces']:
+        for (i,j,k),material in zip(mesh['faces'], mesh['materials']):
             a,b,c = vs[i],vs[j],vs[k]
             xs,ys,_ = zip(a,b,c)
             for u in range(floor(min(xs)/8),floor(max(xs)/8)+1):
                 for v in range(floor(min(ys)/8),floor(max(ys)/8)+1):
-                    self.cells[u,v].append((a,b,c))
+                    self.cells[u,v].append((a,b,c,material))
 
-    def __call__(self,x,y):
-        for (u,v,z),(p,q,h),(r,s,t) in self.cells[floor(x/8),floor(y/8)]:
+    def __call__(self,x,y,*,surface=False):
+        for (u,v,z),(p,q,h),(r,s,t),material in self.cells[floor(x/8),floor(y/8)]:
             d=(p-u)*(s-v)-(q-v)*(r-u)
             if abs(d)<1e-10:
                 continue
             a=((x-u)*(s-v)-(y-v)*(r-u))/d
             b=((p-u)*(y-v)-(q-v)*(x-u))/d
             if a>=-1e-7 and b>=-1e-7 and a+b<=1.0000001:
-                return z+a*(h-z)+b*(t-z)
+                height=z+a*(h-z)+b*(t-z)
+                return (height,material) if surface else height
         raise ValueError(f'No terrain for {x}, {y}')
 
 
@@ -84,11 +85,15 @@ VIEWS = [
 def assemble(directory,scene,materials,grade):
     studio='--studio' in sys.argv
     if studio:
-        import boulevard, imperial
+        import boulevard, imperial, campus, planting, fittings
         VIEWS[:0]=[
             ('Arrival',(-3665.2,-646,1.65),(-3689,-628,10.7),23),
             ('Portico',(-3674.2,-627.1,1.62),(-3689,-627,3.5),24),
             ('Atrium',(-3669.7,-598,1.66),(-3690,-612,8.1),22),
+            ('Frames',(-3674,-648,1.43),(-3685,-633,3.15),28),
+            ('ReadingRoom',(-3882,-729,1.58),(-3920,-722,6.78),28),
+            ('Quad',(-3888,-742,1.67),(-3910,-699,6.12),24),
+            ('TowerSteps',(-3867,-741,1.6),(-3855,-714,9.6),27),
             ('Northbound',(-3663,-670,1.67),(-3684,-608,7.85),32),
         ]
     data=json.loads((directory/'streets.json').read_text('utf-8'))
@@ -97,11 +102,17 @@ def assemble(directory,scene,materials,grade):
     for m in station(data['doors'],grade(*data['doors'][0]['xy']), data['arcade']):
         place(m,materials)
     if studio:
+        for m in campus.stonework(data['tower'],grade):
+            place(m,materials)
         for m in imperial.entrance(data['walls'],grade):
             place(m,materials)
     for row in data['walls']:
         if studio:
             if row['style'] in ('gate','business'):
+                continue
+            custom=campus.frontage(row,grade)
+            if custom:
+                place(custom,materials)
                 continue
             x,y=row['xy']
             if -677<y<-527 and -3682<x<-3647 and row['angle']<-1 and row['angle']>-1.8:
@@ -113,7 +124,12 @@ def assemble(directory,scene,materials,grade):
         if m:
             place(m,materials)
     for f in data['fixtures']:
-        place(furniture(f,grade),materials)
+        if not studio or f['kind']!='tree':
+            place(furniture(f,grade),materials)
+    if studio:
+        planting.populate(data['fixtures'],grade,materials,place)
+        for m in fittings.street(grade):
+            place(m,materials)
     for m in (boulevard.ground(grade) if studio else exhibition(grade)):
         place(m,materials)
     if '--gardens' in sys.argv or '--studio' in sys.argv:
@@ -222,6 +238,11 @@ def route(scene,grade,directory):
     if '--gardens' in sys.argv or '--studio' in sys.argv:
         from park_models import CROSSING
         result['park']=track(scene,grade,CROSSING,result['last']+1,'Broad Walk to Albert Memorial',(-3921,-261,46))
+    if '--studio' in sys.argv:
+        path=[(-3667,-728.1),(-3666.5,-721),(-3668.6,-702),(-3672.9,-674),
+              (-3675,-655.2),(-3678.2,-635),(-3679.6,-626.3),(-3682.1,-626.64)]
+        result['imperial']=track(scene,grade,path,result['park']['last']+1,
+                                 'College Road to Imperial',(-3689,-627.56,grade(-3689,-627.56)+3.9))
     (directory/'route.json').write_text(json.dumps(result), 'utf-8')
 
 
