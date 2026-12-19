@@ -38,6 +38,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ![自然环境设置页，蓝调时刻和六种河景预览](docs/screens/weather.jpg)
 
+性能分支的[路线 11 长帧复核](docs/PERFORMANCE.md#路线-11-长帧复核)区分首轮前 10 秒和沿途重复尖峰。现有六组数据均来自编辑器，独立 Development 包待测。
+
 ## 工程结构
 
 | 目录 | 内容 |

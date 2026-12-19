@@ -5,7 +5,7 @@
 ## 首次准备
 
 ```powershell
-$env:LONDON_UE_ENGINE = 'F:\Program Files (x86)\Epic Games\UE_5.8\Engine'
+$env:LONDON_UE_ENGINE = '<健康工作盘上的 UE_5.8 安装目录>\Engine'
 .\scripts\prime_registry.ps1
 ```
 
@@ -49,3 +49,20 @@ RTX 4060 Laptop 8 GB、32 GB RAM、UE 5.8.4。原版为 c8775dd。下表启动�
 | 新版，热缓存 C | 30 | 102.9 | 12.31 | 51.78 | 0 | 3836 / 6919 |
 
 索引命中从 0/36040 到 36040/36040，热运行读回 5026 KiB 管线库。步行约 22.5 秒处是可重复的长帧位置。三轮新策略在 21–24 秒窗口的峰值为 48–52 ms，旧策略为 97–115 ms。峰值内存没有稳定下降。首建管线库一轮有明显回退，需继续追踪。缓存和代码同时改变，无法据此单独归因启动差异。六轮无地面缺失、受阻或纹理流送预算超额，不能推断其余路线或长时间游玩也没有问题。
+
+## 路线 11 长帧复核
+
+在保留原始采集的机器上运行 `python3 scripts/bench1080.py captures/{Control1080,Index1080,LegacyA,StagedA,StagedB,StagedC}`（zsh）。检查 D3D12 初始化日志。输出 windows 按首个 phase=1 样本归零，first10 为 [0,10)，after10 从 10 秒起，s21_24 为 [21,24)，最后一项和 after10 重叠。legacy_flag 只表示提供了开关，原版没有该开关。
+
+| 编辑器轮次 | 前 10 秒 P99 ms | 此后 P99 ms | 21–24 秒峰值帧号 | 时刻 s | 相机 X / Y cm | 峰值 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Control1080 | 19.30 | 23.04 | 4036 | 22.935 | -15749 / -32460 | 100.69 |
+| Index1080 | 23.15 | 19.33 | 3885 | 22.635 | -15767 / -32460 | 114.77 |
+| LegacyA | 11.78 | 12.39 | 3183 | 22.437 | -15826 / -32461 | 97.47 |
+| StagedA | 74.31 | 23.23 | 3910 | 22.844 | -15716 / -32460 | 47.81 |
+| StagedB | 12.67 | 12.14 | 3221 | 22.558 | -15790 / -32461 | 48.36 |
+| StagedC | 12.36 | 12.31 | 3264 | 22.576 | -15784 / -32461 | 51.78 |
+
+StagedA 前 10 秒占 121/145 个超 20 ms 帧和全部 18 个超 50 ms 帧。第 2329 帧（6.860 秒）间隔 161.59 ms，下一行 gt_ms 为 162.08。B/C 在 21–24 秒峰值下一行分别只有 6.01/6.63 ms，LegacyA 为 51.50 ms。Meter 在角色 Tick 取相邻采样间隔，同时读取引擎线程计数，二者未严格同步。wp_busy 步行时按约 115 ms 轮询，cells/visible 约 311 ms 更新。不能据此确定阻塞点。按 THAMES_START 至 THAMES_COMPLETE 统计，A/B/C 各有 96 条 Waiting on static mesh，条数没有体现等待时长。没有 PSO 编译耗时证据。
+
+先确认健康盘能容纳引擎、插件、项目、DDC、Zen、临时文件和输出，并核对所有写入路径。重编后单独执行 `.\scripts\bench1080.ps1 -Run TraceWalk -FullTrace`，旧策略另取新名称加 -LegacyStreaming，独立包另加 -Stage。确认生成 Thames.utrace。traced 表示请求了追踪，排除这些轮次后再对比性能。按本轮 CSV 帧号找 Thames hitch 书签（超 20 ms 区间终点），向前检查文件读取、GC、分区激活、管线创建和线程等待，核对 Thames_CheckStreaming、Thames_MemoryAndLevels、Thames_RegisterGroup 的实际耗时。另用同一路段画面检查建筑、人物和灯光缺失，地面检查无法覆盖这些问题。

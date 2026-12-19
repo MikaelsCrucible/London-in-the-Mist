@@ -14,12 +14,13 @@ class WalkTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
         self.result = dict(ok=True, frames=3, route=11, walk_m=80.01, ground_checks=3, missing_floor=0, blocked=0)
-        base = dict(phase=1, out_x=1920, out_y=1080, quality=0, aa=0, weather=3, fg_active=0,
+        base = dict(x=0, y=0, gt_ms=5, wp_busy=0, loading=0, phase=1, out_x=1920, out_y=1080, quality=0, aa=0, weather=3, fg_active=0,
                     local_mib=4000, ram_mib=7000, commit_mib=11000, over_mib=0, visible=70, cells=80)
         self.rows = [dict(base, frame=1, t=1, ms=999, phase=0), dict(base, frame=2, t=2, ms=50),
                      dict(base, frame=3, t=2.11, ms=110)]
         self.log = self.folder / "engine.log"
         self.log.write_text(
+            "Creating D3D12 RHI with Max Feature Level SM6\n"
             "-THWarm=5 -THVelocity=300 -RenderOffscreen -NoSound -THInterface\n"
             "THAMES_PROFILE quality=0 sky=3 output=1920,1080 AA=DLSS Quality enabled=1 requestedFG=0\n"
             "[2026.12.19-07.20.00:123] THAMES_READY t=6.2s\n"
@@ -39,6 +40,23 @@ class WalkTests(unittest.TestCase):
         data = self.measure()
         self.assertEqual((data["p99_ms"], data["gt50"], data["fps"]), (110, 1, 12.5))
         self.assertEqual(data["launch_to_ready_s"], 30.12)
+
+    def test_windows(self):
+        self.rows[1].update(t=1, ms=20)
+        self.rows[2].update(t=11, ms=50)
+        self.rows.extend([dict(self.rows[2], frame=4, t=22, ms=101),
+                          dict(self.rows[2], frame=5, t=25, ms=120, gt_ms=77)])
+        self.result["frames"] = 5
+        windows = self.measure()["windows"]
+        self.assertEqual(windows["first10"]["gt20"], 0)
+        self.assertEqual(windows["after10"]["gt50"], 2)
+        self.assertIsNone(windows["after10"]["next_gt_ms"])
+        self.assertEqual(windows["s21_24"]["frame"], 4)
+        self.assertEqual(windows["s21_24"]["next_gt_ms"], 77)
+
+    def test_wrong_rhi(self):
+        self.log.write_text(self.log.read_text().replace("D3D12", "D3D11"))
+        self.assertRaises(ValueError, self.measure)
 
     def test_wrong_resolution(self):
         self.rows[-1]["out_x"] = 888

@@ -6,6 +6,7 @@
 #include "SceneViewExtension.h"
 #include "SceneRendering.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "ProfilingDebugging/MiscTrace.h"
 #include "ContentStreaming.h"
 #include "RenderTimer.h"
 #include "RHI.h"
@@ -97,6 +98,12 @@ void FThamesMeter::Measure(UWorld* World,const FVector& P,const FRotator& R,int 
     Total=Now-Start;
     if(Elapsed<1.e-6)return;
     Frames++;
+    // Mark the end of the interval so Insights can look back from the CSV frame.
+    if(Report && Phase==1 && Elapsed>.020)
+    {
+        TRACE_BOOKMARK(TEXT("Thames hitch frame=%lld us=%d wp=%d pending=%d"),
+                       Frames,int32(Elapsed*1000000.),WpPending,Waiting);
+    }
     Game=FPlatformTime::ToMilliseconds(GGameThreadTime);
     Render=FPlatformTime::ToMilliseconds(GRenderThreadTime);
     RHI=FPlatformTime::ToMilliseconds(GRHIThreadTime);
@@ -111,6 +118,7 @@ void FThamesMeter::Measure(UWorld* World,const FVector& P,const FRotator& R,int 
     if(Settings->bReflexCapable)Latency=UStreamlineLibraryReflex::GetGameToRenderLatencyInMs();
     if(Total>=NextMemory)
     {
+        TRACE_CPUPROFILER_EVENT_SCOPE(Thames_MemoryAndLevels);
         NextMemory=Total+.311;
         Graphics->Query(Local,Budget,Shared);
         auto RAM=FPlatformMemory::GetStats();

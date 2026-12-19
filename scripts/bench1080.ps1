@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory)][string]$Run,
     [string]$Stage,
     [switch]$LegacyStreaming,
+    [switch]$FullTrace,
     [switch]$BufferedClips
 )
 $ErrorActionPreference='Stop'
@@ -10,6 +11,7 @@ $flags=@('-THRes=2','-THQuality=0','-THAA=0','-THFG=0','-THSky=3','-THRoute=11',
 if($LegacyStreaming){$flags+='-THLegacyStreaming'}
 if($BufferedClips){$flags+='-THBufferedClips'}
 $opts=@{Run=$Run; Width=1920; Height=1080; ParamsUE=$flags}
+if($FullTrace){$opts.FullTrace=$true}
 if($Stage){$opts.Stage=$Stage}else{$opts.EditorGame=$true}
 & "$PSScriptRoot\trial.ps1" @opts
 if($LASTEXITCODE){exit $LASTEXITCODE}

@@ -784,6 +784,7 @@ void FThamesLife::StepPopulation(const FVector& Eye,float Delta)
                 }
                 continue;
             }
+            TRACE_CPUPROFILER_EVENT_SCOPE(Thames_RegisterGroup);
             auto* Group=NewObject<UInstancedStaticMeshComponent>(Host.Get(),NAME_None,RF_Transient);
             C.Group=Group;Group->SetStaticMesh(Mesh);
             Group->SetMobility(EComponentMobility::Movable);

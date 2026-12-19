@@ -8,6 +8,32 @@ import re
 from pathlib import Path
 
 
+def walk_windows(rows):
+    # Use the same origin as peak_at_s. Keep adjacent counters separate from wall time.
+    start = float(rows[0]["t"])
+    times = [float(r["t"]) - start for r in rows]
+    if any(not math.isfinite(t) for t in times) or any(b <= a for a, b in zip(times, times[1:])):
+        raise ValueError("Invalid walk timestamps")
+    windows = {}
+    for name, lo, hi in (("first10", 0, 10), ("after10", 10, math.inf), ("s21_24", 21, 24)):
+        indices = [i for i, t in enumerate(times) if lo <= t < hi]
+        if not indices:
+            continue
+        ms = sorted(float(rows[i]["ms"]) for i in indices)
+        peak = max(indices, key=lambda i: float(rows[i]["ms"]))
+        r = rows[peak]
+        windows[name] = dict(frames=len(ms), gt20=sum(t > 20 for t in ms),
+                             gt50=sum(t > 50 for t in ms), gt100=sum(t > 100 for t in ms),
+                             p99_ms=round(ms[math.ceil(.99 * len(ms)) - 1], 2),
+                             max_ms=round(ms[-1], 2), frame=int(r["frame"]),
+                             at_s=round(times[peak], 3), x=float(r["x"]), y=float(r["y"]),
+                             wp_busy=int(r["wp_busy"]), loading=int(r["loading"]),
+                             gt_ms=round(float(r["gt_ms"]), 2),
+                             next_gt_ms=round(float(rows[peak+1]["gt_ms"]), 2)
+                             if peak+1 < len(rows) else None)
+    return windows
+
+
 def summarize(folder):
     result = json.loads((folder / "finish.json").read_text(encoding="utf-8-sig"))
     if not (result["ok"] and result["route"] == 11 and 80 <= result["walk_m"] <= 80.5
@@ -62,6 +88,11 @@ def summarize(folder):
     for flag in ("-THWarm=5", "-THVelocity=300", "-RenderOffscreen", "-NoSound", "-THInterface"):
         if flag not in flags:
             raise ValueError(f"Missing benchmark flag {flag}")
+    if "Creating D3D12 RHI" not in text:
+        raise ValueError("Cannot verify DX12")
+    data["traced"] = any(f.startswith("-THProfile=") for f in flags)
+    data["legacy_flag"] = "-THLegacyStreaming" in flags
+    data["windows"] = walk_windows(rows)
     # launch.json uses local time with an offset. UE log line timestamps use UTC.
     launch = folder / "launch.json"
     ready_line = re.search(r"\[([0-9.:-]+)\].*THAMES_READY", text)

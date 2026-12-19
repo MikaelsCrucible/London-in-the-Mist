@@ -144,6 +144,7 @@ void AThamesWalker::CalcCamera(float Delta,FMinimalViewInfo& Out)
 }
 bool AThamesWalker::CheckStreaming()
 {
+    TRACE_CPUPROFILER_EVENT_SCOPE(Thames_CheckStreaming);
     auto* Partition=GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
     return !Partition||Partition->IsStreamingCompleted(this);
 }
