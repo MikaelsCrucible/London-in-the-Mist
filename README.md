@@ -42,6 +42,8 @@ GitHub 自动生成的 **Source code** 压缩包只含仓库文件。游戏、�
 
 ## 南肯辛顿独立制图
 
+完整本地图册的「地图」按钮可跳到当前机位。在地图上点位或按名称选择镜头，可以回看渲染并读取 Blender 帧号。
+
 制作跨区离线包可运行 `python3 scripts/kensington/deliver.py`。解压 `build/kensington/Kensington-Studio.zip` 后打开 `studio/index.html` 看渲染，或用 Blender 打开 `bayswater/SouthKen.blend`。
 
 在 [Bayswater 街景](docs/KENSINGTON.md#bayswater-街景)中增加 Queensway 和 Bayswater 站口、Whiteleys、两处公共建筑及沿街店面。使用 `--studio --bayswater` 可打开含原三区和 W2 的扩展场景。

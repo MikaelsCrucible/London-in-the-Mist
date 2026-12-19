@@ -72,6 +72,32 @@ def assets(section,name,small=False):
     return {mode: folder/section/f'{name}-{mode}.png' for mode in modes}
 
 
+def map_page(scene,sections,out):
+    # Reuse the survey vector payload. The gallery runs entirely from file:// URLs.
+    start='const [info,raw]='
+    text=(scene/'SouthKen.html').read_text('utf-8')
+    payload=text.partition(start)[2].lstrip()
+    # Parse and escape again since the vector source contains user-contributed labels.
+    source,_=json.JSONDecoder().raw_decode(payload)
+    route=json.loads((scene/'route.json').read_text())
+    colors={'park':'#367543','imperial':'#97482a','bayswater':'#b4466c'}
+    paths=[(route['path'],'#2673a8')]
+    paths.extend((route[key]['path'],color) for key,color in colors.items() if key in route)
+    areas={'imperial':0,'station':1,'underground':1,'garden':5,'north':7}
+    points=[]
+    for section in sections:
+        group=section['id']
+        for view in section['entries']:
+            points.append(dict(name=view['name'],label=view['label'],area=section['tag'],
+                               sky=next(iter(view['src'])),rail=group=='underground',
+                               frame=view['frame'],xy=view['xy'],group=areas[group]))
+    def safe(data):
+        return json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False).replace('<',r'\u003c')
+    html=Path(__file__).with_name('map.html').read_text('utf-8')
+    body=html.replace('const tour=null;','const tour='+safe(dict(views=points,paths=paths))+';')
+    (out/'map.html').write_text(body.replace('__DATA__',safe(source)),encoding='utf-8')
+
+
 def build(small=False,partial=False,north=False):
     out=ROOT/'docs/kensington' if small else STUDIO
     out.mkdir(parents=True,exist_ok=True)
@@ -118,6 +144,9 @@ def build(small=False,partial=False,north=False):
     template=Path(__file__).with_name('studio.html').read_text('utf-8')
     html=template.replace('__SECTIONS__',json.dumps(sections,ensure_ascii=False,separators=(',',':')))
     html=html.replace('__CREDIT__',CREDIT).replace('__SIZE__','1280 × 800' if small else '1920 × 1200')
+    if not small:
+        map_page(scene,sections,out)
+        html=html.replace('id="locate" hidden','id="locate"')
     (out/'index.html').write_text(html,encoding='utf-8')
     print(out/'index.html',sum(len(s['entries']) for s in sections),'views,',total,'plates')
     return sections

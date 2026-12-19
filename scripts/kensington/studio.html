@@ -66,7 +66,7 @@ footer{border-top:1px solid var(--edge);padding:14px 0 24px;font-size:11px}foote
 <figcaption>
 <div aria-live="polite"><h2 id="label"></h2><small id="frame"></small></div>
 <div class="controls"><div class="modes" id="modes" aria-label="光照"></div>
-<button id="compare" aria-pressed="false">对照旧版</button><a id="open" target="_blank" rel="noopener">原图 ↗</a></div>
+<button id="compare" aria-pressed="false">对照旧版</button><a id="locate" hidden href="map.html">地图</a><a id="open" target="_blank" rel="noopener">原图 ↗</a></div>
 </figcaption>
 </figure>
 <div class="bar"><small id="number"></small><small>← → 切换机位 &nbsp; C 对照旧版</small></div>
@@ -87,6 +87,7 @@ let group=0, index=0, weather='cloud', compare=false;
 function draw(){
  const s=sections[group],v=s.entries[index];
  const active=weather in v.src?weather:Object.keys(v.src)[0];
+ $('locate').href='map.html#'+v.name;
  $('title').textContent=s.label;
  $('label').textContent=v.label;
  $('frame').textContent=v.name+'  ·  帧 '+v.frame+'  ·  __SIZE__';

@@ -16,6 +16,8 @@ article{border-top:1px solid #d2d4ca;padding-top:12px;margin-top:14px;font-size:
 #note{color:#56706d;font-size:12px;white-space:pre-line}nav{right:22px;top:22px;display:grid;gap:4px;padding:5px}nav button{font-size:20px;width:37px}
 footer{bottom:10px;right:12px;padding:6px 10px;font-size:10px;max-width:90%}a{color:inherit}
 @media(max-width:710px){aside{left:8px;top:8px;padding:12px;width:calc(100% - 76px)}aside p,aside small{display:none}h1{font-size:19px}nav{right:8px;top:8px}article{margin-top:5px;padding-top:5px}#places{margin:5px 0}#places button{padding:4px 6px}footer{font-size:9px}}
+aside{max-height:calc(100vh - 50px);overflow:auto}#tour{margin-top:11px;border-top:1px solid #d2d4ca;padding-top:10px}#views{display:block;width:100%;padding:7px 5px;margin:8px 0;font:13px system-ui;border:1px solid #becac8;color:inherit;background:white;border-radius:6px}#plate{font-size:13px;color:#184f54;font-weight:600}
+@media(max-width:710px){aside{max-height:49vh}#tour{margin-top:4px;padding-top:5px}#views{padding:3px;margin:4px 0}}
 </style>
 <canvas aria-label="南肯辛顿街区地图"></canvas>
 <aside>
@@ -25,11 +27,18 @@ footer{bottom:10px;right:12px;padding:6px 10px;font-size:10px;max-width:90%}a{co
 <input id="search" type="search" list="names" placeholder="搜索楼名或街名，如 Blackett" aria-label="搜索楼名或街名"><datalist id="names"></datalist>
 <div id="places"></div>
 <label><input id="grid" type="checkbox">分块</label><label><input id="roads" type="checkbox" checked>道路</label><label><input id="blocks" type="checkbox" checked>建筑</label>
+<section id="tour" hidden>
+<label><input id="trails" type="checkbox" checked>步行镜头</label>
+<label><input id="pins" type="checkbox" checked>机位</label>
+<select id="views" aria-label="选择机位"></select>
+<a id="plate" href="index.html">回看渲染 ↗</a>
+</section>
 <article><b id="title">帝国理工南肯辛顿校区</b><div id="note">蓝绿为校内建筑，橙色为地标。拖动平移，滚轮缩放，点击查看楼高估算。</div></article>
 </aside>
 <nav><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button></nav>
 <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors · ODbL</a> / Geofabrik · © Environment Agency 2022 · <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">OGL v3.0</a> · OSTN15 / OS</footer>
 <script>
+const tour=null;
 const [info,raw]=__DATA__;
 const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
 const colors={green:'#bdd3b4',water:'#92c2cf',campus:'#d0e3dc',walk:'#fffef5',plaza:'#faf9f4',cycle:'#c4977d',road:'#ffffff',building:'#bcb8b0'};
@@ -42,6 +51,14 @@ if(parks){
  places.push(['Kensington Gardens',-4105,185,1650],['Serpentine',-3260,172,1420]);
 }
 const stations={'w101322161':'South Kensington','w80693041':'Gloucester Road'};
+const extended=info.boundary.some(p=>p[1]>1300);
+if(extended){
+ places[4]=['全区',-3699,0,3280];
+ places.push(['Bayswater',-4659,923,868],['Westbourne Grove',-4801,1201,725]);
+ stations.w684375166='Bayswater';
+ document.querySelector('aside small').textContent='雾岸伦敦　 /　 SW7 · W8 · W2';
+ document.querySelector('h1').textContent='Kensington & Bayswater';
+}
 const labels={"Queen's Tower":"Queen’s Tower","Royal Albert Hall":"Royal Albert Hall",
  "Imperial College Main Entrance":"IC · Main Entrance","Abdus Salam Library":"Abdus Salam Library",
  "Science Museum":"Science Museum","Natural History Museum":"Natural History Museum",
@@ -60,8 +77,9 @@ for(const name of [...new Set(named.map(nameOf))].sort())$('names').append(new O
 $('stats').textContent=(info.area_m2/1e6).toFixed(2)+' km²　·　'+info.counts.building.toLocaleString()+' 个建筑轮廓　·　'+info.tiles.length+' 块';
 let X,Y,s,W,H,L,T,chosen,drag,view=0;
 function go(i){
+ clearPin();
  view=i;
- const [name,x,y,span]=places[i];X=x;Y=y;s=Math.min((W-L)/span,(H-T)/(i===4?(parks?2660:1700):span*.83));
+ const [name,x,y,span]=places[i];X=x;Y=y;s=Math.min((W-L)/span,(H-T)/(i===4?(extended?3240:parks?2660:1700):span*.83));
  [...$('places').children].forEach((b,j)=>b.classList.toggle('active',j===i));
  chosen=null;$('title').textContent=i?name:'帝国理工南肯辛顿校区';
  $('note').textContent=i===4?'东侧虚线标记旧地图底板的西界。':'蓝绿为校内建筑，橙色为地标。拖动平移，滚轮缩放，点击查看楼高估算。';
@@ -110,9 +128,14 @@ function draw(){
    if(s>.48||name==='Round Pond'||name==='The Serpentine')label(name,sx(x),sy(y),'#1b5357',12)
   }
  }
- label('↑ N',W-45,150)
+ if(extended&&s>.55){
+   label('Queensway Station',sx(-4602),sy(618),'#243878');
+   label('Whiteleys',sx(-4701),sy(1052));label('Porchester Hall',sx(-4720),sy(1380));
+ }
+ label('↑ N',W-45,150);drawTour()
 }
 function select(f){
+ clearPin();
  chosen=f;$('title').textContent=nameOf(f)||f.p.building||f.p.highway;
  const p=f.p,method={DSM62:'激光雷达',levels:'楼层推算',area:'面积推算',height:'OSM 标注'};
  $('note').textContent=(p.height?'估高 '+p.height.toFixed(1)+' m · '+method[p.method]:p.width?'宽约 '+p.width.toFixed(1)+' m · '+p.highway:p.layer)+'\nOSM '+p.id+'　·　SK_'+Math.floor(f.x/info.size)+'_'+Math.floor(f.y/info.size);
@@ -136,6 +159,7 @@ canvas.onpointermove=e=>{if(drag){X=drag[2]-(e.clientX-drag[0])/s;Y=drag[3]+(e.c
 canvas.onpointercancel=()=>drag=null;
 canvas.onpointerup=e=>{
  const a=drag;drag=null;if(!a||Math.hypot(a[0]-e.clientX,a[1]-e.clientY)>4)return;
+ if(choosePin(e.clientX,e.clientY))return;
  const x=X+(e.clientX-(W+L)/2)/s,y=Y-(e.clientY-(H+T)/2)/s;
  c.save();c.resetTransform();
  const f=features.findLast(({p,path,x:u,y:v,r})=>{
@@ -145,10 +169,72 @@ canvas.onpointerup=e=>{
  });
  c.restore();if(f)select(f)
 };
+let selected=null;
+const views=tour?tour.views:[];
+function focusView(v){
+ selected=v;chosen=null;
+ $('pins').checked=true;$('views').value=v.name;
+ $('plate').href='index.html#'+v.name+'/'+v.sky;
+ $('plate').textContent='查看渲染 · 帧 '+v.frame+' ↗';
+ $('title').textContent=v.label;
+ $('note').textContent=(v.rail?'站内机位投影至地面，深度为游戏设定。':'实线为地面步行镜头。')+
+   '\nSK_'+Math.floor(v.xy[0]/128)+'_'+Math.floor(v.xy[1]/128);
+ view=v.group;
+ X=v.xy[0];Y=v.xy[1];
+ s=Math.max(.28,Math.min(v.rail?6:3,(W-L)/(v.rail?136:320)));
+ [...$('places').children].forEach((b,j)=>b.classList.toggle('active',j===view));
+ history.replaceState(null,'','#'+v.name);
+ draw();
+}
+function clearPin(){
+ if(!tour)return;
+ selected=null;$('views').value='';$('plate').href='index.html';$('plate').textContent='返回图册 ↗'
+}
+function drawTour(){
+ if(!tour)return;
+ c.save();
+ if($('trails').checked){
+   for(const [path,tint] of tour.paths){
+     c.beginPath();
+     path.forEach(([x,y],i)=>i?c.lineTo(sx(x),sy(y)):c.moveTo(sx(x),sy(y)));
+     c.lineWidth=5.4;c.strokeStyle='#fffef4db';c.stroke();
+     c.lineWidth=3.2;c.strokeStyle=tint;c.stroke()
+   }
+ }
+ if($('pins').checked){
+   for(const v of [...views,selected]){
+     if(!v)continue;
+     const x=sx(v.xy[0]),y=sy(v.xy[1]),active=selected===v;
+     c.fillStyle=active?'#e64f2b':v.rail?'#344988':'#123d44';
+     c.strokeStyle='#fffaf0';c.lineWidth=active?2.4:1.6;
+     c.beginPath();c.arc(x,y,active?9:5.4,0,Math.PI*2);c.fill();c.stroke();
+     if(active)label(v.label,x,y-15,'#892808',13)
+   }
+ }
+ c.restore()
+}
+function choosePin(x,y){
+ if(!tour||!$('pins').checked)return false;
+ let best=null,d=13;
+ for(const v of views){
+   const r=Math.hypot(x-sx(v.xy[0]),y-sy(v.xy[1]));
+   if(r<d){d=r;best=v}
+ }
+ if(!best)return false;
+ focusView(best);return true
+}
+if(tour){
+ $('tour').hidden=false;
+ $('views').append(new Option('选择机位 · '+views.length+' 处',''));
+ for(const v of views)$('views').append(new Option(v.area+' / '+v.label,v.name));
+ $('views').onchange=()=>{const v=views.find(v=>v.name===$('views').value);if(v)focusView(v);else{clearPin();draw()}};
+ $('trails').onchange=$('pins').onchange=draw;
+}
 function resize(){
  W=innerWidth;H=innerHeight;L=W>710?305:0;T=L?0:document.querySelector('aside').offsetHeight+15;
- canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;go(view)
+ canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;if(selected)focusView(selected);else go(view)
 }
-window.onresize=resize;resize()
+window.onresize=resize;resize();
+const initial=views.find(v=>v.name===location.hash.slice(1));if(initial)focusView(initial)
 </script>
 </html>
