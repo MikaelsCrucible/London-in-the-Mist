@@ -88,6 +88,48 @@ class WalkTests(unittest.TestCase):
         self.rows[-1]["out_x"] = 888
         self.assertRaises(ValueError, self.measure)
 
+    def test_startup_intervals(self):
+        self.assertNotIn("launch_to_loadmap_s", self.measure())
+        markers = (
+            "[2026.12.19-07.19.31:000] Creating D3D12 RHI\n"
+            "[2026.12.19-07.19.34:250] LogInit: Display: Game Engine Initialized.\n"
+            "[2026.12.19-07.19.35:000] LogLoad: LoadMap: /Game/Thames/Maps/PlaneWalk?Name=Player\n"
+            "[2026.12.19-07.19.37:000] LogLoad: Took 2.00 seconds to LoadMap(/Game/Thames/Maps/PlaneWalk)\n")
+        self.log.write_text(markers + self.log.read_text())
+        data = self.measure()
+        self.assertEqual((data["launch_to_loadmap_s"], data["rhi_to_engine_s"], data["after_loadmap_s"]),
+                         (5.0, 3.25, 23.123))
+        self.log.write_text(markers + self.log.read_text())
+        self.assertNotIn("launch_to_loadmap_s", self.measure())
+
+    def test_light_source_is_observed(self):
+        self.assertNotIn("light_source", self.measure())  # older builds
+        line = "THAMES_LIGHT_LOAD source=binary worker_ms=46.210 wait_ms=0.004 fixtures=38194 displays=5486\n"
+        self.log.write_text(line + self.log.read_text())
+        data = self.measure()
+        self.assertEqual((data["light_source"], data["light_worker_ms"], data["light_wait_ms"]),
+                         ("binary", 46.21, 0.004))
+        self.assertEqual((data["light_fixtures"], data["light_displays"]), (38194, 5486))
+        self.log.write_text(self.log.read_text().replace("source=binary", "source=json"))
+        self.assertEqual(self.measure()["light_source"], "json")  # automatic fallback
+
+    def test_json_control_requires_confirmation(self):
+        self.log.write_text("-THJsonLights\n" + self.log.read_text())
+        self.assertRaises(ValueError, self.measure)
+        self.log.write_text("THAMES_LIGHT_LOAD source=binary worker_ms=12 wait_ms=0 fixtures=1 displays=0\n" +
+                            self.log.read_text())
+        self.assertRaises(ValueError, self.measure)
+        self.log.write_text(self.log.read_text().replace("source=binary", "source=json"))
+        self.assertTrue(self.measure()["json_lights_flag"])
+
+    def test_unusable_light_measurement(self):
+        original = self.log.read_text()
+        line = "THAMES_LIGHT_LOAD source=binary worker_ms=12 wait_ms=0 fixtures=1 displays=0\n"
+        for marker in (line * 2, line.replace("displays=0", "displays=0x"), line.replace("wait_ms=0", "wait_ms=nan")):
+            with self.subTest(marker=marker):
+                self.log.write_text(marker + original)
+                self.assertRaises(ValueError, self.measure)
+
     def test_truncated_capture(self):
         self.rows.pop()
         self.assertRaises(ValueError, self.measure)

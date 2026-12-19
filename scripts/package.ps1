@@ -30,7 +30,7 @@ if($matFixes.Count){
 }
 $Report=Join-Path $Root "logs\Package_$Stage.log"
 $Args0=@('BuildCookRun',"-project=$Proj",'-NoP4','-utf8output','-unattended','-nocompileeditor','-skipbuildeditor','-platform=Win64','-target=Thames',"-clientconfig=$Config",'-build',"-ubtargs=-MaxParallelActions=$Jobs",
-    '-cook',"-map=/Game/Thames/Maps/$MapName",'-cookcultures=en+zh-Hans',"-AdditionalCookerOptions=-CoreLimit=$Cores -NoAnalytics -NoCrashDialog -culture=en -NoSplash",
+    '-cook',"-map=/Game/Thames/Maps/$MapName",'-cookcultures=en+zh-Hans',"-AdditionalCookerOptions=-THBakeLights -CoreLimit=$Cores -NoAnalytics -NoCrashDialog -culture=en -NoSplash",
     '-stage','-pak','-iostore','-compressed','-package','-archive',"-archivedirectory=$Dest",'-noSign','-NoDebugInfo','-unversionedcookedcontent')
 if($Iterate){$Args0+='-iterate'}
 Write-Output "Building $Stage -> $Dest"

@@ -89,3 +89,53 @@ StagedA 前 10 秒占 121/145 个超 20 ms 帧和全部 18 个超 50 ms 帧。�
 八轮均正常退出，无地面缺失、受阻、采样到的纹理预算超额或步行期静态网格等待日志。独立截图通过 THVantage 按 StagedB 的 0、5.5、6.86、21.9、22.55、23.2、26 秒相机位置和朝向，90° 视场，停稳后抽查。七张未见明显缺地面、缺整片建筑或默认材质。无法据此排除运动中的瞬时缺失。
 
 复算时使用 `python3 scripts/bench1080.py captures/Dev11{first,warm,legacy,repeat,noUE,noD3D,neither,restored}`（zsh）。runtime 与 configuration 分开读取，编辑器也可标为 Development。pre_ready_pso_hitches_min 是就绪前累计日志的最大值，缺记录返回 null。user_pso_entries 仅统计用户缓存打开日志，new_library 标记是否见到新建日志，walk_mesh_wait_logs 是测量段等待日志条数。原始采集、日志及汇总在本地 captures/ 和 reports/，不随 Git 分发。
+
+## 灯光缓存对照
+
+上轮独立包从 `THAMES_PREMISES` 到第一次 `THAMES_GLAZING` 间隔 474–917 ms。这段还包括人行道、钟楼和橱窗资源等工作，不能直接用作灯光耗时。现在 Cook 将灯具分类、变换和橱窗面板写入带版本、源文件 CRC 和载荷 CRC 的缓存。游戏仍读取源文件验证有效性。后台任务只持有值数据，提前退出时不会访问已销毁的场景对象。移动挂点、渲染目标与运行时灯光仍在游戏线程处理。
+
+按 [BUILD.md](BUILD.md) 重新编译编辑器，在同一个 Development 包中运行下面的实验。保留系统和驱动缓存。第一轮单列，之后按 JSON、缓存、缓存、JSON、JSON、缓存顺序运行三对，再补缓存、JSON 一对。每轮退出后至少间隔 10 秒。用新的 Stage 和 Run 名称避免覆盖已有记录。
+
+```powershell
+.\scripts\package.ps1 -Stage Dev11 -MapName PlaneWalk -Config Development -Cores 6 -Jobs 2
+$names = 'First','JsonA','BinA','BinB','JsonB','JsonC','BinC','BinD','JsonD'
+foreach ($name in $names) {
+    .\scripts\bench1080.ps1 -Stage Dev11 -Run "Lights$name" -JsonLights:($name -like 'Json*')
+    if ($LASTEXITCODE) { throw "Failed Lights$name" }
+    Start-Sleep -Seconds 10
+}
+$dirs = $names | ForEach-Object { "captures/Lights$_" }
+python scripts/bench1080.py $dirs
+```
+
+`-JsonLights` 传入 `-THJsonLights`。两组都用新的后台加载代码，区别是是否强制从 JSON 构建灯具描述。核对就绪前的 `THAMES_LIGHT_LOAD`，默认组应为 `source=binary`，强制组应为 `source=json`。自动回退不能算作缓存命中。`light_worker_ms` 是后台任务内部的墙钟时间，`light_wait_ms` 是游戏线程取结果时的等待，二者可能重叠，不能相加。
+
+### 同包实测结果
+
+UE 5.8.4 Win64 Development，RTX 4060 Laptop 8 GB、32 GB 内存。沿用上方 1080p 离屏路线 11 参数，游戏可用 6 个逻辑线程，遇高负载时下调。独立包首轮新建了管线库，保留了机器已有的全局缓存。A、B、C 三对后另跑了两组定点截图，再补 D 对。
+
+| 运行顺序 | 后台 ms | 游戏线程等待 ms | 启动至就绪 s | 游戏内就绪 s | P99 ms | 最长 ms | 21–24 s 峰值 ms | 峰值显存 / 工作集 MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 首轮缓存 | 159.3 | <0.01 | 11.64 | 1.87 | 11.61 | 14.71 | 13.14 | 3773 / 2876 |
+| JSON A | 713.2 | 626.6 | 9.35 | 2.31 | 11.64 | 14.79 | 13.09 | 3773 / 2842 |
+| 缓存 A | 299.3 | 213.4 | 8.41 | 1.85 | 13.30 | 17.71 | 15.36 | 3839 / 2855 |
+| 缓存 B | 131.1 | 64.5 | 8.33 | 1.63 | 11.41 | 12.56 | 11.95 | 3709 / 2876 |
+| JSON B | 875.3 | 808.6 | 9.00 | 2.39 | 11.53 | 13.26 | 13.26 | 3741 / 2932 |
+| JSON C | 757.9 | 692.8 | 8.95 | 2.23 | 11.53 | 12.87 | 12.87 | 3773 / 2879 |
+| 缓存 C | 68.3 | <0.01 | 8.05 | 1.53 | 11.49 | 14.87 | 12.84 | 3709 / 2883 |
+| 缓存 D | 24.6 | <0.01 | 8.36 | 1.49 | 11.32 | 14.53 | 14.53 | 3709 / 2919 |
+| JSON D | 613.7 | 550.3 | 9.14 | 2.28 | 11.46 | 14.11 | 13.58 | 3714 / 2894 |
+
+四对热运行的后台耗时中位数从 735.5 ms 降至 99.7 ms，游戏线程等待从 659.7 ms 降至 32.2 ms。启动至就绪的组内中位数从 9.07 s 降到约 8.35 s，配对分别节省 0.94、0.67、0.90、0.78 s。启动总时间包含其他工作，不能把全部差值归给灯光。缓存 A 在步行约 8 秒时短时降至 2 个逻辑线程，就绪时仍为 6 个。保留这一轮并补测了未触发限载的 D 对。热运行 P99 中位数为 JSON 11.53 ms、缓存 11.45 ms，样本不足以判断步行流畅度有改善。
+
+九轮共 25,179 个测量帧，每轮超过 50 / 100 ms 均为 0 / 0。地面检查、路线、帧生成关闭、内部 1281 × 721 和输出 1920 × 1080 均通过，未采到纹理预算超额。显存与工作集只覆盖步行采样，无法据此推断启动峰值。首轮没有复现之前的早段长帧，本实验无法确认全冷启动耗时或 PSO 的因果关系。
+
+缓存增加 7,334,936 字节未压缩数据，保留 10,436,374 字节的源 JSON。Cook 验证了编解码往返。独立读取缓存并对照原始场景包，38,194 个灯具的变换、分类、光源参数和轨道以及 5,486 个橱窗面板均一致。另有 9 个游戏运行时钟楼灯，九轮均报告 38,203 盏灯和相同的两次候选数 453、467。在上轮七个机位分别停稳 2 秒后对照截图，各对 RGB 通道平均绝对差为 0.19–0.91（满量程 255）。未见明显缺失，未覆盖其他天气或运动时的瞬时变化。
+
+另在独立的编辑器工程副本中执行了四次 `-game` 短跑。移走缓存、翻转偏移 4 的源 CRC 字节、翻转偏移 42 的载荷字节时均使用 JSON，后两种记录了无效缓存警告。恢复原文件后命中二进制缓存。四次均正常退出且数量相符，不计入独立包结果。
+
+### 下一步测量
+
+四次缓存热运行，启动至进入 PlaneWalk 的 LoadMap（`launch_to_loadmap_s`）中位数为 4.71 s。其中从创建 D3D12 RHI 的日志到 Game Engine Initialized（`rhi_to_engine_s`）为 3.88 s。LoadMap 本身（`map_s`）为 1.79 s，完成后至就绪（`after_loadmap_s`）为 1.69 s。各区间分别取中位数，前两个区间嵌套。下一轮从进程启动开始录制 Insights，分开检查驱动、插件初始化、磁盘读取和线程等待。现有 `-FullTrace` 在角色启动后才开启，覆盖不了这段时间。日志间隔只用于选择跟踪区间。
+
+本地结果可用 `python3 scripts/bench1080.py captures/Lights{First,JsonA,BinA,BinB,JsonB,JsonC,BinC,BinD,JsonD}`（zsh）复算。汇总在 `reports/Lights-1080p.csv` 和 `reports/Lights-1080p.jsonl`，定点机位和截图对比在 `reports/Lights-cameras.csv` 和 `reports/Lights-views.csv`，采集和构建日志的校验清单在 `reports/Lights-sha256.json`。这些本机文件不随 Git 分发。

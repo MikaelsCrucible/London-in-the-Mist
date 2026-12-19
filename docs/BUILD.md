@@ -55,6 +55,8 @@ Scene 包提供地图、外部 Actor、材质和运行数据。Meshes 包提供�
 
 从干净的工程重新打包时，需要本地先安装引擎、插件并编译成功。应使用 `scripts/package.ps1` 指定 `-MapName PlaneWalk`、`-Config Shipping` 和一个新的 `-Stage` 名称完成 Cook。制作过程中使用的 `mist_package.ps1` 会复用本地已有的 Cook 结果，仅适用于已有匹配缓存的环境。
 
+性能分支的 `package.ps1` 会把 `-THBakeLights` 传给 Cook。脚本跳过编辑器编译，更新灯光代码后请先重新编译 `ThamesEditor`。在打包日志中查找 `THAMES_LIGHT_BAKE`，确认生成了 `Thames/Content/Survey/ThamesLights.bin`。它与原始 `Lights.json` 一起打包，不能删除 JSON。缓存缺失、源数据校验不符或缓存损坏时，游戏回退到后台解析 JSON。修改灯具分类规则或序列化布局时需同步更新 `ThamesLighting.cpp` 中的 `Version` 并重新 Cook。可用[灯光缓存对照](PERFORMANCE.md#灯光缓存对照)检查实际读取路径。
+
 本次验证覆盖原 Windows 发布包启动、界面切换、压缩包校验和 Blender 文件读取。尚未在另一台电脑上从公开仓库完整编译，也没有本版的帧率承诺。
 
 ### English summary

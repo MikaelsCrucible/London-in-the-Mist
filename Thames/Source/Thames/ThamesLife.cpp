@@ -106,8 +106,8 @@ bool FThamesLife::Open(UWorld* W,FThamesOptions& O)
     TMap<FString,TSoftObjectPtr<UStaticMesh>> Assets;
     for(auto& Mesh:Host->Movables)Assets.Add(Mesh.ToSoftObjectPath().GetAssetName(),Mesh);
     using FS=FThamesSurvey;
-    // Only the worker touches this JSON tree until Get(). No references to the world or actor.
-    auto LightingRead=Async(EAsyncExecution::ThreadPool, [] { return FThamesSurvey::Read(TEXT("Lights.json")); });
+    const bool bJsonLights=FParse::Param(FCommandLine::Get(),TEXT("THJsonLights"));
+    auto LightingRead=Async(EAsyncExecution::ThreadPool, [bJsonLights] { return FThamesLighting::Load(bJsonLights); });
     const auto Life=FS::Read(TEXT("Population.json"));
     if(!Life)return false;
     NumFrames=Life->GetIntegerField(TEXT("frames"));TickRate=24.f/Life->GetNumberField(TEXT("stride"));
@@ -258,58 +258,29 @@ bool FThamesLife::Open(UWorld* W,FThamesOptions& O)
             Lamps.Add(L);
         }
     }
-    const auto Lighting=LightingRead.Get();if(!Lighting)return false;
-    const TArray<TSharedPtr<FJsonValue>>* Planes=nullptr;
-    if(Lighting->TryGetArrayField(TEXT("displays"),Planes))
+    const double WaitStart=FPlatformTime::Seconds();
+    auto Lighting=LightingRead.Consume();
+    if(!Lighting)return false;
+    const double WaitMs=(FPlatformTime::Seconds()-WaitStart)*1000.;
+    Displays=MoveTemp(Lighting->Displays);
+    if(Lighting->bHasDisplays)
     {
-        for(const auto& Val:*Planes)
-        {
-            const auto& V=Val->AsArray();
-            if(V.Num()!=7)continue;
-            FShopPlane D;
-            D.Where=FVector(V[0]->AsNumber(),V[1]->AsNumber(),V[2]->AsNumber());
-            D.Normal=FVector(V[3]->AsNumber(),V[4]->AsNumber(),0.).GetSafeNormal();
-            D.HalfWidth=V[5]->AsNumber();
-            D.Id=V[6]->AsNumber();
-            if(D.HalfWidth>16. && !D.Normal.ContainsNaN() && !D.Where.ContainsNaN())Displays.Add(D);
-        }
         PlateTarget=LoadObject<UTextureRenderTarget2D>(nullptr,TEXT("/Game/Thames/Surfaces/RT_ShopWindow.RT_ShopWindow"));
         UE_LOG(LogTemp,Display,TEXT("THAMES_GLAZING panels=%d renderTarget=%d"),Displays.Num(),int32(PlateTarget.IsValid()));
     }
-    Lamps.Reserve(Lamps.Num()+Lighting->GetArrayField(TEXT("fixtures")).Num());
-    for(const auto& Val:Lighting->GetArrayField(TEXT("fixtures")))
+    Lamps.Reserve(Lamps.Num()+Lighting->Fixtures.Num());
+    for(auto& Spec:Lighting->Fixtures)
     {
-        auto& Item=Val->AsObject();FPractical P;
-        const FString Mode=Item->GetStringField(TEXT("kind"));
-        P.Type=(Mode==TEXT("AREA"))?1:(Mode==TEXT("SPOT"))?2:0;
-        auto C=FS::V(Item->GetArrayField(TEXT("color")));P.Colour=FLinearColor(C.X,C.Y,C.Z);
-        P.Power=Item->GetNumberField(TEXT("watts"));P.bEvening=Item->GetBoolField(TEXT("night"));
-        const FString Fixture=Item->GetStringField(TEXT("name"));
-        P.bShop=Fixture.StartsWith(TEXT("Hospitality"))||Fixture.StartsWith(TEXT("Café"))||Fixture.StartsWith(TEXT("Saloon"));
-        P.bStreet=Fixture.StartsWith(TEXT("Pavement"))||Fixture.StartsWith(TEXT("Sturgeon"))||Fixture.StartsWith(TEXT("Pier light"));
-        P.bBridge=Fixture.StartsWith(TEXT("Arch "));
-        P.bFascia=Fixture.Contains(TEXT("Red Lion"))||Fixture.Contains(TEXT("fascia"));
-        P.bSconce=Fixture.Contains(TEXT("Pub • wall"))||Fixture.Contains(TEXT("Pub • threshold"));
-        P.bArcade=P.bShop&&Fixture.Contains(TEXT("Bridge Street •"));
-        P.bLibrary=P.bShop&&!P.bArcade&&Fixture.Contains(TEXT("Bridge Street"));
-        P.bCanopy=P.bShop&&Fixture.Contains(TEXT("Arcade"));
-        P.bDisplay=P.bShop&&Fixture.Contains(TEXT("display"));
-        P.bDeepCase=P.bDisplay&&Fixture.StartsWith(TEXT("Hospitality | Embankment display |"));
-        P.bCrown=P.bShop&&Fixture.Contains(TEXT("fascia"));
-        P.bClock=Fixture.StartsWith(TEXT("Clock chamber"))||Fixture.StartsWith(TEXT("Clock & Palace"));
-        P.bPalace=P.bClock||Fixture.StartsWith(TEXT("Flood • Victoria"))||Fixture.StartsWith(TEXT("Terrace • warm"));
-        P.bWash=!P.bShop&&P.Type==1&&(P.Power>980||Fixture.Contains(TEXT("Flood"))||Fixture.StartsWith(TEXT("Façade")));
-        P.Radius=Item->GetNumberField(TEXT("radius"));P.Width=Item->GetNumberField(TEXT("w"));P.Height=Item->GetNumberField(TEXT("h"));P.Cone=Item->GetNumberField(TEXT("cone"));
-        const FVector Direction=FS::V(Item->GetArrayField(TEXT("forward")));
-        const FVector Up=FS::V(Item->GetArrayField(TEXT("up")));
-        P.Base=FTransform(FRotationMatrix::MakeFromXZ(Direction,Up).ToQuat(),FS::V(Item->GetArrayField(TEXT("at"))));
-        P.Track=Item->GetIntegerField(TEXT("track"));
+        auto& P=Lamps.AddDefaulted_GetRef();
+        static_cast<FThamesLighting::FFixture&>(P)=MoveTemp(Spec);
         // Fixtures are authored in frame-one world space. The runtime clip might
         // already be part-way through its loop, or follow a corrected lane.
         if(const FTransform* Rest=RestPoses.Find(P.Track))P.Mount=P.Base.GetRelativeTransform(*Rest);
         else P.Track=-1;
-        Lamps.Add(MoveTemp(P));
     }
+    UE_LOG(LogTemp,Display,TEXT("THAMES_LIGHT_LOAD source=%s worker_ms=%.3f wait_ms=%.3f fixtures=%d displays=%d"),
+        Lighting->bFromCache?TEXT("binary"):TEXT("json"),Lighting->LoadMs,WaitMs,Lighting->Fixtures.Num(),Displays.Num());
+    Lighting.Reset();
     bFrozen=FParse::Param(FCommandLine::Get(),TEXT("THStill"));
     FParse::Value(FCommandLine::Get(),TEXT("THTime="),Seconds);
     UE_LOG(LogTemp,Display,TEXT("THAMES_LIFE tracks=%d groups=%d lamps=%d catalogue=%d sky=%d sun=%d MPC=%d"),Tracks.Num(),Companies.Num(),Lamps.Num(),Assets.Num(),Sky.IsValid(),Sun.IsValid(),MPC.IsValid());
@@ -1131,7 +1102,7 @@ void FThamesLife::Close()
     Drivers.Reset();DriverByRoot.Reset();Crossers.Reset();
     WalkLanes.Empty();Walkers.Empty();WalkGrid.Empty();NearbyLanes.Empty();Footfalls.Empty();
     ClipView.Reset();ClipFile.Reset();
-    NearbyLamps.Empty();bLightIndexValid=false;
+    NearbyLamps.Empty();Displays.Empty();bLightIndexValid=false;
     ActiveLights.Empty();Companies.Empty();Lamps.Empty();Keys.Empty();Clips.Reset();Tracks.Reset();Deflection.Reset();
 }
 

@@ -92,17 +92,49 @@ def summarize(folder):
         raise ValueError("Cannot verify DX12")
     data["traced"] = any(f.startswith("-THProfile=") for f in flags)
     data["legacy_flag"] = "-THLegacyStreaming" in flags
+    data["json_lights_flag"] = "-THJsonLights" in flags
     data["windows"] = walk_windows(rows)
     # launch.json uses local time with an offset. UE log line timestamps use UTC.
     launch = folder / "launch.json"
     ready_line = re.search(r"\[([0-9.:-]+)\].*THAMES_READY", text)
     if not ready_line:
         raise ValueError("Missing ready marker")
+
+    def utc_stamp(stamp):
+        return dt.datetime.strptime(stamp, "%Y.%m.%d-%H.%M.%S:%f").replace(tzinfo=dt.timezone.utc)
+
+    ready_time = utc_stamp(ready_line[1])
     # Both the editor and the game can report Development. Identify the executable separately.
     config = re.search(r"LogInit: Build Configuration: (\w+)", text)
     data["configuration"] = config[1] if config else None
     data["runtime"] = "editor-game" if "-game" in flags else "unknown"
     startup = text[:ready_line.start()]
+    # Reconstruct intervals only from matching milestones in the same startup.
+    # A log interval includes concurrent work and is not a CPU profiler scope.
+    def milestone(pattern):
+        entries = re.findall(r"^\[([0-9.:-]+)\].*" + pattern, startup, re.MULTILINE)
+        if len(entries) == 1:
+            return utc_stamp(entries[0])
+
+    rhi = milestone("Creating D3D12 RHI")
+    engine = milestone("LogInit: Display: Game Engine Initialized")
+    if rhi and engine and rhi <= engine <= ready_time:
+        data["rhi_to_engine_s"] = round((engine - rhi).total_seconds(), 3)
+    load = milestone(r"LogLoad: LoadMap: /Game/Thames/Maps/PlaneWalk\b")
+    loaded = milestone(r"LogLoad: Took [\d.]+ seconds to LoadMap\(/Game/Thames/Maps/PlaneWalk\)")
+    if load and loaded and load <= loaded <= ready_time:
+        data["after_loadmap_s"] = round((ready_time - loaded).total_seconds(), 3)
+    lights = re.search(r"THAMES_LIGHT_LOAD source=(binary|json) worker_ms=(\d+(?:\.\d+)?) "
+                       r"wait_ms=(\d+(?:\.\d+)?) fixtures=(\d+) displays=(\d+)\s*$", startup, re.MULTILINE)
+    if startup.count("THAMES_LIGHT_LOAD") > 1:
+        raise ValueError("Ambiguous light measurement")
+    if lights:
+        data.update(light_source=lights[1], light_worker_ms=float(lights[2]), light_wait_ms=float(lights[3]),
+                    light_fixtures=int(lights[4]), light_displays=int(lights[5]))
+        if data["json_lights_flag"] and lights[1] != "json":
+            raise ValueError("Requested JSON light control did not run")
+    elif "THAMES_LIGHT_LOAD" in startup or data["json_lights_flag"]:
+        raise ValueError("Missing or malformed light measurement")
     # UE emits cumulative milestones. The last one is a lower bound, never a per-frame count.
     milestones = re.findall(r"LogPSOHitching: Encountered (\d+) PSO creation hitches so far", startup)
     data["pre_ready_pso_hitches_min"] = max(map(int, milestones), default=None)
@@ -119,8 +151,9 @@ def summarize(folder):
         if info.get("exitCode") != 0:
             raise ValueError("Run did not exit cleanly")
         start = dt.datetime.fromisoformat(info["start"])
-        ready_time = dt.datetime.strptime(ready_line[1], "%Y.%m.%d-%H.%M.%S:%f").replace(tzinfo=dt.timezone.utc)
         data["launch_to_ready_s"] = round((ready_time - start).total_seconds(), 2)
+        if load and start <= load <= ready_time:
+            data["launch_to_loadmap_s"] = round((load - start).total_seconds(), 3)
     ready = re.search(r"THAMES_READY t=([0-9.]+)s", text)
     if ready:
         data["meter_to_ready_s"] = float(ready[1])

@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "ThamesOptions.h"
+#include "ThamesLighting.h"
 #include "Async/MappedFileHandle.h"
 #include "ThamesLift.h"
 #include "ThamesConcourse.h"
@@ -55,16 +56,11 @@ struct FThamesLife
         double Next=0;
         bool bEye=false,bCrowd=false,bWater=false,bGull=false,bVehicle=false,bRail=false;
     };
-    struct FPractical
+    struct FPractical : FThamesLighting::FFixture
     {
-        FTransform Base,Mount;
-        FLinearColor Colour;
-        float Power=0,Radius=0,Width=0,Height=0,Cone=0;
+        FTransform Mount;
         float Score=0,Gain=1,Start=0,Target=0;
-        bool bWash=false,bShop=false,bBridge=false,bStreet=false,bFascia=false,bSconce=false,bArcade=false,bLibrary=false,bCanopy=false,bDisplay=false,bDeepCase=false,bCrown=false,bPalace=false,bClock=false;
-
-        bool bEvening=false,bShow=false;
-        int Type=0,Track=-1;
+        bool bShow=false;
         TWeakObjectPtr<ULocalLightComponent> Light;
     };
     TArray<FCompany> Companies;
@@ -153,12 +149,7 @@ struct FThamesLife
     TWeakObjectPtr<AThamesBindings> Host;
     TWeakObjectPtr<class UPlanarReflectionComponent> RiverMirror;
     void RefreshRiverMirror(const FVector& View);
-    struct FShopPlane
-    {
-        FVector Where,Normal;
-        float HalfWidth=0.f;
-        int32 Id=0;
-    };
+    using FShopPlane=FThamesLighting::FShopPlane;
     TArray<FShopPlane> Displays;
     TWeakObjectPtr<class USceneCaptureComponent2D> PlateView;
     TWeakObjectPtr<class UTextureRenderTarget2D> PlateTarget;
