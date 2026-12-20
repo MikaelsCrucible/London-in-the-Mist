@@ -29,7 +29,7 @@ bool FThamesKensington::Open()
         {TEXT("女王塔草坪"),TEXT("Queen’s Lawn"),TEXT("校园 · 草坪"),TEXT("Imperial College London, South Kensington"),
          TEXT("草坪旁可近看女王塔基座和台阶。"),TEXT("Queens Tower Queen's Lawn 女王塔 IC"),TEXT("Queens%20Tower%20Imperial"),TEXT(""),1,0,0,0,0,0},
         {TEXT("南肯辛顿站入口"),TEXT("South Kensington Station"),TEXT("交通 · 地铁站"),TEXT("Thurloe Street, South Kensington"),
-         TEXT("穿过拱廊可进入售票大厅，再沿楼梯或静止的扶梯下到站台。"),TEXT("South Ken 南肯 地铁 Tube Arcade"),TEXT("South%20Kensington%20Station"),TEXT(""),1,0,0,0,0,0},
+         TEXT("穿过拱廊进入售票大厅，沿楼梯下到 1、2 号站台，按 E 乘地铁前往威斯敏斯特站。"),TEXT("South Ken 南肯 地铁 Tube Arcade"),TEXT("South%20Kensington%20Station"),TEXT(""),1,0,0,0,0,0},
         {TEXT("展览路"),TEXT("Exhibition Road"),TEXT("街景 · 博物馆区"),TEXT("South Kensington, London"),
          TEXT("向北通往帝国理工校园，向南可到南肯辛顿站。"),TEXT("博物馆 Museum South Ken"),TEXT("Exhibition%20Road"),TEXT(""),1,0,0,0,0,0},
         {TEXT("阿尔伯特纪念碑"),TEXT("Albert Memorial"),TEXT("地标 · 纪念碑"),TEXT("Kensington Gardens, London"),
@@ -41,7 +41,7 @@ bool FThamesKensington::Open()
         {TEXT("怀特利百货旧址"),TEXT("The Whiteley"),TEXT("建筑 · 街景"),TEXT("Queensway, Bayswater"),
          TEXT("从女王道一侧观看建筑立面和街角。"),TEXT("Whiteleys W2 贝斯沃特"),TEXT("The%20Whiteley%20Queensway"),TEXT(""),1,0,0,0,0,0},
         {TEXT("皮卡迪利线西行站台"),TEXT("Piccadilly · Westbound"),TEXT("交通 · 地下站台"),TEXT("South Kensington Station"),
-         TEXT("可沿站内通道步行回到地面。暂未开放乘车。"),TEXT("皮卡迪利线 南肯 地铁 Underground Platform"),TEXT("South%20Kensington%20Station"),TEXT(""),1,0,0,0,0,0}
+         TEXT("此层未开放乘车。沿站内通道返回大厅，前往 1、2 号站台可乘地铁去威斯敏斯特站。"),TEXT("皮卡迪利线 南肯 地铁 Underground Platform"),TEXT("South%20Kensington%20Station"),TEXT(""),1,0,0,0,0,0}
     };
     static_assert(UE_ARRAY_COUNT(Places)==Count);
     for(const auto& It:Doc->GetArrayField(TEXT("stops")))
@@ -138,6 +138,16 @@ void FThamesKensington::FCell::Release()
     if(Ticket)Ticket->CancelHandle();
     Ticket.Reset();
     Broken=false;
+}
+
+bool FThamesKensington::HasCellResources() const
+{
+    for(const auto& Cell:Cells)
+    {
+        if(Cell.Ticket||!Cell.Parts.IsEmpty())return true;
+        for(const auto& Lamp:Cell.Lamps)if(Lamp.Light.IsValid())return true;
+    }
+    return false;
 }
 
 FThamesKensington::~FThamesKensington()

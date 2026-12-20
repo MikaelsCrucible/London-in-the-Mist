@@ -11,6 +11,7 @@
 #include "InputCoreTypes.h"
 #include "ThamesInterface.h"
 #include "ThamesLocalGuide.h"
+#include "ThamesTube.h"
 #include "ThamesWalker.generated.h"
 
 UCLASS()
@@ -62,6 +63,8 @@ private:
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> WestChart;
     bool bWestPage=false;
     int32 WestTrial=0;
+    bool bTubeTransfer=false;
+    const ThamesTube::FStop* TubeDestination() const;
     int32 PlaceCount() const;
     bool ValidPlace(int32 ID) const;
     const ThamesLocalGuide::FEntry* GuideEntry(int32 ID) const;

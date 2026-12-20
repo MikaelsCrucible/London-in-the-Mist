@@ -15,7 +15,13 @@ void AThamesHUD::DrawHUD()
     Super::DrawHUD();
     if(!Canvas||!PlayerOwner)return;
     AThamesWalker* P=Cast<AThamesWalker>(PlayerOwner->GetPawn());
-    if(!P||P->bNoHud||P->bPendingShot)return;
+    if(!P)return;
+    if(P->bTubeTransfer)
+    {
+        DrawRect(FLinearColor::Black,0,0,Canvas->SizeX,Canvas->SizeY);
+        return;
+    }
+    if(P->bNoHud||P->bPendingShot)return;
     const float W=Canvas->SizeX,H=Canvas->SizeY;
     const float S=FMath::Min(W/1650.f,H/985.f);
     if(S<=0)return;

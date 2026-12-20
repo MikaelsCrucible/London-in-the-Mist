@@ -25,6 +25,7 @@ struct FThamesKensington
     bool Open();
     void Update(AActor* Host,const FVector& Feet,bool Waiting,float Delta,int32 Weather);
     bool Ready=true,Failed=false;
+    bool HasCellResources() const;
     ~FThamesKensington();
 
 private:

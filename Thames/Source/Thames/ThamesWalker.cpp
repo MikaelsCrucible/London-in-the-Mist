@@ -203,6 +203,7 @@ void AThamesWalker::Preload(const FVector& P,bool bRequireGround)
 {
     if(Riding())Leave(false);
     StopJump();
+    bTubeTransfer=false;
     bStop=false;bWaiting=true;bStand=bRequireGround;bStreaming=true;TravelTimer=0;WaitTicks=0;
     Steady=0;LandingWait=0;Speed=TravelDirection=FVector::ZeroVector;
     LatchedSpeed=0;
@@ -232,6 +233,13 @@ void AThamesWalker::IsReady(float Delta)
     if(bStreaming||!Life.Ready())
     {
         Steady=0;
+        if(bTubeTransfer)
+        {
+            if(TravelTimer<45.f)return;
+            UE_LOG(LogTemp,Error,TEXT("Tube streaming timed out at %s"),*Feet.ToString());
+            if(bBatch){GroundMiss++;FinishTest(false);return;}
+            Visit(0);Notify(TEXT("地铁站未就绪，已返回金禧步行桥"),5);return;
+        }
         if(TravelTimer<19)return;
     }
     Steady+=Delta;
@@ -247,9 +255,9 @@ void AThamesWalker::IsReady(float Delta)
                 UE_LOG(LogTemp,Error,TEXT("THAMES_FOOT_TEST unsafe arrival %s"),*Feet.ToString());
                 GroundMiss++;FinishTest(false);return;
             }
-            if(West)
+            if(West||bTubeTransfer)
             {
-                UE_LOG(LogTemp,Error,TEXT("Kensington unsafe arrival at %s"),*Feet.ToString());
+                UE_LOG(LogTemp,Error,TEXT("Unsafe district arrival at %s"),*Feet.ToString());
                 if(bBatch){GroundMiss++;FinishTest(false);return;}
                 Visit(0);Notify(TEXT("落脚处无法站立，已返回金禧步行桥"),5);return;
             }
@@ -272,6 +280,7 @@ void AThamesWalker::IsReady(float Delta)
             Feet=Contact;LastGood=Feet;LastGoodView=Look;CurrentEye=Feet.Z+EyeHeight;Body=Feet;
         }
     }
+    bTubeTransfer=false;
     bWaiting=false;FadeTime=bBatch?0:.43f;
     SetRouteStatus(TEXT("READY"));
 }
@@ -500,6 +509,7 @@ void AThamesWalker::UpdateInput(APlayerController* PC,float Delta)
 {
     if((bNoHud||bBatch)&&!bKeyTest&&!bPanelTest&&!bRehearsal)return;
     auto Down=[PC](FKey K){return PC->IsInputKeyDown(K);};
+    if(bTubeTransfer)return;
     if(bAtlas){MapKeys(PC);return;}
     if(UI.bTitle&&bWaiting)return;
     SampleInterface(PC);

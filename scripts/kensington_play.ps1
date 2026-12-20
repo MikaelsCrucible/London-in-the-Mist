@@ -7,7 +7,7 @@ param(
     [switch]$Play,
     [switch]$Package,
     [switch]$FullWalk,
-    [string]$Stage='Kensington_v2'
+    [string]$Stage='Kensington_v3'
 )
 if($Archive){$Archive=(Resolve-Path -LiteralPath $Archive -ErrorAction Stop).Path}
 if($BaseProject){$BaseProject=(Resolve-Path -LiteralPath $BaseProject -ErrorAction Stop).Path}
@@ -70,6 +70,12 @@ function Confirm-KensingtonTravel([string]$TrialName) {
     $File=Join-Path $Root "captures\$TrialName\engine.log"
     $Passes=@(Select-String -LiteralPath $File -Pattern 'THAMES_WEST stop=(\d+) pass=1 ')
     if($Passes.Count -ne 10){throw "Missing verified destinations in $File"}
+    $Tube=@(Select-String -LiteralPath $File -Pattern 'THAMES_TUBE stage=(\d+) pass=1 cells=(\d+) ')
+    if($Tube.Count -ne 3){throw "Missing Tube round trip in $File"}
+    for($i=0;$i -lt 3;$i++){
+        $Row=$Tube[$i].Matches[0].Groups
+        if([int]($Row[1].Value) -ne $i -or [int]($Row[2].Value) -ne ($i % 2)){throw "Unexpected Tube stage or cell state in $File"}
+    }
     for($i=0;$i -lt 10;$i++){
         if([int]($Passes[$i].Matches[0].Groups[1].Value) -ne ($i+1)){throw "Unexpected trial order in $File"}
     }

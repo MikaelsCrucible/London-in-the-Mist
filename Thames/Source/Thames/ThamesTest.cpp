@@ -248,6 +248,26 @@ void AThamesWalker::TestFrame(float Delta)
         WaitFrames=0;
         auto* PC=Cast<APlayerController>(Controller);
         if(!PC){FinishTest(false);return;}
+        // After the map round trip, start at the gates and take the same
+        // interaction as E twice. Check arrival before issuing the next leg.
+        const int32 TubeStage=WestTrial-FThamesKensington::Count-2;
+        if(TubeStage>=0)
+        {
+            const bool Platform=TubeStage==1;
+            const auto& Stop=Platform?ThamesTube::SouthKensington:ThamesTube::Westminster;
+            const auto* To=Platform?&ThamesTube::Westminster:&ThamesTube::SouthKensington;
+            const bool Resident=Kensington->HasCellResources();
+            FVector Ground,Next;
+            const bool Pass=!bTubeTransfer&&Kensington->Ready&&Resident==Platform&&
+                FVector::Dist(Feet,FVector(Stop.X,Stop.Y,Stop.Z))<28.04&&
+                Floor(Feet,Ground)&&CanStand(Ground)&&Step(Feet,FRotator(0.,Stop.Yaw,0.).Vector()*9.,Next)&&
+                TubeDestination()==To&&Interaction().StartsWith(TEXT("E "));
+            UE_LOG(LogTemp,Display,TEXT("THAMES_TUBE stage=%d pass=%d cells=%d at=%s"),TubeStage,Pass,Resident,*Feet.ToString());
+            if(!Pass||TubeStage==2){FinishTest(Pass);return;}
+            if(!Use()||!bTubeTransfer||!bWaiting||TubeDestination()){FinishTest(false);return;}
+            ++WestTrial;
+            return;
+        }
         if(WestTrial>0)
         {
             const bool Back=WestTrial>FThamesKensington::Count;
@@ -262,7 +282,14 @@ void AThamesWalker::TestFrame(float Delta)
                     Pass=Step(Feet,FRotator(0,Direction*45.,0).Vector()*9.,Next);
             }
             UE_LOG(LogTemp,Display,TEXT("THAMES_WEST stop=%d pass=%d at=%s"),WestTrial,Pass,*Feet.ToString());
-            if(!Pass||Back){FinishTest(Pass);return;}
+            if(!Pass){FinishTest(false);return;}
+            if(Back)
+            {
+                const auto& Gate=ThamesTube::Westminster;
+                Preload(FVector(Gate.X,Gate.Y,Gate.Z),true);
+                ++WestTrial;
+                return;
+            }
         }
         const bool ReturnTrip=WestTrial==FThamesKensington::Count;
         const int32 Destination=ReturnTrip?0:ThamesLocalGuide::GalleryCount+WestTrial;
