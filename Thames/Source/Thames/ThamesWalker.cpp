@@ -92,6 +92,7 @@ void AThamesWalker::Initialise(APlayerController* PC)
         if(!WestChart)Kensington.Reset();
         else
         {
+            if(!Life.OpenWestStreets())UE_LOG(LogTemp,Warning,TEXT("THAMES_WEST_LIFE catalogue missing or invalid"));
             // Append only after the entire optional sheet loads. Original route IDs stay stable.
             for(auto& Guide:Kensington->Guides)
             {

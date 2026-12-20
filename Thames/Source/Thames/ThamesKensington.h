@@ -50,6 +50,14 @@ private:
         void Release();
         bool Register(AActor* Host);
     };
+    struct FBackdropSlot
+    {
+        TWeakObjectPtr<UStaticMeshComponent> Mesh;
+        int32 Index=0;
+    };
+    TArray<FBackdropSlot> Backdrop;
+    bool MaskBackdrop(AActor* Host);
+    void RestoreBackdrop();
     TArray<FCell> Cells;
     float Next=0;
     bool Active=false;

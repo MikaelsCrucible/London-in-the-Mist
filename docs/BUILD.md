@@ -2,9 +2,9 @@
 
 本版对应 UE 地图 `/Game/Thames/Maps/PlaneWalk`。项目内部模块一直沿用 `Thames`，改动模块名或挪动地图会破坏资产引用。下载请使用 [v1.0.0 发行页](https://github.com/hyh-1107/London-in-the-Mist/releases/tag/v1.0.0)。[附件 SHA-256](SHA256SUMS.txt) 可用于检查下载是否完整。
 
-## 肯辛顿与滑铲整合版 v4
+## 肯辛顿与滑铲整合版 v5
 
-首次运行先准备下文的 1.0 基础内容和插件，再按[肯辛顿构建与实测流程](KENSINGTON_PLAY.md)在独立目录执行 `scripts/kensington_play.ps1`。v2 数据包包含分区底图和导览数据。脚本编译编辑器、导入分块，测试跨区搜索、收藏、图钉和列表选中、原版「前往」及河岸往返。整合版继续使用 Forge v2 数据，并在烘焙新区前刷新 M_Avatar 的滑铲姿势。十处地图落点通过后，再验证 Westminster 闸机与南肯浅层站台的 E 键交互、落脚和肯辛顿分块释放。最后用 `kensington_slide.cues` 从闸机前往站台，在滑铲过程中再次乘车，检查返回后的速度、站姿与资源释放。Mac 已完成离线导出和回读。Windows 已通过编辑器游戏模式的落点、跨区往返和站台滑铲检查，Win64 Shipping 已打包，独立版待实测。
+首次运行先准备下文的 1.0 基础内容和插件，再按[肯辛顿构建与实测流程](KENSINGTON_PLAY.md)在独立目录执行 `scripts/kensington_play.ps1`。Forge v3 数据包包含分区底图、导览和人车路线。脚本编译编辑器、导入分块，测试跨区搜索、收藏、图钉和列表选中、原版「前往」及河岸往返。整合版在烘焙新区前刷新 M_Avatar 的滑铲姿势。十处地图落点通过后，再验证 Westminster 闸机与南肯浅层站台的 E 键交互、落脚和肯辛顿分块释放。最后用 `kensington_slide.cues` 从闸机前往站台，在滑铲过程中再次乘车，检查返回后的速度、站姿与资源释放。Mac 已完成离线导出和回读。Windows 仅构建过 v4。v5 需要重新烘焙、编译和实机验收，尤其要检查叠加原版远景后的站内画面。
 
 ## 在 Windows 上游玩已发布的 1.0
 
@@ -76,7 +76,7 @@ $Out = Join-Path (Get-Location) 'captures\FirstPerson'
 & "$env:LONDON_UE_ENGINE\Binaries\Win64\UnrealEditor.exe" $Project /Game/Thames/Maps/PlaneWalk -game -SurveyTest -THFirst "-THRehearse=$Cues" "-THFolder=$Out" -THLimit=60 -windowed -ResX=1600 -ResY=900 -log
 ```
 
-检查输出目录中的 `body.csv` 和 `finish.json`，在启用日志的版本中确认 `THAMES_BODY` 各项均有 `pass=1`，再查看输出目录中的 `W1_C0901.png` 至 `W1_C0917.png`。自动检查覆盖组件可见性、动画权重与第一人称碰撞设置。截图需人工确认手脚交替、无头部遮挡、切换时没有重影，实机还要核对脚步声。将 `$Cues` 换为 [slide_jump.cues](../scripts/slide_jump.cues)，选用另一个输出目录重跑，可检查滑铲中起跳和空中再次点按 Ctrl。检查 `air` 行的 `active` 为 0，落地后恢复站姿。无需重建地图、重烘动作贴图或增加插件。主游戏的 Windows Shipping 已重新构建，实际坡道表现待实测。
+检查输出目录中的 `body.csv` 和 `finish.json`，在启用日志的版本中确认 `THAMES_BODY` 各项均有 `pass=1`，再查看输出目录中的 `W1_C0901.png` 至 `W1_C0917.png`。自动检查覆盖组件可见性、动画权重与第一人称碰撞设置。截图需人工确认手脚交替、无头部遮挡、切换时没有重影，实机还要核对脚步声。将 `$Cues` 换为 [slide_jump.cues](../scripts/slide_jump.cues)，选用另一个输出目录重跑，可检查滑铲中起跳和空中再次点按 Ctrl。检查 `air` 行的 `active` 为 0，落地后恢复站姿。无需重建地图、重烘动作贴图或增加插件。上一份 Windows Shipping 为 v4，尚未包含 v5 的提速与缩距调整。
 
 ## 在 Blender 中编辑
 

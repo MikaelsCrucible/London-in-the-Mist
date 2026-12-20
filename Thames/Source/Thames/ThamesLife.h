@@ -130,6 +130,17 @@ struct FThamesLife
     TMap<FIntPoint,TArray<int32>> WalkGrid;
     FIntPoint WalkerCell=FIntPoint(MAX_int32,MAX_int32);
     bool OpenPavements(int32 Expected);
+    struct FWestRoad
+    {
+        TArray<FVector3f> Path;
+        double Hz=0,Phase=0;
+        int32 Cars=0;
+    };
+    TArray<FWestRoad> WestRoads;
+    TArray<FTransform> WestCars;
+    int32 WestFirstLane=MAX_int32,WestFirstCompany=INDEX_NONE;
+    bool OpenWestStreets();
+    void StepWestCars(const FVector& Camera,float Delta);
     TMap<int32,FVector> Grips;
     void StepPavements(const FVector& Camera,float Delta);
     int32 OnPavement=0;

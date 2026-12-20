@@ -7,17 +7,17 @@ param(
     [switch]$Play,
     [switch]$Package,
     [switch]$FullWalk,
-    [string]$Stage='Kensington_v4'
+    [string]$Stage='Kensington_v5'
 )
 if($Archive){$Archive=(Resolve-Path -LiteralPath $Archive -ErrorAction Stop).Path}
 if($BaseProject){$BaseProject=(Resolve-Path -LiteralPath $BaseProject -ErrorAction Stop).Path}
 . "$PSScriptRoot\settings.ps1"
 Confirm-ThamesGraphicsSlot
 if(!(Test-Path -LiteralPath $Editor)){throw 'Set LONDON_UE_ENGINE to the UE 5.8 Engine directory.'}
-if(!$Archive){$Archive="$Root\reports\Kensington-Forge-v2.zip"}
-$Expected='4fac08b5e1c192ca62911282c79c72f7d063915fbd7a9a581be812befdb70127'
+if(!$Archive){$Archive="$Root\reports\Kensington-Forge-v3.zip"}
+$Expected='482c78343ca28ef5e5c8b94f358bd0a472b8991f7b9162c7684c2a75bd225e93'
 if((Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash -ne $Expected){
-    throw 'Kensington-Forge-v2.zip does not match this revision.'
+    throw 'Kensington-Forge-v3.zip does not match this revision.'
 }
 if($BaseProject){
     if($BaseProject -eq $Root){throw 'Choose a separate source checkout.'}
@@ -43,11 +43,11 @@ if($Package -and (Test-Path -LiteralPath "$Root\packages\$Stage\Windows\Thames.e
 Expand-Archive -LiteralPath $Archive -DestinationPath "$Root\build" -Force
 $Data="$Root\build\kensington"
 $Meshes=(Get-Content -Raw -LiteralPath "$Data\geometry.json" -Encoding UTF8 | ConvertFrom-Json).meshes
-if($Meshes.Count -ne 777){throw 'Incomplete district input.'}
+if($Meshes.Count -ne 779){throw 'Incomplete district input.'}
 & "$PSScriptRoot\compile.ps1" -Target ThamesEditor
 if($LASTEXITCODE){throw 'ThamesEditor build failed.'}
 # The 1.0 avatar material can walk but does not contain the slide pose.
-& "$PSScriptRoot\editor.ps1" 'WestAvatar' '-run=SurveyBake' '-Pass=Shaders' '-Only=Avatar' '-AllowCommandletRendering' '-CoreLimit=4'
+& "$PSScriptRoot\editor.ps1" 'WestAvatar' '-run=SurveyBake' '-Pass=Shaders' '-Only=Avatar' '-AllowCommandletRendering'
 $AvatarLog="$Root\logs\WestAvatar.log"
 if($LASTEXITCODE -or !(Test-Path -LiteralPath $AvatarLog) -or
    !(Select-String -LiteralPath $AvatarLog -Pattern 'Pass Shaders result 1') -or
@@ -65,17 +65,24 @@ $Assets="$Root\Thames\Content\Kensington"
 foreach($Mesh in $Meshes){
     if(!(Test-Path -LiteralPath "$Assets\Mesh\$($Mesh.id).uasset")){throw "Missing $($Mesh.id)"}
 }
-foreach($Name in @('T_Finish','T_Normal','T_Chart','M_Window','M_Street')){
+foreach($Name in @('T_Finish','T_Normal','T_Chart','M_Window','M_Street','M_WestHorizon','M_WestSolid','M_WestFabric','M_WestTide')){
     if(!(Test-Path -LiteralPath "$Assets\$Name.uasset")){throw "Missing $Name"}
 }
 $Index="$Root\Thames\Content\KensingtonData"
 $null=New-Item -ItemType Directory -Force -Path $Index
 Copy-Item -LiteralPath "$Data\district.json" -Destination $Index -Force
+Copy-Item -LiteralPath "$Data\streets.bin" -Destination $Index -Force
 
 # Run the same arrival check before and after cooking. A missing index must fail.
 $Tag=Get-Date -Format 'yyyyMMdd_HHmmss'
 function Confirm-KensingtonTravel([string]$TrialName) {
     $File=Join-Path $Root "captures\$TrialName\engine.log"
+    if(!(Select-String -LiteralPath $File -Pattern 'THAMES_WEST_LIFE circuits=3 cars=27 people=8019\b')){
+        throw "Missing Kensington street population in $File"
+    }
+    if(!(Select-String -LiteralPath $File -Pattern 'THAMES_WEST_BACKDROP slots=[1-9]\d* walls=[1-9]\d* water=[1-9]\d*')){
+        throw "Missing Kensington wall or water overrides in $File"
+    }
     $Passes=@(Select-String -LiteralPath $File -Pattern 'THAMES_WEST stop=(\d+) pass=1 ')
     if($Passes.Count -ne 10){throw "Missing verified destinations in $File"}
     $Tube=@(Select-String -LiteralPath $File -Pattern 'THAMES_TUBE stage=(\d+) pass=1 cells=(\d+) ')

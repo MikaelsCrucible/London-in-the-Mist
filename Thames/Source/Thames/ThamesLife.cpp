@@ -691,13 +691,14 @@ void FThamesLife::StepPopulation(const FVector& Eye,float Delta)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Thames_Timetables);
     NumLive=0;Pending=0;NumGroups=0;
-    if(Settings->bNoLife)return;
+    if(Settings->bNoLife){WestCars.Reset();return;}
     for(auto& C:Companies)
     {
         C.Selection.Reset();C.Current.Reset();
         C.PavementNearest=DBL_MAX;C.bPavement=false;
     }
     if(!Settings->bIsolatePeople)StepPavements(Eye,Delta);
+    StepWestCars(Eye,bFrozen?0.f:Delta);
     StepLocal(bFrozen?0.:double(Delta),Eye);
     // A frame-local queue cannot retain stale UObject pointers after a teleport.
     struct FRequest { FCompany* Company; double DistanceSq; bool bVisible; };
@@ -1219,6 +1220,7 @@ void FThamesLife::Close()
         UE_LOG(LogTemp,Display,TEXT("THAMES_SERVICE samples=%d mean_drivers=%.1f mean_enabled_drivers=%.1f mean_walkers=%.1f distant_changes=%d"),
             TrafficSamples,GreenCarSum/TrafficSamples,ActiveCarSum/TrafficSamples,ActiveFootSum/TrafficSamples,TrafficSwitches);
     Drivers.Reset();DriverByRoot.Reset();Crossers.Reset();
+    WestRoads.Empty();WestCars.Empty();WestFirstLane=MAX_int32;WestFirstCompany=INDEX_NONE;
     WalkLanes.Empty();Walkers.Empty();WalkGrid.Empty();NearbyLanes.Empty();Footfalls.Empty();
     ClipView.Reset();ClipFile.Reset();
     Curves.Empty();Poses.Empty();ClipBytes=VerifiedKeys=0;

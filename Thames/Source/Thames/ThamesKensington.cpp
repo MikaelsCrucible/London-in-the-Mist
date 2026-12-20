@@ -6,6 +6,8 @@
 #include "Engine/AssetManager.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "Materials/MaterialInterface.h"
 #include "GameFramework/Actor.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/JsonReader.h"
@@ -150,8 +152,58 @@ bool FThamesKensington::HasCellResources() const
     return false;
 }
 
+bool FThamesKensington::MaskBackdrop(AActor* Host)
+{
+    // The non-spatial backdrop survives both World Partition streaming and Tube travel.
+    // Change only authored, unoverridden slots on the overlapping background tiles.
+    TMap<FName,UMaterialInterface*> Replacement;
+    for(const TCHAR* Kind:{TEXT("Horizon"),TEXT("Solid"),TEXT("Fabric"),TEXT("Tide")})
+    {
+        const FString Path=FString::Printf(TEXT("/Game/Kensington/M_West%s.M_West%s"),Kind,Kind);
+        auto* Material=LoadObject<UMaterialInterface>(nullptr,*Path);
+        if(!Material)return false;
+        Replacement.Add(FName(*FString::Printf(TEXT("M_%s"),Kind)),Material);
+    }
+    const FBox Area(FVector(-153600,-524800,-100000),FVector(153600,-215000,100000));
+    int32 Walls=0,Water=0;
+    for(TActorIterator<AThamesDistrict> It(Host->GetWorld());It;++It)
+    {
+        if(It->Layer!=TEXT("Horizon")&&It->Layer!=TEXT("Base"))continue;
+        if(!Area.Intersect(It->GetComponentsBoundingBox(true)))continue;
+        TInlineComponentArray<UStaticMeshComponent*> Parts(*It);
+        for(auto* Mesh:Parts)
+        {
+            auto* Asset=Mesh->GetStaticMesh();
+            if(!Asset)continue;
+            for(int32 I=0;I<Mesh->GetNumMaterials();++I)
+            {
+                auto* Original=Mesh->GetMaterial(I);
+                if(!Original||Original!=Asset->GetMaterial(I))continue;
+                auto* Material=Replacement.FindRef(Original->GetFName());
+                if(!Material)continue;
+                Mesh->SetMaterial(I,Material);
+                if(Mesh->GetMaterial(I)!=Material)continue;
+                if(Original->GetFName()==TEXT("M_Horizon"))++Walls;
+                if(Original->GetFName()==TEXT("M_Tide"))++Water;
+                auto& Slot=Backdrop.AddDefaulted_GetRef();
+                Slot.Mesh=Mesh;Slot.Index=I;
+            }
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("THAMES_WEST_BACKDROP slots=%d walls=%d water=%d"),Backdrop.Num(),Walls,Water);
+    return true;
+}
+
+void FThamesKensington::RestoreBackdrop()
+{
+    for(const auto& Slot:Backdrop)
+        if(auto* Mesh=Slot.Mesh.Get())Mesh->SetMaterial(Slot.Index,nullptr);
+    Backdrop.Reset();
+}
+
 FThamesKensington::~FThamesKensington()
 {
+    RestoreBackdrop();
     for(auto& C:Cells)C.Release();
 }
 
@@ -226,14 +278,15 @@ void FThamesKensington::Update(AActor* Host,const FVector& Feet,bool Waiting,flo
 {
     if(!West(Feet))
     {
-        if(Active)for(auto& C:Cells)C.Release();
+        if(Active){RestoreBackdrop();for(auto& C:Cells)C.Release();}
         Next=0;Active=Failed=false;Ready=true;
         return;
     }
     if(!Waiting&&(Next-=Delta)>0)return;
-    Active=true;Next=.08f;
+    Next=.08f;
     Ready=true;Failed=false;
-    if(!Host){Ready=false;Failed=true;return;}
+    if(!Host||(!Active&&!MaskBackdrop(Host))){Ready=false;Failed=true;return;}
+    Active=true;
     const FVector2D P(Feet);
     int32 Loading=0,Registered=0;
     TArray<TPair<double,int32>> Queue;

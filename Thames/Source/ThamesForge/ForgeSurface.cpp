@@ -3,6 +3,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionCustom.h"
 #include "Materials/MaterialExpressionCameraVectorWS.h"
+#include "Materials/MaterialExpressionCameraPositionWS.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
 #include "Materials/MaterialExpressionPreSkinnedPosition.h"
@@ -134,10 +135,10 @@ struct FWorkshop
         P.OutputName=Pin;P.OutputType=As;
     }
     bool Is(const TCHAR* Id) const {return Kind.Equals(Id);}
-    bool Populate(const FString& K)
+    bool Populate(const FString& K,bool West=false)
     {
         Kind=K;
-        const FString Path=Surfaces+TEXT("M_")+K;
+        const FString Path=West?FString(TEXT("/Game/Kensington/M_West"))+K:Surfaces+TEXT("M_")+K;
         UE_LOG(LogThamesForge,Display,TEXT("Surface %s"),*Path);
         M=Create<UMaterial>(Path);
         M->PreEditChange(nullptr);
@@ -317,6 +318,20 @@ struct FWorkshop
                 else Output(MP_WorldPositionOffset,V);
             }
         }
+        if(West)
+        {
+            // The background shell is always resident. Cut only the surveyed area
+            // within the local streaming radius, keeping the distant city intact.
+            M->BlendMode=BLEND_Masked;
+            FString Cut;
+            if(!FFileHelper::LoadFileToString(Cut,*File(TEXT("scripts/shaders/WestCoverage.hlsl"))))return false;
+            auto* Mask=BeginCode(TEXT("Kensington coverage"),Cut,-300,1510);
+            Mask->OutputType=CMOT_Float1;
+            Link(Mask,TEXT("WorldCm"),Point(-780,1510));
+            Link(Mask,TEXT("ViewCm"),Node<UMaterialExpressionCameraPositionWS>(-780,1730));
+            Mask->RebuildOutputs();
+            Output(MP_OpacityMask,Mask);
+        }
         M->PostEditChange();
         return Save(M);
     }
@@ -326,6 +341,16 @@ struct FWorkshop
 bool BakeKensingtonSurfaces()
 {
     const FString Folder=TEXT("/Game/Kensington/");
+    FWorkshop Background;
+    Background.Collection=Get<UMaterialParameterCollection>(SystemPath);
+    FString Architecture;
+    if(!Background.Collection||
+       !FFileHelper::LoadFileToString(Background.SurfaceCode,*File(TEXT("scripts/shaders/Surface.hlsl")))||
+       !FFileHelper::LoadFileToString(Background.MotionCode,*File(TEXT("scripts/shaders/Displace.hlsl")))||
+       !FFileHelper::LoadFileToString(Architecture,*File(TEXT("scripts/shaders/Architecture.hlsl"))))return false;
+    Background.SurfaceCode.ReplaceInline(TEXT("// @Architecture"),*Architecture,ESearchCase::CaseSensitive);
+    for(const TCHAR* Name:{TEXT("Horizon"),TEXT("Solid"),TEXT("Fabric"),TEXT("Tide")})
+        if(!Background.Populate(Name,true))return false;
     for(const FString& Name:{FString(TEXT("Finish")),FString(TEXT("Normal")),FString(TEXT("Chart"))})
     {
         const bool Chart=Name==TEXT("Chart"),Normal=Name==TEXT("Normal");
@@ -361,24 +386,30 @@ bool BakeKensingtonSurfaces()
         M->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes,true);
         M->SetUsageByFlag(MATUSAGE_Nanite,!Window);
         // UV0 carries repeat counts. UV1/2 hold linear paint RGB and the finish code.
-        const FString Body=TEXT(
+        FString Body=TEXT(
             "float3 paint=float3(Tint,Finish.x); float code=Finish.y;\n"
             "Grain=float3(0,0,1); Glow=0; Metal=0; Alpha=0.29; Rough=0.65;\n"
             "#ifdef TH_Window\n"
             "Rough=0.13; return paint;\n"
             "#else\n"
+            "bool road=code>100.; if(road)code-=100.;\n"
             "float i=max(0,round(code)-1); float2 cell=float2(fmod(i,8),floor(i/8));\n"
             "float2 st=(cell+0.008+frac(UV)*0.984)/8;\n"
             "float2 dx=ddx(UV)*0.123, dy=ddy(UV)*0.123;\n"
             "if(code>0){float4 v=Texture2DSampleGrad(Atlas,AtlasSampler,st,dx,dy);\n"
             "float3 n=Texture2DSampleGrad(Detail,DetailSampler,st,dx,dy).rgb*2-1;\n"
             "Grain=normalize(float3(n.xy*0.8,max(0.3,n.z))); Rough=v.a; paint=v.rgb;}\n"
-            "else if(code<=-20){Glow=paint*(-code-20);}\n"
+            "else if(code < -39){Rough=.54;} else if(code<=-20){Glow=paint*(-code-20);}\n"
             "else {Rough=frac(-code); Metal=(floor(-code)-1)*0.1;}\n"
+            "// @Paving\n"
             "return paint;\n"
             "#endif\n");
+        FString Paving;
+        if(!FFileHelper::LoadFileToString(Paving,*File(TEXT("scripts/shaders/WestPaving.hlsl"))))return false;
+        Body.ReplaceInline(TEXT("// @Paving"),*Paving,ESearchCase::CaseSensitive);
         auto* Pixel=W.BeginCode(TEXT("Kensington finishes"),Body,-380,0);
         W.Link(Pixel,TEXT("UV"),W.UV(0,-1000,0));
+        W.Link(Pixel,TEXT("WorldCm"),W.Point(-1100,-180));
         W.Link(Pixel,TEXT("Tint"),W.UV(1,-1000,150));
         W.Link(Pixel,TEXT("Finish"),W.UV(2,-1000,300));
         for(bool Normal:{false,true})

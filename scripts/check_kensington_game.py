@@ -10,6 +10,63 @@ from mathutils import Vector
 import numpy as np
 
 
+def check_streets(base,manifest):
+    paths=[]
+    with (base/'streets.bin').open('rb') as f:
+        magic,count=struct.unpack('<4sI',f.read(8))
+        assert magic==b'KST1' and 0<count<=5000
+        for i in range(count):
+            car,n,people,hz=struct.unpack('<IIIf',f.read(16))
+            assert car in (0,1) and 8<=n<=8192 and 0<people<=64 and 0<hz<.4
+            p=np.fromfile(f,'<f4',n*3).reshape(n,3)
+            assert np.isfinite(p).all() and p[:,1].max()<-200000 and p[:,1].min()>-540000
+            assert abs(p[:,0]).max()<160000 and abs(p[:,2]).max()<6000
+            step=np.linalg.norm(np.roll(p,-1,axis=0)-p,axis=1)
+            assert step.max()<130 and abs(step.sum()*hz-(630 if car else 124))<.1
+            if not car:
+                assert np.linalg.norm(p[:,:2]-p[:,:2].mean(0),axis=1).max()<4800
+            paths.append((car,p,people))
+        assert not f.read(1)
+    assert sum(car for car,_,_ in paths)==3
+    assert sum(k for c,_,k in paths if c)==27
+    assert sum(k for c,_,k in paths if not c)==8019
+    for i in (0,2,3,6):
+        for motor in (0,1):
+            assert any(np.linalg.norm(p-manifest['stops'][i][:3],axis=1).min()<5000
+                       for car,p,_ in paths if car==motor)
+    print('Street circuits',count,'people',sum(k for c,_,k in paths if not c),
+          'cars',sum(k for c,_,k in paths if c),flush=True)
+
+
+def check_sight(base,manifest):
+    points,indices=[],[]
+    for cell in manifest['cells']:
+        if np.linalg.norm(np.subtract(cell['origin'][:2],[-117000,-361000]))>26000:continue
+        raw=(base/'mesh'/('View'+cell['id']+'.bin')).read_bytes()
+        _,n,t,_=struct.unpack_from('<4sIII',raw)
+        p=(np.frombuffer(raw,'<f4',3*n,16).reshape(-1,3)+cell['origin'])/100
+        f=np.frombuffer(raw,'<i4',3*t,16+12*n).reshape(-1,3)
+        indices.extend((f+len(points)).tolist())
+        points.extend(p.tolist())
+    tree=BVHTree.FromPolygons(points,indices,all_triangles=True)
+    failures=[]
+    count=0
+    for guide in manifest['guides']:
+        line=np.asarray(guide['points'])/100
+        if guide['name']=='Southken':
+            line=line[line[:,0]<-1149]
+        elif guide['name'] in ('Imperial','Gardens','Bayswater'):continue
+        for a,b in zip(line,line[1:]):
+            for height in (.82,1.46):
+                start=Vector((a[0],a[1],a[2]+height))
+                d=Vector(b-a)
+                if tree.ray_cast(start,d.normalized(),d.length)[0] is not None:
+                    failures.append((guide['name'],list(np.round(a,2)),height))
+                count+=1
+    print('Station visible mesh path rays',count,'hits',len(failures),failures[:12],flush=True)
+    assert not failures
+
+
 def check(base):
     manifest = json.loads((base/'district.json').read_text(encoding='utf8'))
     meshes = json.loads((base/'geometry.json').read_text(encoding='utf8'))['meshes']
@@ -19,6 +76,7 @@ def check(base):
     assert all(len(lamp)==8 for c in cells for lamp in c['lamps'])
     origins = {'Foot'+c['id']:c['origin'] for c in cells}
     refs = set(origins)|{'View'+c['id'] for c in cells}
+    refs.update(('Motor0','Motor1'))
     for c in cells:
         refs.update(c['kits'])
         for kit,items in c['kits'].items():
@@ -28,6 +86,7 @@ def check(base):
     for name,size in [('Normal',4096),('Finish',4096),('Chart',4096)]:
         assert (base/(name+'.bgra')).stat().st_size==size*size*4
     points,indices = [],[]
+    setts=approach=0
     for m in meshes:
         raw = (base/'mesh'/(m['id']+'.bin')).read_bytes()
         tag,n,t,ch = struct.unpack_from('<4sIII',raw)
@@ -45,7 +104,17 @@ def check(base):
             assert all(s[0] in ('Street','Window') for s in m['materials'])
             uv = np.frombuffer(raw,'<f4',18*t,16+n*12+t*30)
             assert np.isfinite(uv).all()
+            code=uv[-6*t:].reshape(-1,6)[:,1]
+            # A broken atlas index would draw a black square outside the paving.
+            tile=np.where(code>100,code-100,code)
+            assert np.all((tile<0)|((tile>=1)&(tile<=36)&(tile==np.round(tile))))
+            setts+=np.count_nonzero(code<-39)
+            approach+=np.count_nonzero(code>100)
+    assert setts and approach
+    print('Exhibition Road setts and approaches (triangles)',setts,approach)
     print('Checked',len(refs),'meshes,',len(indices),'collision triangles',flush=True)
+    check_streets(base,manifest)
+    check_sight(base,manifest)
     tree = BVHTree.FromPolygons(points,indices,all_triangles=True)
     del points,indices
 
@@ -58,6 +127,11 @@ def check(base):
                 return p.z
         raise ValueError(('gap',x,y,z))
 
+    for line in Path(__file__).with_name('kensington_visual.cues').read_text().splitlines():
+        tokens=line.split()
+        if len(tokens)>1 and tokens[1]=='at':
+            x,y,z=(float(v)/100 for v in tokens[2:5])
+            assert abs(floor(x,y,z)-z)<.02,line
     assert len(manifest['stops'])==9
     mandatory = []
     for x,y,z,_,_ in manifest['stops']:

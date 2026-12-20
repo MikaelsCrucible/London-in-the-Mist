@@ -18,6 +18,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_kensington_pedestrian import load, read, blocked
 from kensington_pedestrian import tile
+import kensington_detail as detail
+import kensington_streets as streets
 
 ORDER = [1, 0, 2]
 SIDE = 4096
@@ -164,6 +166,9 @@ def paint(path):
             detail[block] = np.rint(normal[:,:,[2,1,0,3]]*255).clip(0,255)
             slot += 1
             code = slot
+        # The bespoke Exhibition Road paving is a procedural graph, not a flat swatch.
+        if m.name in ('basalt','rose'):
+            code = -40 if m.name=='basalt' else -41
         palette[m.name] = [*rgb,code,scale,float(m.name=='float')]
     if not 0<slot<=64:
         raise ValueError('Invalid finish atlas')
@@ -320,6 +325,15 @@ def main(source, path):
             raise ValueError((key,o.name))
         objs[key].append(o)
     shared,geometry,cells = {},[],[]
+    # Use the same taxi and saloon as Queensway. Remove the authored parking slope.
+    for i,label in enumerate(('Queensway • parked vehicle','Queensway • parked vehicle.001')):
+        motor=visual(bpy.data.objects[label].data,None,palette)
+        pts=motor[0]
+        left,right=pts[pts[:,0]<-1],pts[pts[:,0]>1]
+        slope=(right[:,2].min()-left[:,2].min())/3.058
+        pts[:,2]-=pts[:,0]*slope
+        pts[:,2]-=pts[:,2].min()
+        export(path,'Motor%d'%i,[motor],np.zeros(3),geometry)
     for j,(key,sha) in enumerate(meta['tiles'].items()):
         t = read(z,'tiles/'+key+'.json',sha)
         raw = Path(bpy.data.filepath).with_name(key+'.json').read_bytes()
@@ -334,6 +348,10 @@ def main(source, path):
             if not m['faces']:
                 continue
             walk.append((m['vertices'],[(f[0],f[i-1],f[i]) for f in m['faces'] for i in range(2,len(f))]))
+        if key=='SK_-31_-4':
+            scene.append(detail.hall(palette))
+        if key in ('SK_-29_-8','SK_-29_-9'):
+            scene.append(detail.street_details(key,t['ground'],palette))
         for o in objs[key]:
             if o.type=='MESH' and o.data.users>1:
                 if o.data.name not in shared:
@@ -347,13 +365,21 @@ def main(source, path):
             obj = o.evaluated_get(graph)
             mesh = obj.to_mesh() if o.type=='FONT' else obj.data
             part = visual(mesh,np.array(obj.matrix_world),palette)
+            # The same stones are also used on lamp bases. Pattern only the boulevard.
+            if part and not o.name.startswith('Exhibition • setts'):
+                attr = part[4]
+                attr[attr[:,3]<=-40,3] = -1.76
             if part:
-                scene.append(part)
                 if o.name in (key+'_ground',key+'_buildings'):
                     ids = array(mesh.loop_triangles,'material_index',1,'i').ravel()
                     names = np.array([m.name for m in mesh.materials])[ids]
                     mask = names!='wall'
                     chart(chart_data,part[0][part[1][mask]],names[mask])
+                    if key in ('SK_-31_-3','SK_-31_-4') and o.name.endswith('_buildings'):
+                        part=detail.remove_hall_shell(part,names)
+                    if o.name.endswith('_ground'):
+                        detail.street_finish(part,names)
+                scene.append(part)
             if o.type=='FONT':
                 obj.to_mesh_clear()
         tag = '%03d'%j
@@ -385,6 +411,7 @@ def main(source, path):
     (chart_data|0xff000000).astype('<u4').tofile(path/'Chart.bgra')
     def write(file,data):
         (path/file).write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf8')
+    streets.bake(path,Path(bpy.data.filepath).parent,cells,guides)
     write('geometry.json',dict(meshes=geometry))
     write('district.json',dict(version=2,labels=sorted(labels,key=lambda p:p[4]),guides=guides,credit=meta['credit'],collision=V1,blend=meta['blend'],cells=cells,stops=stops))
     write('kensington.json',dict(tests=tests))
