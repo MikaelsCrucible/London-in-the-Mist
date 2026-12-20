@@ -31,6 +31,49 @@ python scripts/walk_frames.py --hitch-window captures/ShortA captures/TurnsA
 
 另 6 次转向步行从 24 m 起步，空间窗口内最慢帧出现在第 83.647–83.973 秒，耗时 11.53–19.01 ms。全部 18 次在这段路内加载关卡数从 168 到 169，峰值时 `wp_busy=1`，其中具备 GC 计数的 10 次峰值均未记录回收。位置相近，停顿程度差异很大。下一步在这个坐标附近用 Unreal Insights 对齐异步包加载、渲染资源初始化和线程等待，另查 GC 长尾。目前无法从这些计数器确定是哪个任务在等待，也没有证据将长帧归因于 PSO。
 
+## 路线 11 卡顿定位
+
+### 编辑器的网格等待
+
+对[六轮编辑器记录](benchmarks/hitch-editor.csv)按 `THAMES_START` 日志时刻对齐。首个测量区间的起点对应日志标记，因此本表比 `peak_at_s` 多计第一帧时长。检查第 21–24 秒最慢帧的起止区间，日志精度为毫秒，边界各放宽 1 ms。
+
+- 六次最慢帧内都记录了同一组 14 个 `W_` 静态网格的等待。只读检查 Scene 包中的外部 Actor，14 个网格均能唯一对应到带有 Pedestrian 和 QueryOnly 标记的 Actor。包括 Walk、Fin_Commons、Fin_Squares 和 Sills。项目的 [ForgeMap.cpp](../Thames/Source/ThamesForge/ForgeMap.cpp) 对 Walk 启用查询碰撞、隐藏几何并关闭投影。
+- 本机 UE 5.8.4 的 `StaticMeshCompiler.cpp` 在输出这条等待日志后调用 `FinishCompilation`。StagedA/B/C 从首条等待日志到最后一条进度日志分别跨 34、32、17 ms，落在 47.81、48.36、51.78 ms 的帧内。进度日志没有覆盖全部等待，不能作为独占耗时。
+- 按 `WorldPartitionRuntimeSpatialHash.cpp` 和 `WorldPartitionRuntimeHash.cpp` 的规则生成名称，`PlaneWalk_Pedestrian_L0_X1_Y-3` 对应 `F10AEF7RLU11A99BQ6CM2I2BE`。Control1080、Index1080、LegacyA 均在最慢帧内对该关卡执行 `AddToWorld`。三次日志中组件更新耗时上界分别为 52.00、54.83、47.97 ms，可能包含网格等待，不能相加。StagedA 的 161.59 ms 全程最慢帧在第 6.86 秒，另行分析。
+
+### Shipping 的预加载与激活
+
+按 [ThamesWalker.cpp](../Thames/Source/Thames/ThamesWalker.cpp) 中的路径预测和场景包的 Survey.json 计算。假定平地匀速 3 m/s，前向距离为 44 × 0.9875 m，扣除约 3 / 2.44 m 的跟随滞后。Pedestrian 基础格边长 128 m，加载半径 181 m，非对齐网格的两格中心分别在 (128, −384) 和 (128, −256) m。两格都以 X = 64 m 为西边界。路线经过时，前向流送源接近两格共用的角。
+
+| 起点 | 前向源预计触及两格 | 实测首次观察到流送繁忙 | 预计近端激活请求 | 实测关卡加入 |
+| --- | --- | --- | --- | --- |
+| 208 m，分段，31 轮 | 22.130 / 22.157 s | 22.134–22.237 s | 30.574 / 30.601 s | 已结束测量 |
+| 24 m，分段，4 轮 | 83.463 / 83.490 s | 83.462–83.519 s | 91.907 / 91.934 s | 92.240–92.248 s |
+| 208 m，旧策略，1 轮 | 21.947 / 21.973 s | 21.973 s | 同前向源 | 峰值附近有切换 |
+
+[36 次 Shipping 步行](benchmarks/hitch-streaming.csv)来自不同诊断程序和配置，用来核对事件顺序。时间从第一条测量记录起算。脚本记录 X 在 [−160, −157) m 且距 Y = −324.61 m 不足 1 m 时 `wp_busy` 的上升沿。计数器约 115 ms 轮询一次，不能精确给出请求时刻。两个格子的预测触发相隔约 27 ms，实际调度可能合批。第二个格子及其对应的 Shipping 包名仍需运行时追踪确认。
+
+35 次分段运行中，33 次的 9 米区间峰值处于流送繁忙期，BufferedA 和 OldContentA 的区间峰值更晚。35 次峰值前后各 100 ms 都没有 GC 或关卡加入、移除完成事件。四次长路线在 83.921–83.973 s 出现局部峰值，随后 7–10 秒的观察窗内均只有一次加入记录，每次同时加入两个关卡，当帧 7.59–8.72 ms。短路线未覆盖该观察窗，相关字段留空。
+
+**优先追踪前向加载期间的资源初始化和线程等待。** LatestShortB 的 36.78 ms 帧记录到渲染线程 26.61 ms、GPU 7.32 ms。GcA 的 42.45 ms 帧记录到渲染线程 31.73 ms、GPU 7.15 ms。也有渲染线程计时不高的长帧。UE 的静态网格在有渲染能力时可以在加载过程中初始化渲染资源，隐藏组件本身不能排除这部分开销。现有 Shipping 表没有实际包名和调用栈，无法把编辑器的网格编译等待直接套用到 Shipping，也不能认定是 PSO 或 GPU 绘制导致。下一次在健康盘上用带追踪的独立包记录两格的加载、资源初始化和等待栈，保持碰撞有效。只改变 Pedestrian 预取距离，验证峰值是否随触发位置移动。
+
+### 约 20 秒的 GC
+
+[74 次带事件记录的步行](benchmarks/hitch-gc.csv)包含不同版本、路线和诊断开关。仅分析测量段，按每轮第一次观察到回收的帧开始编号。共 144 次回收，70 个相邻间隔为 19.9758–20.0447 秒，与 [DefaultEngine.ini](../Thames/Config/DefaultEngine.ini) 的 `gc.TimeBetweenPurgingPendingKillObjects=20` 及 UE 的 `PerformGarbageCollectionAndCleanupActors` 定时路径吻合。采样起点和引擎计时起点不同，第一轮不一定在步行第 20 秒。
+
+中位回调区间为 3.59 ms。超过 10 ms 的四次均为测量段内首次回收，后续 70 次最长 8.00 ms。FinalShortC 第 2614 帧总计 129.82 ms，GC 前后回调区间 127.93 ms，游戏线程 128.67 ms。最近采样系统仍有约 15,981 MiB 可用内存，DXGI 本地使用 3,672 MiB、预算 7,188 MiB，未见同期显存超预算。该轮缺少 GC 分段和调度追踪，无法拆分回收、同步等待或线程被抢占的时间。跨配置统计不能用于推算发行版卡顿概率。下一次需从进程启动开始覆盖首次回收，保留并行 GC 和相同内存预算。
+
+### 复核方法
+
+在保留原始记录的机器上运行。不同日志组分别读取。后两项可按对应 CSV 的 run 列选取全部目录。脚本只读检查场景包，无需解压或启动 UE。
+
+```sh
+python3 scripts/hitch_diagnosis.py editor captures/Control1080 captures/Index1080 captures/LegacyA captures/StagedA captures/StagedB captures/StagedC --scene packages/PlaneWalk-Scene-1.0.zip
+python3 scripts/hitch_diagnosis.py streaming captures/LatestShortB captures/FinalTurnsA
+python3 scripts/hitch_diagnosis.py gc captures/FinalShortC captures/AcrossA
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+
 ## 首次准备
 
 ```powershell
