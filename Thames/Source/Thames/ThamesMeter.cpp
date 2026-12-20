@@ -15,6 +15,7 @@
 #include "RHIStats.h"
 #include "DynamicRHI.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/UObjectArray.h"
 #include "DLSSLibrary.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMemory.h"
@@ -101,6 +102,35 @@ struct FThamesFrameEvents
                 *Change.Package.ToString(),int32(Change.From),int32(Change.To),Dropped);
         FFileHelper::SaveStringToFile(Data,*(Folder/TEXT("cells.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
+    struct FGCEvent
+    {
+        double Time;
+        const TCHAR* Event;
+        int32 Occupied;
+        bool Async;
+    };
+    TArray<FGCEvent> GCEvents;
+    int32 LostGC=0;
+    bool TraceGC=false;
+    void MarkGC(const TCHAR* Event)
+    {
+        if(!TraceGC)return;
+        if(GCEvents.Num()>=2048){++LostGC;return;}
+        GCEvents.Add(FGCEvent{FPlatformTime::Seconds(),Event,
+            GUObjectArray.GetObjectArrayNumMinusAvailable(),IsAsyncLoading()});
+    }
+    void BeginDestroyPhase(){MarkGC(TEXT("destroy_begin"));}
+    void EndDestroyPhase(){MarkGC(TEXT("destroy_end"));}
+    void AfterPurge(){MarkGC(TEXT("purge"));}
+    void Complete(){MarkGC(TEXT("complete"));}
+    void SaveGC(const FString& Folder,double Start)
+    {
+        if(!TraceGC)return;
+        FString Data(TEXT("t,event,occupied_slots,async_loading,dropped\n"));
+        for(const auto& E:GCEvents)
+            Data+=FString::Printf(TEXT("%.6f,%s,%d,%d,%d\n"),E.Time-Start,E.Event,E.Occupied,int(E.Async),LostGC);
+        FFileHelper::SaveStringToFile(Data,*(Folder/TEXT("gc.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
     TWeakObjectPtr<UWorld> World;
     int32 Added=0,Removed=0,Collections=0;
     double Started=0,Collecting=0,Reachable=0;
@@ -110,12 +140,14 @@ struct FThamesFrameEvents
     void BeforeGC()
     {
         Started=FPlatformTime::Seconds();
+        MarkGC(TEXT("pre"));
         Collecting=Reachable=0;
     }
-    void StartGC(){Collecting=FPlatformTime::Seconds();}
-    void PostReachability(){Reachable=FPlatformTime::Seconds();}
+    void StartGC(){Collecting=FPlatformTime::Seconds();MarkGC(TEXT("start"));}
+    void PostReachability(){Reachable=FPlatformTime::Seconds();MarkGC(TEXT("reach"));}
     void AfterGC()
     {
+        MarkGC(TEXT("post"));
         if(Started==0)return;
         const double End=FPlatformTime::Seconds();
         GCSeconds+=End-Started;
@@ -132,6 +164,10 @@ struct FThamesFrameEvents
     }
     void Unbind()
     {
+        FCoreUObjectDelegates::PreGarbageCollectConditionalBeginDestroy.RemoveAll(this);
+        FCoreUObjectDelegates::PostGarbageCollectConditionalBeginDestroy.RemoveAll(this);
+        FCoreUObjectDelegates::GetPostPurgeGarbageDelegate().RemoveAll(this);
+        FCoreUObjectDelegates::GarbageCollectComplete.RemoveAll(this);
         FLevelStreamingDelegates::OnLevelStreamingStateChanged.RemoveAll(this);
         FWorldDelegates::LevelAddedToWorld.RemoveAll(this);
         FWorldDelegates::LevelRemovedFromWorld.RemoveAll(this);
@@ -157,6 +193,12 @@ void FThamesMeter::Begin(UWorld* World,FThamesOptions& Options,const FString& Lo
             const auto Observer=Events.ToSharedRef();
             if(Options.bTest && FParse::Param(FCommandLine::Get(),TEXT("THCellEvents")))
             {
+                FCoreUObjectDelegates::PreGarbageCollectConditionalBeginDestroy.AddSP(Observer,&FThamesFrameEvents::BeginDestroyPhase);
+                FCoreUObjectDelegates::PostGarbageCollectConditionalBeginDestroy.AddSP(Observer,&FThamesFrameEvents::EndDestroyPhase);
+                FCoreUObjectDelegates::GetPostPurgeGarbageDelegate().AddSP(Observer,&FThamesFrameEvents::AfterPurge);
+                FCoreUObjectDelegates::GarbageCollectComplete.AddSP(Observer,&FThamesFrameEvents::Complete);
+                Events->TraceGC=true;
+                Events->GCEvents.Reserve(2048);
                 Events->Changes.Reserve(4096);
                 FLevelStreamingDelegates::OnLevelStreamingStateChanged.AddSP(Observer,&FThamesFrameEvents::OnState);
             }
@@ -274,7 +316,7 @@ void FThamesMeter::PanelTick(float Time)
 }
 void FThamesMeter::Close()
 {
-    if(Events){Events->Unbind();Events->SaveChanges(Folder,Start);Events.Reset();}
+    if(Events){Events->Unbind();Events->SaveChanges(Folder,Start);Events->SaveGC(Folder,Start);Events.Reset();}
     if(Report)
     {
         if(Block.Num())Report->Serialize(Block.GetData(),Block.Num());
