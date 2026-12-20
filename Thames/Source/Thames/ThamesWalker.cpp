@@ -58,6 +58,7 @@ void AThamesWalker::Initialise(APlayerController* PC)
         PC->PlayerCameraManager->ViewPitchMin=-88.5f;PC->PlayerCameraManager->ViewPitchMax=88.5f;
     }
     Options.Read();
+    bFirstPersonBody=!FParse::Param(FCommandLine::Get(),TEXT("THNoFirstPersonBody"));
     bStagedStreaming=!FParse::Param(FCommandLine::Get(),TEXT("THLegacyStreaming"));
     bBatch=Options.bTest;
     if(bBatch && bStagedStreaming)
@@ -181,6 +182,8 @@ void AThamesWalker::Preload(const FVector& P,bool bRequireGround)
     StopJump();
     bStop=false;bWaiting=true;bStand=bRequireGround;bStreaming=true;TravelTimer=0;WaitTicks=0;
     Steady=0;LandingWait=0;Speed=TravelDirection=FVector::ZeroVector;
+    LatchedSpeed=0;
+    Life.PlayerGait={};
     Feet=P;Body=P;CurrentEye=Feet.Z+EyeHeight;
     CameraPosition=Feet+FVector(0,0,EyeHeight);
     Lead=Trail=CameraPosition;PredictionScale=.65f;
@@ -715,7 +718,20 @@ void AThamesWalker::PrepareView(float Delta)
     }
     Life.FloatPose=bInAir?float(FMath::Clamp(AirAge*8.5,0.,1.)*FMath::Clamp((Feet.Z-LaunchPoint.Z+11.)/34.,.48,1.)):0.f;
     Life.LandPose=FMath::Sin(float(LandingDip)*PI);
-    Life.AnimateAvatar(Feet,AvatarYaw,bWaiting||bAtlas||bHelp||bStop||UI.bTitle?0:LatchedSpeed,Delta,!UI.bTitle&&bThird&&Show>46);
+    const bool Hidden=UI.bTitle||bWaiting||bFlying||bCamera;
+    const auto View=ThamesBody::View(bThird,Show,Hidden,bFirstPersonBody);
+    const bool Paused=bAtlas||bHelp||bStop||LensDial>=0;
+    const FVector Ahead=FRotator(0,Look.Yaw,0).Vector();
+    const FVector Right(-Ahead.Y,Ahead.X,0);
+    Life.PlayerGait.Advance(View,bMovie?1./MovieFps:Delta,Paused?0.f:LatchedSpeed,
+        FVector::DotProduct(TravelDirection,Ahead),FVector::DotProduct(TravelDirection,Right),
+        bInAir,Life.FloatPose);
+    // Move only the render proxy. The eye, collision sweeps, interaction rays,
+    // streaming source and the logical position on a moving deck stay put.
+    if(View==ThamesBody::EView::First)
+        Life.AnimateAvatar(Feet-Ahead*ThamesBody::EyeLead,float(Look.Yaw)+Life.PlayerGait.Turn,View);
+    else
+        Life.AnimateAvatar(Feet,AvatarYaw,View);
     float Range=Life.Host.IsValid()?Life.Host->PrefetchMetres:44.f;
     float Keep=Life.Host.IsValid()?Life.Host->RetentionMetres:24.f;
     if(!bWaiting)
@@ -772,8 +788,8 @@ void AThamesWalker::Tick(float Delta)
         if((StreamingPoll-=Safe)<=0){bStreaming=!CheckStreaming();StreamingPoll=.115f;}
         if(!bTourTest||TestStart>0)Advance(bMovie?float(1./MovieFps):Safe);
     }
-    PrepareView(Safe);
     if(!bWaiting&&bTourTest&&TestStart<=0)LatchedSpeed=0;
+    PrepareView(Safe);
     Life.bVisitor=!UI.bTitle&&!bFlying&&!bWaiting&&!Riding();Life.Visitor=Feet;
     Life.bRidingCabin=AboardMode==EVisit::Eye;
     if(Life.bRidingCabin)Life.ActivePivot=Cabin;

@@ -45,6 +45,25 @@ Scene 包提供地图、外部 Actor、材质和运行数据。Meshes 包提供�
 
 编译后可按 [1080p 性能测试](PERFORMANCE.md) 建立本机资源索引，再按固定路线对比分区策略。
 
+## 第一人称身体与步态
+
+[ThamesWalker.cpp](../Thames/Source/Thames/ThamesWalker.cpp) 根据最终视角选择人物的显示方式。步行时可低头看到双手和鞋子，长外套会遮住部分裤腿。平视时手臂自然垂在视野下方。摄影飞行、固定机位、载入和标题界面隐藏人物。第三人称碰到遮挡、镜头缩到 46 cm 以内时沿用隐藏规则。启动参数 `-THNoFirstPersonBody` 可关闭第一人称身体并使用原来的脚步声计时，便于做对照。
+
+- [ThamesLife.cpp](../Thames/Source/Thames/ThamesLife.cpp) 异步读取原版冬装角色和 `M_Avatar`，两种视角共用一个无碰撞组件。材质继续通过 `Locomotion` 与 `PreviousLocomotion` 采样 `T_Motion`。面部补光只在第三人称启用。首次加载完成前可能暂时看不到人物。日志出现 `THAMES_AVATAR missing` 时检查资源包及 Cook 清单。
+- [ThamesBody.h](../Thames/Source/Thames/ThamesBody.h) 使用[原角色动画](../Blender/scripts/promenade.py)的 14 个姿势和 12 Hz 采样。模型原点沿水平方向后移 30.5 cm，保留视线、地面检测、交互和移动碰撞的原坐标。按实际速度推进动作，倒退反向播放，横移用有限的转身角度近似。腾空保持步态，落地恢复。第一人称脚步声取自半周期落脚点。当前没有单独的奔跑、侧步动画或地形足部 IK。
+- 在仓库根目录运行 `python3 -B -m unittest discover -s scripts`。其中 [test_first_person.py](../scripts/test_first_person.py) 会用本机 C++ 编译器检查显示规则、步态周期、方向、停止和跳跃。Mac 已运行这些测试，并用原版冬装角色和 Blender 核对低头视野。尚待 Windows UE 5.8 实机验证，包括楼梯、贴墙、乘船和窄视野下的穿插。
+
+按上文编译 ThamesEditor 后，在 Windows PowerShell 运行[第一人称检查路线](../scripts/first_person.cues)。沿项目路线 1 起点走几步，依次检查站立、行走、后退、横移、第三人称、返回第一人称和自由摄影。
+
+```powershell
+$Project = (Resolve-Path .\Thames\Thames.uproject).Path
+$Cues = (Resolve-Path .\scripts\first_person.cues).Path
+$Out = Join-Path (Get-Location) 'captures\FirstPerson'
+& "$env:LONDON_UE_ENGINE\Binaries\Win64\UnrealEditor.exe" $Project /Game/Thames/Maps/PlaneWalk -game -SurveyTest -THFirst "-THRehearse=$Cues" "-THFolder=$Out" -THLimit=60 -windowed -ResX=1600 -ResY=900 -log
+```
+
+在日志中检查 `THAMES_BODY` 各项均有 `pass=1`，再查看输出目录中的 `W1_C0901.png` 至 `W1_C0908.png`。自动检查覆盖组件可见性、动画权重与第一人称碰撞设置。截图需人工确认手脚交替、无头部遮挡、切换时没有重影，实机还要核对脚步声。此改动无需重建地图、重烘动作贴图或增加插件。
+
 ## 在 Blender 中编辑
 
 将 `Blender-Survey-1.0.zip` 解压到同一个仓库根目录。用 Blender 4.5 LTS 打开 `Blender/Thames_Survey.blend`，也可从 `Blender/library/ThamesAssets.blend` 追加单独的资产。校验时主场景读出 7,130 个对象，资产库读出 381 个对象。两份文件都可以在禁用自动执行脚本的情况下打开。

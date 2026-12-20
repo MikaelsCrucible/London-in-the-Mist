@@ -102,6 +102,7 @@ private:
     float FollowArm=328.f,GoalFov=76;
     int Route=14,Lens=0,LensDial=-1;
     double RouteAt=0,RouteSign=1,Travelled=0,PathSpeed=156,BackAt=0;
+    bool bFirstPersonBody=true;
     bool bStagedStreaming=true;
     TSharedPtr<struct FThamesWalkPacing> WalkPacing;
     int32 WalkProbeRadius=0;

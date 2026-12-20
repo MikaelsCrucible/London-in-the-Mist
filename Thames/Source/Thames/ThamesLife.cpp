@@ -1083,10 +1083,10 @@ void FThamesLife::UpdateDistricts()
         if(Settings->bNoTrees&&It->Layer==TEXT("Foliage")&&!It->IsHidden())It->SetActorHiddenInGame(true);
     }
 }
-void FThamesLife::AnimateAvatar(const FVector& Feet,float Yaw,float Speed,float Delta,bool bVisible)
+void FThamesLife::AnimateAvatar(const FVector& Feet,float Yaw,ThamesBody::EView View)
 {
-    if(!Host.IsValid()||!bReady)return;
-    if(!bVisible)
+    if(!Host.IsValid()||!bReady||bAvatarFailed)return;
+    if(View==ThamesBody::EView::Hidden)
     {
         if(Avatar.IsValid()&&Avatar->IsVisible())Avatar->SetVisibility(false);
         if(FaceBounce.IsValid()&&FaceBounce->IsVisible())FaceBounce->SetVisibility(false);
@@ -1094,20 +1094,41 @@ void FThamesLife::AnimateAvatar(const FVector& Feet,float Yaw,float Speed,float 
     }
     if(!Avatar.IsValid())
     {
-        auto* Model=AvatarMesh.LoadSynchronous();if(!Model)return;
+        // First person starts on foot by default. Never block its first frame
+        // on the player's mesh or the material that owns the pose atlas.
+        static const FSoftObjectPath Surface{FString(TEXT("/Game/Thames/Surfaces/M_Avatar.M_Avatar"))};
+        if(!AvatarRequest&&!AvatarMesh.IsNull())
+        {
+            TArray<FSoftObjectPath> Paths{AvatarMesh.ToSoftObjectPath(),Surface};
+            AvatarRequest=UAssetManager::GetStreamableManager().RequestAsyncLoad(
+                MoveTemp(Paths),FStreamableDelegate(),FStreamableManager::AsyncLoadHighPriority);
+        }
+        if(AvatarRequest&&!AvatarRequest->HasLoadCompleted())return;
+        auto* Model=AvatarMesh.Get();
+        auto* Material=Cast<UMaterialInterface>(Surface.ResolveObject());
+        if(!Model||!Material)
+        {
+            UE_LOG(LogTemp,Warning,TEXT("THAMES_AVATAR missing mesh or pose material"));
+            AvatarRequest.Reset();bAvatarFailed=true;return;
+        }
         auto* Person=NewObject<UStaticMeshComponent>(Host.Get(),NAME_None,RF_Transient);
         Person->SetMobility(EComponentMobility::Movable);Person->SetStaticMesh(Model);
         Person->SetCanEverAffectNavigation(false);Person->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Person->SetGenerateOverlapEvents(false);
-        Person->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Thames/Surfaces/M_Avatar.M_Avatar")));
+        Person->SetMaterial(0,Material);
         Person->SetBoundsScale(1.3f);Person->SetupAttachment(Host->GetRootComponent());Person->RegisterComponent();
         Avatar=Person;
+        AvatarRequest.Reset();
+    }
+    const bool bPortrait=View==ThamesBody::EView::Third;
+    if(bPortrait&&!FaceBounce.IsValid())
+    {
         // Gentle face-only sky bounce. The other pedestrians use the same scan,
         // so leave its source albedo, pose atlas and the street lighting unmodified.
-        Person->SetLightingChannels(true,false,true);
+        Avatar->SetLightingChannels(true,false,true);
         auto* Bounce=NewObject<UPointLightComponent>(Host.Get(),NAME_None,RF_Transient);
         Bounce->SetMobility(EComponentMobility::Movable);
-        Bounce->SetupAttachment(Person);
+        Bounce->SetupAttachment(Avatar.Get());
         Bounce->SetRelativeLocation(FVector(-17.,38.,179.));
         Bounce->SetLightingChannels(false,false,true);
         Bounce->SetCastShadows(false);
@@ -1120,13 +1141,11 @@ void FThamesLife::AnimateAvatar(const FVector& Feet,float Yaw,float Speed,float 
         Bounce->RegisterComponent();
         FaceBounce=Bounce;
     }
-    GaitPhase+=Delta*(1.f-FloatPose*.945f)*FMath::Clamp(Speed/127.f,0.f,2.12f);
-    ActiveGait=FMath::FInterpTo(ActiveGait,FMath::Min(Speed/80.f,1.f),Delta,8.9f);
-    Avatar->SetVisibility(true);
+    if(!Avatar->IsVisible())Avatar->SetVisibility(true);
     if(auto* Bounce=FaceBounce.Get())
     {
-        if(!Bounce->IsVisible())Bounce->SetVisibility(true);
-        Bounce->SetIntensity(Settings->Weather==5?.00175f:Settings->Weather==4?.005f:.013f);
+        if(Bounce->IsVisible()!=bPortrait)Bounce->SetVisibility(bPortrait);
+        if(bPortrait)Bounce->SetIntensity(Settings->Weather==5?.00175f:Settings->Weather==4?.005f:.013f);
     }
     // Keep the feet on the mesh origin. Blend into the held stride in flight,
     // then absorb the last centimetres of motion as the legs take the weight.
@@ -1144,7 +1163,7 @@ void FThamesLife::Update(double Delta,const FVector& Camera)
     {
         auto& D=ThamesAtmos::Conditions[Settings->Weather-1];
         FLinearColor State(float(Seconds),float(Settings->Weather),D.Dry,D.Windows);
-        FLinearColor Gait(GaitPhase,ActiveGait,0,0);
+        FLinearColor Locomotion(float(PlayerGait.Phase),PlayerGait.Weight,0,0);
         // Ground water has its own time response. This is intentionally independent
         // from the fast sky switch so puddles survive until the pavement drains.
         const bool bShowers=Settings->Weather==5;
@@ -1167,8 +1186,8 @@ void FThamesLife::Update(double Delta,const FVector& Camera)
         MPC->SetVectorParameterValue(TEXT("PreviousState"),PreviousState);
         MPC->SetVectorParameterValue(TEXT("State"),State);
         MPC->SetVectorParameterValue(TEXT("PreviousLocomotion"),PreviousGait);
-        MPC->SetVectorParameterValue(TEXT("Locomotion"),Gait);
-        PreviousState=State;PreviousGait=Gait;
+        MPC->SetVectorParameterValue(TEXT("Locomotion"),Locomotion);
+        PreviousState=State;PreviousGait=Locomotion;
     }
     RefreshRiverMirror(Camera);
     RefreshShopReflection(Camera,Delta);
@@ -1178,6 +1197,7 @@ void FThamesLife::Update(double Delta,const FVector& Camera)
 }
 void FThamesLife::Close()
 {
+    if(AvatarRequest){AvatarRequest->CancelHandle();AvatarRequest.Reset();}
     if(SkyRequest){SkyRequest->CancelHandle();SkyRequest.Reset();}
     for(auto& G:Companies)
     {

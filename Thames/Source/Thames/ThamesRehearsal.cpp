@@ -1,4 +1,5 @@
 #include "ThamesWalker.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/FileHelper.h"
@@ -73,6 +74,20 @@ void AThamesWalker::Rehearse(float Delta)
             LensHeight=FMath::Clamp(Read(3),0.,230.);
             Look=FRotator(Read(5),Read(4),0.);
             Fov=GoalFov=FMath::Clamp<float>(Read(6),17.,100.);
+        }
+        else if(Op==TEXT("body")&&V.Num()==3)
+        {
+            const auto* Person=Life.Avatar.Get();
+            const bool Visible=Person&&Person->IsVisible();
+            const auto& Pose=Life.PlayerGait;
+            const bool First=Visible&&Pose.First&&Person->GetCollisionEnabled()==ECollisionEnabled::NoCollision;
+            const bool Pass=(V[2]==TEXT("hidden")&&!Visible)||
+                (V[2]==TEXT("third")&&Visible&&!Pose.First&&Options.bThird)||
+                (V[2]==TEXT("idle")&&First&&Pose.Weight<.05f)||
+                (V[2]==TEXT("walking")&&First&&Pose.Weight>.5f);
+            UE_LOG(LogTemp,Display,TEXT("THAMES_BODY %s pass=%d visible=%d phase=%.4f weight=%.3f"),
+                *V[2],Pass,Visible,Pose.Phase,Pose.Weight);
+            if(!Pass){FinishTest(false);return;}
         }
         else if(Op==TEXT("shot"))
         {

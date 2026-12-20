@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "ThamesOptions.h"
 #include "ThamesLighting.h"
+#include "ThamesBody.h"
 #include "Async/MappedFileHandle.h"
 #include "ThamesLift.h"
 #include "ThamesConcourse.h"
@@ -183,6 +184,8 @@ struct FThamesLife
     TWeakObjectPtr<UStaticMeshComponent> Avatar;
     TWeakObjectPtr<class UPointLightComponent> FaceBounce;
     TSoftObjectPtr<UStaticMesh> AvatarMesh;
+    TSharedPtr<FStreamableHandle> AvatarRequest;
+    bool bAvatarFailed=false;
     FVector EyeCentre;
     FVector EyeAxis;
     FQuat WheelRotation=FQuat::Identity;
@@ -206,7 +209,8 @@ struct FThamesLife
     void MoveLaunch(double Delta);
     bool PlaceLaunch(const FInstance& Item,FTransform& T) const;
     double Seconds=0,Elapsed=0,LightTime=-1,DistrictTime=-1;
-    float GaitPhase=0,ActiveGait=0,FloatPose=0,LandPose=0;
+    ThamesBody::FGait PlayerGait;
+    float FloatPose=0,LandPose=0;
     int32 LastWeather=0,LastQuality=-1;
     float PooledWater=-1.f,DropActivity=0.f;
     int NumLive=0,Pending=0,NumGroups=0;
@@ -216,7 +220,7 @@ struct FThamesLife
     UWorld* World=nullptr;
     bool Open(UWorld* W,FThamesOptions& O);
     void Update(double Delta,const FVector& Camera);
-    void AnimateAvatar(const FVector& Feet,float Yaw,float Speed,float Delta,bool bVisible);
+    void AnimateAvatar(const FVector& Feet,float Yaw,ThamesBody::EView View);
     void SetWeather(bool bForce=false);
     void FirstLight(const FVector& Camera);
     FLinearColor FirstPigment=FLinearColor::Black,FirstResponse=FLinearColor::Black;
