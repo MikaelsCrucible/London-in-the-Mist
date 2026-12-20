@@ -2,6 +2,10 @@
 
 本版对应 UE 地图 `/Game/Thames/Maps/PlaneWalk`。项目内部模块一直沿用 `Thames`，改动模块名或挪动地图会破坏资产引用。下载请使用 [v1.0.0 发行页](https://github.com/hyh-1107/London-in-the-Mist/releases/tag/v1.0.0)。[附件 SHA-256](SHA256SUMS.txt) 可用于检查下载是否完整。
 
+## 肯辛顿接入分支
+
+首次运行先准备下文的 1.0 基础内容和插件，再按[肯辛顿构建与实测流程](KENSINGTON_PLAY.md)在独立目录执行 `scripts/kensington_play.ps1`。它编译编辑器、导入分块并执行原游戏往返测试。Mac 离线导出和回读已完成，Windows 编译、Chaos 与打包尚待验证。
+
 ## 在 Windows 上游玩
 
 下载两个名字分别以 `.001` 和 `.002` 结尾的 Win64 文件，保持原名并放到同一目录。使用 7-Zip 解压第一卷，或在仓库根目录中运行以下脚本，再用 Windows 完整解压合并后的 ZIP。

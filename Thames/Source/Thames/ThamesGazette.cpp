@@ -281,6 +281,11 @@ void AThamesWalker::GuideAction(APlayerController* PC,int32 Code)
     auto& V=UI;
     if(!bAtlas||!Code)return;
     if(Code!=ThamesUI::Find)CloseQuery(PC);
+    if(Code==WestPage&&Kensington)
+    {
+        V.Begin();V.bPointerDown=V.bDrag=V.bPanned=false;
+        bWestPage=true;return;
+    }
     V.bDrag=V.bPanned=false;
     if(Code>=Pin&&Code<Pin+ThamesLocalGuide::Total(Life.Shops.Num()))
     {
@@ -367,6 +372,8 @@ void AThamesWalker::MapKeys(APlayerController* PC)
     using namespace ThamesUI;
     SampleInterface(PC);auto& V=UI;
     auto Press=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
+    if(bWestPage){WestKeys(PC);return;}
+    if(!V.bTyping&&Kensington&&Press(EKeys::Tab)){GuideAction(PC,WestPage);return;}
     const int32 Deferred=V.Deferred;V.Deferred=0;
     if(Deferred){GuideAction(PC,Deferred);return;}
     if(Press(EKeys::Escape)||Press(EKeys::RightMouseButton))

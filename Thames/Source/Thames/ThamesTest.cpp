@@ -1,4 +1,5 @@
 #include "ThamesWalker.h"
+#include "ThamesKensington.h"
 #include "ThamesWalkPacing.h"
 #include "ThamesMeshProbe.h"
 #include "ThamesSound.h"
@@ -232,11 +233,46 @@ void AThamesWalker::TestFrame(float Delta)
         }
     }
 #endif
+    const bool WestQA=FParse::Param(FCommandLine::Get(),TEXT("THWestQA"));
     if(bWaiting)
     {
         // A batch can be hours long. Limit a single unresolved transfer
         // instead of expiring a new, healthy view after the third minute.
-        if((bShot ? Now-ShotLoadStarted : Meter.Total)>180.&&TestStart==0){UE_LOG(LogTemp,Error,TEXT("Trial streaming timed out"));FinishTest(false);}
+        if((bShot ? Now-ShotLoadStarted : (WestQA?TravelTimer:Meter.Total))>180.&&TestStart==0){UE_LOG(LogTemp,Error,TEXT("Trial streaming timed out"));FinishTest(false);}
+        return;
+    }
+    if(WestQA)
+    {
+        if(!Kensington||bFlying||bTour||GroundMiss){FinishTest(false);return;}
+        if(++WaitFrames<8)return;
+        WaitFrames=0;
+        auto* PC=Cast<APlayerController>(Controller);
+        if(!PC){FinishTest(false);return;}
+        if(WestTrial>0)
+        {
+            const bool Back=WestTrial>FThamesKensington::Count;
+            const FVector Target=Back?StandingPlace(0):Kensington->Stops[WestTrial-1].Feet;
+            FVector Ground,Next;
+            bool Pass=FVector::Dist(Feet,Target)<28.04&&Floor(Feet,Ground)&&CanStand(Ground);
+            if(Pass&&!Back)
+            {
+                // Exercise Chaos sweeps and the actual walking rays at each stop.
+                Pass=false;
+                for(int32 Direction=0;Direction<8&&!Pass;++Direction)
+                    Pass=Step(Feet,FRotator(0,Direction*45.,0).Vector()*9.,Next);
+            }
+            UE_LOG(LogTemp,Display,TEXT("THAMES_WEST stop=%d pass=%d at=%s"),WestTrial,Pass,*Feet.ToString());
+            if(!Pass||Back){FinishTest(Pass);return;}
+        }
+        if(WestTrial==FThamesKensington::Count)Visit(0);
+        else
+        {
+            ShowPlan(PC,true);
+            if(!bWestPage)GuideAction(PC,ThamesUI::WestPage);
+            if(!bWestPage){FinishTest(false);return;}
+            VisitKensington(PC,WestTrial);
+        }
+        ++WestTrial;
         return;
     }
     if(bShot)

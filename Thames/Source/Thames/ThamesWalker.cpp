@@ -1,4 +1,5 @@
 #include "ThamesWalker.h"
+#include "ThamesKensington.h"
 #include "ThamesWalkPacing.h"
 #include "ThamesSound.h"
 #include "ThamesDistrict.h"
@@ -83,7 +84,17 @@ void AThamesWalker::Initialise(APlayerController* PC)
     if(Route>=Survey.Routes.Num())Route=13;
     LastGood=Survey.bPilot?FVector(-21510,-33820,466):FVector(27410,-4540,1184);
     LastGoodView=Survey.bPilot?FRotator(0,67.58,0):FRotator(0,193.78,0);
+    Kensington=MakeShared<FThamesKensington>();
+    if(Survey.bPilot||!Kensington->Open())Kensington.Reset();
+    else
+    {
+        WestChart=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Kensington/T_Chart.T_Chart"));
+        if(!WestChart)Kensington.Reset();
+    }
     BootTest();
+    int32 Destination=0;
+    if(Kensington&&FParse::Value(FCommandLine::Get(),TEXT("THKensington="),Destination))
+        VisitKensington(PC,Destination-1);
     if(FPlatformProperties::RequiresCookedData()&&bStagedStreaming&&!Survey.bPilot&&!WalkProbeRadius&&!MeshProbe&&
         !FParse::Param(FCommandLine::Get(),TEXT("THNoWalkPacing")))
         WalkPacing=MakeShared<FThamesWalkPacing>(bBatch&&FParse::Param(FCommandLine::Get(),TEXT("THCellEvents")));
@@ -107,6 +118,7 @@ void AThamesWalker::EndPlay(const EEndPlayReason::Type Reason)
     CloseQuery(Cast<APlayerController>(Controller));
     if(Ambience)Ambience->Release();
     MeshProbe.Reset();
+    Kensington.Reset();
     WalkPacing.Reset();
     Life.Close();Meter.Close();
     Super::EndPlay(Reason);
@@ -196,6 +208,15 @@ void AThamesWalker::IsReady(float Delta)
     if(!bWaiting)return;
     TravelTimer+=Delta;WaitTicks++;
     if(WaitTicks<3)return;
+    const bool West=Kensington&&FThamesKensington::West(Feet)&&bStand;
+    if(West&&!Kensington->Ready)
+    {
+        bStreaming=true;Steady=0;
+        if(!Kensington->Failed&&TravelTimer<45.f)return;
+        UE_LOG(LogTemp,Error,TEXT("Kensington arrival failed at %s"),*Feet.ToString());
+        if(bBatch){GroundMiss++;FinishTest(false);return;}
+        Visit(0);Notify(TEXT("肯辛顿分块未就绪，已返回金禧步行桥"),5);return;
+    }
     bStreaming=!CheckStreaming();
     if(bStreaming||!Life.Ready())
     {
@@ -214,6 +235,12 @@ void AThamesWalker::IsReady(float Delta)
             {
                 UE_LOG(LogTemp,Error,TEXT("THAMES_FOOT_TEST unsafe arrival %s"),*Feet.ToString());
                 GroundMiss++;FinishTest(false);return;
+            }
+            if(West)
+            {
+                UE_LOG(LogTemp,Error,TEXT("Kensington unsafe arrival at %s"),*Feet.ToString());
+                if(bBatch){GroundMiss++;FinishTest(false);return;}
+                Visit(0);Notify(TEXT("落脚处无法站立，已返回金禧步行桥"),5);return;
             }
             if(bPlaceTest)
             {
@@ -600,6 +627,10 @@ void AThamesWalker::UpdateInput(APlayerController* PC,float Delta)
     }
     if(Press(EKeys::G))
     {
+        if(Kensington&&FThamesKensington::West(Feet))
+        {
+            Notify(TEXT("肯辛顿为自由漫步区，按 M 选择地点或返回河岸"));return;
+        }
         if(bTour){bTour=false;bStop=false;Notify(TEXT("自由行走"));}
         else
         {
@@ -674,7 +705,7 @@ void AThamesWalker::Advance(float Delta)
     {
         if(bFlying)
         {
-            Feet+=Speed*Delta;Feet.Z=FMath::Clamp(Feet.Z,-1200.,220000.);
+            Feet+=Speed*Delta;Feet.Z=FMath::Clamp(Feet.Z,Kensington&&FThamesKensington::West(Feet)?-3000.:-1200.,220000.);
             Feet.X=FMath::Clamp(Feet.X,-1000000.,1000000.);Feet.Y=FMath::Clamp(Feet.Y,-1000000.,1000000.);
         }
         else if(bInAir)JumpMotion(Delta);
@@ -781,6 +812,7 @@ void AThamesWalker::Tick(float Delta)
     }
     if(!bBatch||bKeyTest||bPanelTest||bRehearsal)UpdateInput(PC,Safe);
     if(bHelp&&SkyPlates&&!SkyPlates->GetResource())SkyPlates->UpdateResource();
+    if(Kensington)Kensington->Update(Life.Host.Get(),Feet,bWaiting,Safe,Options.Weather);
     IsReady(Safe);
     Life.StepClock(bWaiting?0.:(bMovie?1./MovieFps:double(Safe)),CameraPosition);
     if(!bWaiting)

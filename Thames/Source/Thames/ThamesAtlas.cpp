@@ -1,5 +1,6 @@
 #include "ThamesAtlas.h"
 #include "ThamesWalker.h"
+#include "ThamesKensington.h"
 #include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/FileHelper.h"
@@ -26,6 +27,7 @@ void AThamesWalker::ShowPlan(APlayerController* PC,bool bVisible)
     auto& V=UI;
     if(bVisible)
     {
+        bWestPage=Kensington&&FThamesKensington::West(Feet);
         V.bFromSetup=bHelp;bHelp=false;LensDial=-1;IntroTime=0;
         Speed=FVector::ZeroVector;
         PrepareAtlas(true);V.Begin();

@@ -1,4 +1,5 @@
 #include "ThamesInk.h"
+#include "ThamesKensington.h"
 #include "ThamesAtlas.h"
 #include "ThamesLocalGuide.h"
 #include "ThamesStreets.h"
@@ -67,11 +68,73 @@ namespace ThamesCartography
         D.Dot(P.X,P.Y,R+1.65,White);D.Dot(P.X,P.Y,R,0x1B78EB);
     }
 }
+
+void AThamesHUD::DrawKensington(AThamesWalker& P,FThamesInk& D,bool Mini)
+{
+    using namespace ThamesCartography;
+    using namespace ThamesUI;
+    auto Project=[](const FVector& V){return FVector2D((5300.+V.Y*.01)/3200.,(1600.-V.X*.01)/3200.);};
+    auto Chart=[&](double X,double Y,double W,double H,FVector2D UV,double Scale)
+    {
+        if(P.WestChart)DrawTexture(P.WestChart.Get(),X*D.S,Y*D.S,W*D.S,H*D.S,
+            UV.X,UV.Y,W/Scale,H/Scale,FLinearColor::White,BLEND_Opaque);
+    };
+    const FVector2D Here=Project(P.Feet);
+    if(Mini)
+    {
+        const double Top=D.Y-202;
+        D.Paper(30,Top-3,251,183,6);
+        Chart(33,Top,245,154,Here-FVector2D(122.5,77)/3700.,3700.);
+        Dot(D,FVector2D(155.5,Top+77),P.Look.Yaw,7.4f);
+        D.Print(TEXT("M   肯辛顿"),40,Top+166,12.5,Ink,0,true);
+        D.Print(TEXT("© OpenStreetMap"),271,Top+166,10.5,Gray,2);
+        return;
+    }
+    const double X=(D.X-1440.)*.5,Y=(D.Y-920.)*.5;
+    D.Box(0,0,D.X,D.Y,0xE0E7E6);
+    Chart(X+517,Y,920,920,{0,0},920);
+    D.Paper(X,Y,504,920,23);
+    D.Print(TEXT("肯辛顿"),X+34,Y+49,33,Ink,0,true);
+    D.Print(TEXT("KENSINGTON    /    LONDON W2 • SW7"),X+36,Y+91,15,Teal,0,true);
+    D.Round(X+307,Y+27,169,46,22,D.Hot(WestPage)?Mist:Faint);
+    D.Print(TEXT("Tab   河岸地图"),X+391,Y+50,16,Ink,1,true);
+    D.Hit(WestPage,X+307,Y+27,169,46);
+    for(int32 I=0;I<FThamesKensington::Count;++I)
+    {
+        const auto Point=FVector2D(X+517,Y)+Project(P.Kensington->Stops[I].Feet)*920;
+        const int32 Code=WestPin+I;
+        const double Row=Y+131+77*I;
+        const bool On=D.Hot(Code)||I==P.WestStop;
+        if(On)D.Round(X+18,Row,468,70,12,Mist);
+        const FString Num=FString::FromInt(I+1);
+        D.Dot(X+56,Row+35,19,On?Blue:Teal);
+        D.Print(Num,X+56,Row+35,16,White,1,true);
+        D.Print(ThamesWest::Names[I],X+94,Row+24,20,Ink,0,true);
+        D.Print(ThamesWest::English[I],X+94,Row+49,15,Gray);
+        D.Hit(Code,X+18,Row,468,70);
+        D.Dot(Point.X,Point.Y,14,White);
+        D.Dot(Point.X,Point.Y,12,On?Blue:Teal);
+        D.Print(Num,Point.X,Point.Y,13,White,1,true);
+        D.Hit(Code,Point.X-13,Point.Y-13,26,26);
+    }
+    if(Here.X>=0&&Here.X<=1&&Here.Y>=0&&Here.Y<=1)
+        Dot(D,FVector2D(X+517,Y)+Here*920,P.Look.Yaw,7.4f);
+    D.Print(TEXT("点击地点或按 1–9 前往     ↑ ↓ 选择     Enter 确认"),X+33,Y+864,16,Gray);
+    D.Round(X+1263,Y+16,154,48,23,D.Hot(MapExit)?0x104D97:Blue);
+    D.Print(TEXT("M   关闭地图"),X+1340,Y+40,16,White,1,true);
+    D.Hit(MapExit,X+1263,Y+16,154,48);
+    D.Print(TEXT("© OpenStreetMap contributors   ·   © Environment Agency"),X+1410,Y+890,13,Gray,2);
+}
+
 void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
 {
     using namespace ThamesCartography;
     using namespace ThamesUI;
     auto& V=P.UI;
+    if(P.Kensington&&(Mini?FThamesKensington::West(P.Feet):P.bWestPage))
+    {
+        DrawKensington(P,D,Mini);return;
+    }
     const float W=D.X,H=D.Y;
     const int Starts=ThamesPlan::Count,Total=ThamesLocalGuide::Total(P.Life.Shops.Num());
     auto Project=[&](FVector A){return ThamesPlan::Screen(A);};
@@ -378,6 +441,12 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
         D.Print(Captions[G],Chip+40,42.5f,15.7f,On?Teal:Ink);
         D.Hit(Code,Chip,23,Size,39);
         Chip+=Size+11;
+    }
+    if(P.Kensington)
+    {
+        D.Paper(W-354,18,196,47,23,D.Hot(WestPage)?0x125A66:Teal);
+        D.Print(TEXT("Tab   肯辛顿地图"),W-256,41.5,16,White,1,true);
+        D.Hit(WestPage,W-354,18,196,47);
     }
     D.Round(W-138,17,113,49,25,D.Hot(MapExit)?0x0B438E:Blue);
     D.Print(V.bFromSetup?TEXT("返回设置"):V.bTitle?TEXT("返回首页"):TEXT("返回漫游"),W-81.5,41.5,16,White,1,true);

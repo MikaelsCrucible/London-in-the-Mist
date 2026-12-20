@@ -16,6 +16,8 @@
 #include "Materials/MaterialExpressionPreviousFrameSwitch.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Engine/Texture.h"
+#include "Engine/Texture2D.h"
+#include "Misc/FileHelper.h"
 #include "Engine/TextureCube.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "MaterialShared.h"
@@ -314,6 +316,91 @@ struct FWorkshop
         return Save(M);
     }
 };
+
+// Independent assets. Rebuilding this pass never rewrites the river's surface library.
+bool BakeKensingtonSurfaces()
+{
+    const FString Folder=TEXT("/Game/Kensington/");
+    for(const FString& Name:{FString(TEXT("Finish")),FString(TEXT("Normal")),FString(TEXT("Chart"))})
+    {
+        const bool Chart=Name==TEXT("Chart"),Normal=Name==TEXT("Normal");
+        const int32 Size=Chart?2048:4096;
+        TArray64<uint8> Data;
+        if(!FFileHelper::LoadFileToArray(Data,*File(TEXT("build/kensington/")+Name+TEXT(".bgra")))||
+           Data.Num()!=Size*Size*4)return false;
+        UTexture2D* Texture=Create<UTexture2D>(Folder+TEXT("T_")+Name);
+        Texture->PreEditChange(nullptr);
+        Texture->Source.Init(Size,Size,1,1,TSF_BGRA8,Data.GetData());
+        Texture->SRGB=!Normal;
+        Texture->CompressionSettings=Normal?TC_Masks:TC_BC7;
+        Texture->LODGroup=Chart?TEXTUREGROUP_UI:TEXTUREGROUP_World;
+        Texture->AddressX=Texture->AddressY=TA_Clamp;
+        Texture->MipGenSettings=TMGS_SimpleAverage;
+        Texture->NeverStream=Chart;
+        Texture->PostEditChange();
+        FAssetCompilingManager::Get().FinishAllCompilation();
+        if(!Save(Texture))return false;
+    }
+    for(bool Window:{false,true})
+    {
+        FWorkshop W;
+        W.Kind=Window?TEXT("Window"):TEXT("Street");
+        UMaterial* M=W.M=Create<UMaterial>(Folder+TEXT("M_")+W.Kind);
+        M->PreEditChange(nullptr);
+        UMaterialEditingLibrary::DeleteAllMaterialExpressions(M);
+        M->MaterialDomain=MD_Surface;
+        M->SetShadingModel(MSM_DefaultLit);
+        M->TwoSided=true;
+        M->BlendMode=Window?BLEND_Translucent:BLEND_Opaque;
+        M->TranslucencyLightingMode=TLM_SurfacePerPixelLighting;
+        M->SetUsageByFlag(MATUSAGE_InstancedStaticMeshes,true);
+        M->SetUsageByFlag(MATUSAGE_Nanite,!Window);
+        // UV0 carries repeat counts. UV1/2 hold linear paint RGB and the finish code.
+        const FString Body=TEXT(
+            "float3 paint=float3(Tint,Finish.x); float code=Finish.y;\n"
+            "Grain=float3(0,0,1); Glow=0; Metal=0; Alpha=0.29; Rough=0.65;\n"
+            "#ifdef TH_Window\n"
+            "Rough=0.13; return paint;\n"
+            "#else\n"
+            "float i=max(0,round(code)-1); float2 cell=float2(fmod(i,8),floor(i/8));\n"
+            "float2 st=(cell+0.008+frac(UV)*0.984)/8;\n"
+            "float2 dx=ddx(UV)*0.123, dy=ddy(UV)*0.123;\n"
+            "if(code>0){float4 v=Texture2DSampleGrad(Atlas,AtlasSampler,st,dx,dy);\n"
+            "float3 n=Texture2DSampleGrad(Detail,DetailSampler,st,dx,dy).rgb*2-1;\n"
+            "Grain=normalize(float3(n.xy*0.8,max(0.3,n.z))); Rough=v.a; paint=v.rgb;}\n"
+            "else if(code<=-20){Glow=paint*(-code-20);}\n"
+            "else {Rough=frac(-code); Metal=(floor(-code)-1)*0.1;}\n"
+            "return paint;\n"
+            "#endif\n");
+        auto* Pixel=W.BeginCode(TEXT("Kensington finishes"),Body,-380,0);
+        W.Link(Pixel,TEXT("UV"),W.UV(0,-1000,0));
+        W.Link(Pixel,TEXT("Tint"),W.UV(1,-1000,150));
+        W.Link(Pixel,TEXT("Finish"),W.UV(2,-1000,300));
+        for(bool Normal:{false,true})
+        {
+            auto* Image=W.Node<UMaterialExpressionTextureObject>(-1000,Normal?730:510);
+            Image->Texture=Get<UTexture>(Folder+(Normal?TEXT("T_Normal"):TEXT("T_Finish")));
+            if(!Image->Texture)return false;
+            Image->SamplerType=Normal?SAMPLERTYPE_Masks:SAMPLERTYPE_Color;
+            W.Link(Pixel,Normal?TEXT("Detail"):TEXT("Atlas"),Image);
+        }
+        W.AddOutput(Pixel,TEXT("Grain"),CMOT_Float3);
+        W.AddOutput(Pixel,TEXT("Glow"),CMOT_Float3);
+        W.AddOutput(Pixel,TEXT("Rough"),CMOT_Float1);
+        W.AddOutput(Pixel,TEXT("Metal"),CMOT_Float1);
+        W.AddOutput(Pixel,TEXT("Alpha"),CMOT_Float1);
+        Pixel->RebuildOutputs();
+        W.Output(MP_BaseColor,Pixel);
+        W.Output(MP_Normal,Pixel,1);
+        W.Output(MP_EmissiveColor,Pixel,2);
+        W.Output(MP_Roughness,Pixel,3);
+        W.Output(MP_Metallic,Pixel,4);
+        if(Window)W.Output(MP_Opacity,Pixel,5);
+        M->PostEditChange();
+        if(!Save(M))return false;
+    }
+    return true;
+}
 bool BakeShaders()
 {
     if(!Get<UTextureRenderTarget2D>(Surfaces+TEXT("RT_ShopWindow")))

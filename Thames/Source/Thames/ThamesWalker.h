@@ -28,6 +28,7 @@ public:
     virtual void DrawHUD() override;
     void DrawWelcome(class AThamesWalker& P,struct FThamesInk& D);
     void DrawSettings(class AThamesWalker& P,struct FThamesInk& D);
+    void DrawKensington(class AThamesWalker& P,struct FThamesInk& D,bool Mini);
     void DrawLondon(class AThamesWalker& P,struct FThamesInk& D,bool Mini);
     void DrawDialogue(class AThamesWalker& P,struct FThamesInk& D);
     void DrawSkyline(struct FThamesInk& D,float X,float Y,float K);
@@ -57,6 +58,12 @@ private:
     UPROPERTY(Transient) TObjectPtr<class UThamesSound> Ambience;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Plan;
     bool bAtlas=false;
+    TSharedPtr<struct FThamesKensington> Kensington;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> WestChart;
+    bool bWestPage=false;
+    int32 WestStop=0,WestTrial=0;
+    void WestKeys(APlayerController* PC);
+    void VisitKensington(APlayerController* PC,int32 Index);
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> HighStreet;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> InkMasks;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Logotype;
