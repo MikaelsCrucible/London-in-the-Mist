@@ -90,11 +90,22 @@ void AThamesWalker::Initialise(APlayerController* PC)
     {
         WestChart=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Kensington/T_Chart.T_Chart"));
         if(!WestChart)Kensington.Reset();
+        else
+        {
+            // Append only after the entire optional sheet loads. Original route IDs stay stable.
+            for(auto& Guide:Kensington->Guides)
+            {
+                Guide.Name=FString::Printf(TEXT("%02d • %s"),Survey.Routes.Num()+1,*Guide.Name);
+                Survey.Routes.Add(MoveTemp(Guide));
+            }
+            Kensington->Guides.Reset();
+        }
     }
     BootTest();
     int32 Destination=0;
-    if(Kensington&&FParse::Value(FCommandLine::Get(),TEXT("THKensington="),Destination))
-        VisitKensington(PC,Destination-1);
+    if(Kensington&&FParse::Value(FCommandLine::Get(),TEXT("THKensington="),Destination)
+        &&Destination>=1&&Destination<=Kensington->Stops.Num())
+        GoToLocation(PC,ThamesLocalGuide::GalleryCount+Destination-1);
     if(FPlatformProperties::RequiresCookedData()&&bStagedStreaming&&!Survey.bPilot&&!WalkProbeRadius&&!MeshProbe&&
         !FParse::Param(FCommandLine::Get(),TEXT("THNoWalkPacing")))
         WalkPacing=MakeShared<FThamesWalkPacing>(bBatch&&FParse::Param(FCommandLine::Get(),TEXT("THCellEvents")));
@@ -627,10 +638,6 @@ void AThamesWalker::UpdateInput(APlayerController* PC,float Delta)
     }
     if(Press(EKeys::G))
     {
-        if(Kensington&&FThamesKensington::West(Feet))
-        {
-            Notify(TEXT("肯辛顿为自由漫步区，按 M 选择地点或返回河岸"));return;
-        }
         if(bTour){bTour=false;bStop=false;Notify(TEXT("自由行走"));}
         else
         {

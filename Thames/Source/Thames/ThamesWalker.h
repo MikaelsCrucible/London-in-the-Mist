@@ -10,6 +10,7 @@
 #include "ThamesMeter.h"
 #include "InputCoreTypes.h"
 #include "ThamesInterface.h"
+#include "ThamesLocalGuide.h"
 #include "ThamesWalker.generated.h"
 
 UCLASS()
@@ -28,7 +29,6 @@ public:
     virtual void DrawHUD() override;
     void DrawWelcome(class AThamesWalker& P,struct FThamesInk& D);
     void DrawSettings(class AThamesWalker& P,struct FThamesInk& D);
-    void DrawKensington(class AThamesWalker& P,struct FThamesInk& D,bool Mini);
     void DrawLondon(class AThamesWalker& P,struct FThamesInk& D,bool Mini);
     void DrawDialogue(class AThamesWalker& P,struct FThamesInk& D);
     void DrawSkyline(struct FThamesInk& D,float X,float Y,float K);
@@ -61,9 +61,11 @@ private:
     TSharedPtr<struct FThamesKensington> Kensington;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> WestChart;
     bool bWestPage=false;
-    int32 WestStop=0,WestTrial=0;
-    void WestKeys(APlayerController* PC);
-    void VisitKensington(APlayerController* PC,int32 Index);
+    int32 WestTrial=0;
+    int32 PlaceCount() const;
+    bool ValidPlace(int32 ID) const;
+    const ThamesLocalGuide::FEntry* GuideEntry(int32 ID) const;
+    void SetPlanRegion(bool West);
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> HighStreet;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> InkMasks;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Logotype;

@@ -251,7 +251,7 @@ void AThamesWalker::TestFrame(float Delta)
         if(WestTrial>0)
         {
             const bool Back=WestTrial>FThamesKensington::Count;
-            const FVector Target=Back?StandingPlace(0):Kensington->Stops[WestTrial-1].Feet;
+            const FVector Target=Back?StandingPlace(0):Kensington->Stops[WestTrial-1].Feet();
             FVector Ground,Next;
             bool Pass=FVector::Dist(Feet,Target)<28.04&&Floor(Feet,Ground)&&CanStand(Ground);
             if(Pass&&!Back)
@@ -264,14 +264,33 @@ void AThamesWalker::TestFrame(float Delta)
             UE_LOG(LogTemp,Display,TEXT("THAMES_WEST stop=%d pass=%d at=%s"),WestTrial,Pass,*Feet.ToString());
             if(!Pass||Back){FinishTest(Pass);return;}
         }
-        if(WestTrial==FThamesKensington::Count)Visit(0);
-        else
+        const bool ReturnTrip=WestTrial==FThamesKensington::Count;
+        const int32 Destination=ReturnTrip?0:ThamesLocalGuide::GalleryCount+WestTrial;
+        const FVector Before=Feet;
+        ShowPlan(PC,true);
+        if(WestTrial==0)
         {
-            ShowPlan(PC,true);
-            if(!bWestPage)GuideAction(PC,ThamesUI::WestPage);
-            if(!bWestPage){FinishTest(false);return;}
-            VisitKensington(PC,WestTrial);
+            UI.Query=TEXT("IC");IndexPlaces();
+            if(!bWestPage||UI.Search.IsEmpty()||UI.Search[0]!=Destination){FinishTest(false);return;}
+            GuideAction(PC,ThamesUI::Select);
+            GuideAction(PC,ThamesUI::Save);
+            GuideAction(PC,ThamesUI::Locate);
+            if(bWestPage||!UI.Stars.Contains(Destination)){FinishTest(false);return;}
+            GuideAction(PC,ThamesUI::Saved);
+            if(!UI.Search.Contains(Destination)){FinishTest(false);return;}
+            GuideAction(PC,ThamesUI::List+Destination);
+            if(!bWestPage||UI.Selected!=Destination||!Feet.Equals(Before)){FinishTest(false);return;}
+            GuideAction(PC,ThamesUI::Save);
+            GuideAction(PC,ThamesUI::WestPage);
         }
+        if(bWestPage==ReturnTrip)GuideAction(PC,ThamesUI::WestPage);
+        if(bWestPage==ReturnTrip||!UI.Search.Contains(Destination)){FinishTest(false);return;}
+        // Exercise the actual marker/list, detail card and Go actions in both regions.
+        GuideAction(PC,(WestTrial%2?ThamesUI::List:ThamesUI::Pin)+Destination);
+        if(!bAtlas||UI.bCollapsed||UI.Selected!=Destination||UI.History.IsEmpty()||
+           UI.History[0]!=Destination||bWaiting||!Feet.Equals(Before)){FinishTest(false);return;}
+        GuideAction(PC,ThamesUI::Go);
+        if(bAtlas||!bWaiting){FinishTest(false);return;}
         ++WestTrial;
         return;
     }

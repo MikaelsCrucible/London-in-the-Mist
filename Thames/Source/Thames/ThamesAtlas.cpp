@@ -22,24 +22,30 @@ void AThamesWalker::Visit(int Selection)
     Preload(StandingPlace(Selection),true);
     Notify(FString::Printf(TEXT("%s     /     %s"),D.Title,D.English),4.f);
 }
+void AThamesWalker::SetPlanRegion(bool West)
+{
+    bWestPage=West&&Kensington.IsValid();
+    const int32 First=bWestPage?ThamesLocalGuide::GalleryCount:0;
+    const int32 End=bWestPage?PlaceCount():ThamesPlan::Count;
+    double Best=DBL_MAX;
+    for(int32 ID=First;ID<End;++ID)
+    {
+        const double D=FVector::DistSquared2D(Feet,Where(ID));
+        if(D<Best){Spot=ID;Best=D;}
+    }
+}
 void AThamesWalker::ShowPlan(APlayerController* PC,bool bVisible)
 {
     auto& V=UI;
     if(bVisible)
     {
-        bWestPage=Kensington&&FThamesKensington::West(Feet);
+        SetPlanRegion(FThamesKensington::West(Feet));
         V.bFromSetup=bHelp;bHelp=false;LensDial=-1;IntroTime=0;
         Speed=FVector::ZeroVector;
         PrepareAtlas(true);V.Begin();
         V.bCollapsed=true;V.bDrag=V.bPanned=V.bTyping=V.bPointerDown=false;
         V.Query.Reset();V.Selected=INDEX_NONE;V.Category=0;V.Start=V.Row=0;
-        V.Zoom=V.bTitle?1.04:2.23;V.Centre=V.bTitle?FVector2D(450.,405.):ThamesPlan::Screen(Feet);V.Bounds();
-        float Best=FLT_MAX;
-        for(int i=0;i<ThamesPlan::Count;i++)
-        {
-            float D=float(FVector::DistSquared2D(Feet,StandingPlace(i)));
-            if(D<Best){Spot=i;Best=D;}
-        }
+        V.Zoom=V.bTitle?1.04:2.23;V.Centre=V.bTitle?FVector2D(450.,405.):ThamesPlan::Screen(Feet,bWestPage);V.Bounds();
         IndexPlaces();
     }
     else

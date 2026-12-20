@@ -324,7 +324,7 @@ bool BakeKensingtonSurfaces()
     for(const FString& Name:{FString(TEXT("Finish")),FString(TEXT("Normal")),FString(TEXT("Chart"))})
     {
         const bool Chart=Name==TEXT("Chart"),Normal=Name==TEXT("Normal");
-        const int32 Size=Chart?2048:4096;
+        const int32 Size=4096;
         TArray64<uint8> Data;
         if(!FFileHelper::LoadFileToArray(Data,*File(TEXT("build/kensington/")+Name+TEXT(".bgra")))||
            Data.Num()!=Size*Size*4)return false;

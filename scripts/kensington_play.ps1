@@ -3,21 +3,21 @@
 param(
     [string]$BaseProject,
     [string]$Archive,
-    [ValidateRange(1,9)][int]$Stop=1,
+    [ValidateRange(0,9)][int]$Stop=0,
     [switch]$Play,
     [switch]$Package,
     [switch]$FullWalk,
-    [string]$Stage='Kensington_v1'
+    [string]$Stage='Kensington_v2'
 )
 if($Archive){$Archive=(Resolve-Path -LiteralPath $Archive -ErrorAction Stop).Path}
 if($BaseProject){$BaseProject=(Resolve-Path -LiteralPath $BaseProject -ErrorAction Stop).Path}
 . "$PSScriptRoot\settings.ps1"
 Confirm-ThamesGraphicsSlot
 if(!(Test-Path -LiteralPath $Editor)){throw 'Set LONDON_UE_ENGINE to the UE 5.8 Engine directory.'}
-if(!$Archive){$Archive="$Root\reports\Kensington-Forge-v1.zip"}
-$Expected='189fc78d93ea5633a717736a7e1c67a29ae48bcf6b0e7cca79a2090f042bd5c9'
+if(!$Archive){$Archive="$Root\reports\Kensington-Forge-v2.zip"}
+$Expected='4fac08b5e1c192ca62911282c79c72f7d063915fbd7a9a581be812befdb70127'
 if((Get-FileHash -LiteralPath $Archive -Algorithm SHA256).Hash -ne $Expected){
-    throw 'Kensington-Forge-v1.zip does not match this revision.'
+    throw 'Kensington-Forge-v2.zip does not match this revision.'
 }
 if($BaseProject){
     if($BaseProject -eq $Root){throw 'Choose a separate source checkout.'}
@@ -92,7 +92,8 @@ if($Package){
 }
 if($Play){
     Confirm-ThamesGraphicsSlot
-    $Flags=@('-THDirect',"-THKensington=$Stop",'-windowed','-ResX=1600','-ResY=900')
+    $Flags=@('-windowed','-ResX=1600','-ResY=900')
+    if($Stop){$Flags+=@('-THDirect',"-THKensington=$Stop")}
     if($Package){& "$Root\packages\$Stage\Windows\Thames.exe" @Flags}
     else {& "$UE\Binaries\Win64\UnrealEditor.exe" $Proj '-game' @Flags}
 }

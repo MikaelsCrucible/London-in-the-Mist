@@ -25,7 +25,7 @@ def check(base):
             for row in items:
                 assert len(row)==10 and abs(math.hypot(*row[3:7])-1)<.0001
     assert len(refs)==len(meshes) and refs=={m['id'] for m in meshes}
-    for name,size in [('Normal',4096),('Finish',4096),('Chart',2048)]:
+    for name,size in [('Normal',4096),('Finish',4096),('Chart',4096)]:
         assert (base/(name+'.bgra')).stat().st_size==size*size*4
     points,indices = [],[]
     for m in meshes:
@@ -71,6 +71,17 @@ def check(base):
     print('9 safe arrivals, mandatory cells by stop',mandatory)
     tests = json.loads((base/'kensington.json').read_text())['tests']
     assert len(tests)==9
+    assert manifest['version']==2 and len(manifest['labels'])>10
+    assert len(manifest['guides'])==len(tests)
+    for guide,(name,route) in zip(manifest['guides'],tests.items()):
+        assert guide['name']==name.replace('_',' ').title()
+        line = np.asarray(guide['points'])/100.
+        assert np.allclose(line[[0,-1]],np.asarray(route['points'])[[0,-1]],atol=.02)
+        assert np.linalg.norm(np.diff(line[:,:2],axis=0),axis=1).max()<.101
+        for a,b in zip(line,line[1:]):
+            assert abs(floor(*b)-b[2])<.03
+            mid = (a+b)*.5
+            assert abs(floor(*mid)-mid[2])<.28
     count,bad = 0,[]
     for name,route in tests.items():
         for sign in (1,-1):

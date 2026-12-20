@@ -20,11 +20,11 @@ from check_kensington_pedestrian import load, read, blocked
 from kensington_pedestrian import tile
 
 ORDER = [1, 0, 2]
-SIDE = 2048
+SIDE = 4096
 # East and north limits for the chart, with a small margin around the cells.
 WEST, NORTH, SPAN = -5300, 1600, 3200
-PIGMENTS = dict(road=0xffffff, walk=0xfdfbf3, green=0xb5d9b6, water=0x95cbdc,
-                ground=0xedece5, plaza=0xf7f5ed, cycle=0xdadbd2, roof=0xcac6be)
+PIGMENTS = dict(road=0xd6dfe4, walk=0xfffefc, green=0xc2efd6, water=0x92d9ea,
+                ground=0xf7f6f5, plaza=0xf7f1e6, cycle=0xcfd8e0, roof=0xe8e9ed)
 V1 = '63a45ceabc956ea7dc56c30dbe0f394225d77c2f815d20083ff25853a7dd38cd'
 
 
@@ -48,6 +48,51 @@ def chart(canvas, xyz, names):
         u, v = cross(d, c-a)*np.sign(det), cross(b-a, d)*np.sign(det)
         ok = (u>=0) & (v>=0) & (u+v<=abs(det)) & (det!=0)
         canvas[y[ok], x[ok]] = color[first+i[ok]]
+
+
+def street_labels(raw, seen, labels):
+    # Keep names out of the texture. The HUD rotates and declutters them at draw time.
+    for item in raw['features']:
+        name = item.get('name')
+        if not name or item['layer']!='road' or len(name)>32:
+            continue
+        geom = item['geometry']
+        if geom['type']!='LineString':
+            continue
+        pts = np.array(geom['coordinates'])
+        dist = np.r_[0,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]
+        length = dist[-1]
+        if length<18:
+            continue
+        half = min(17,length/2)
+        a,c,b = np.stack([np.interp(length/2+np.array([-half,0,half]),dist,v) for v in pts.T],axis=1)
+        if np.linalg.norm(b-a)<half*1.85 or np.linalg.norm(c-(a+b)/2)>1.6:
+            continue
+        if any(math.dist(c,p)<48 for p in seen[name]):
+            continue
+        seen[name].append(c)
+        kind = 1 if item.get('highway') in ('primary','secondary','trunk') else 2
+        angle = (math.degrees(math.atan2(a[1]-b[1],b[0]-a[0]))+90)%180-90
+        labels.append([name,*map(float,c.round(3)),round(angle,2),kind,
+                       round(max(2.5 if kind==1 else 4, 22*len(name)/min(length,120)),2)])
+
+
+def finish_chart(canvas,trees):
+    # Use the same street, park and roof inks as green/highstreet.py.
+    for name,edge in [('roof',0xd4d8d9),('water',0x82cedf),('green',0xacdcbc),('road',0xbdc8d1)]:
+        mask = canvas==PIGMENTS[name]
+        inside = mask.copy()
+        for axis in (0,1):
+            for shift in (-1,1):
+                inside &= np.roll(mask,shift,axis=axis)
+        canvas[mask & ~inside] = edge
+        if name=='roof':
+            shadow = np.roll(mask,(1,1),axis=(0,1)) & ~mask
+            canvas[shadow] = 0xe0e2e5
+    for e,n in trees:
+        u,v = round((e-WEST)*SIDE/SPAN),round((NORTH-n)*SIDE/SPAN)
+        if 1<=u<SIDE-1 and 1<=v<SIDE-1:
+            canvas[v-1:v+2,u-1:u+2] = 0xb2d7bc
 
 
 def primitive(shape):
@@ -211,7 +256,20 @@ def waypoints(world, routes):
         points = list(map(height,line))
         tests[name] = dict(points=points, velocity=155, metres=math.ceil(sum(
             math.dist(a,b) for a,b in zip(points,points[1:]))))
-    return stops,tests
+    guides = []
+    for name,route in tests.items():
+        # Densify against the actual grade, not a straight slope between landmarks.
+        path = [route['points'][0]]
+        for a,b in zip(route['points'],route['points'][1:]):
+            steps = math.ceil(math.dist(a[:2],b[:2])/.10)
+            for i in range(1,steps+1):
+                x,y = (a[k]+(b[k]-a[k])*i/steps for k in (0,1))
+                last = path[-1][2]
+                h = max(z for z,_ in world.floors((y,x)) if abs(z-last)<=.2803)
+                path.append((x,y,h))
+        guides.append(dict(name=name.replace('_',' ').title(),
+                           points=[[round(v*100,3) for v in p] for p in path]))
+    return stops,tests,guides
 
 
 def main(source, path):
@@ -223,7 +281,8 @@ def main(source, path):
         raise ValueError('Visual model and pedestrian package differ')
     (path/'mesh').mkdir(parents=True,exist_ok=True)
     world,routes = load(source)
-    stops,tests = waypoints(world,routes)
+    stops,tests,guides = waypoints(world,routes)
+    labels,seen,trees = [],collections.defaultdict(list),[]
     del world
     print('Spawns',stops,flush=True)
     chart_data = np.full((SIDE,SIDE),0xe0e7e6,dtype=np.uint32)
@@ -231,6 +290,8 @@ def main(source, path):
     for name,layer in meta['layers'].items():
         data = read(z,'layers/'+name+'.json',layer['sha256'])
         for shape in data['shapes']:
+            if shape['tag']=='trunk':
+                trees.append(shape['base'][:2])
             points,faces = primitive(shape)
             key = tile(*np.mean(points,axis=0)[:2])
             if key not in meta['tiles']:
@@ -261,6 +322,10 @@ def main(source, path):
     shared,geometry,cells = {},[],[]
     for j,(key,sha) in enumerate(meta['tiles'].items()):
         t = read(z,'tiles/'+key+'.json',sha)
+        raw = Path(bpy.data.filepath).with_name(key+'.json').read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=t['source_sha256']:
+            raise ValueError('Street vector source mismatch '+key)
+        street_labels(json.loads(raw),seen,labels)
         origin = np.array(t['ue_center_cm'])[ORDER]/100.
         group = collections.defaultdict(list)
         walk,scene = [],[]
@@ -314,11 +379,14 @@ def main(source, path):
             print('Cells',j,len(geometry),flush=True)
     if lamps:
         raise ValueError(list(lamps))
+    print('Labels, trees, knots',len(labels),len(trees),sum(len(g['points']) for g in guides))
+    assert len(trees)==2395
+    finish_chart(chart_data,trees)
     (chart_data|0xff000000).astype('<u4').tofile(path/'Chart.bgra')
     def write(file,data):
         (path/file).write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     write('geometry.json',dict(meshes=geometry))
-    write('district.json',dict(version=1,credit=meta['credit'],collision=V1,blend=meta['blend'],cells=cells,stops=stops))
+    write('district.json',dict(version=2,labels=sorted(labels,key=lambda p:p[4]),guides=guides,credit=meta['credit'],collision=V1,blend=meta['blend'],cells=cells,stops=stops))
     write('kensington.json',dict(tests=tests))
     print('Assets',len(geometry),'triangles',sum(m['triangles'] for m in geometry),
           'instances',sum(len(v) for c in cells for v in c['kits'].values()),flush=True)

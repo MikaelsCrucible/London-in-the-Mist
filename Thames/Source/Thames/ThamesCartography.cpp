@@ -69,78 +69,28 @@ namespace ThamesCartography
     }
 }
 
-void AThamesHUD::DrawKensington(AThamesWalker& P,FThamesInk& D,bool Mini)
-{
-    using namespace ThamesCartography;
-    using namespace ThamesUI;
-    auto Project=[](const FVector& V){return FVector2D((5300.+V.Y*.01)/3200.,(1600.-V.X*.01)/3200.);};
-    auto Chart=[&](double X,double Y,double W,double H,FVector2D UV,double Scale)
-    {
-        if(P.WestChart)DrawTexture(P.WestChart.Get(),X*D.S,Y*D.S,W*D.S,H*D.S,
-            UV.X,UV.Y,W/Scale,H/Scale,FLinearColor::White,BLEND_Opaque);
-    };
-    const FVector2D Here=Project(P.Feet);
-    if(Mini)
-    {
-        const double Top=D.Y-202;
-        D.Paper(30,Top-3,251,183,6);
-        Chart(33,Top,245,154,Here-FVector2D(122.5,77)/3700.,3700.);
-        Dot(D,FVector2D(155.5,Top+77),P.Look.Yaw,7.4f);
-        D.Print(TEXT("M   肯辛顿"),40,Top+166,12.5,Ink,0,true);
-        D.Print(TEXT("© OpenStreetMap"),271,Top+166,10.5,Gray,2);
-        return;
-    }
-    const double X=(D.X-1440.)*.5,Y=(D.Y-920.)*.5;
-    D.Box(0,0,D.X,D.Y,0xE0E7E6);
-    Chart(X+517,Y,920,920,{0,0},920);
-    D.Paper(X,Y,504,920,23);
-    D.Print(TEXT("肯辛顿"),X+34,Y+49,33,Ink,0,true);
-    D.Print(TEXT("KENSINGTON    /    LONDON W2 • SW7"),X+36,Y+91,15,Teal,0,true);
-    D.Round(X+307,Y+27,169,46,22,D.Hot(WestPage)?Mist:Faint);
-    D.Print(TEXT("Tab   河岸地图"),X+391,Y+50,16,Ink,1,true);
-    D.Hit(WestPage,X+307,Y+27,169,46);
-    for(int32 I=0;I<FThamesKensington::Count;++I)
-    {
-        const auto Point=FVector2D(X+517,Y)+Project(P.Kensington->Stops[I].Feet)*920;
-        const int32 Code=WestPin+I;
-        const double Row=Y+131+77*I;
-        const bool On=D.Hot(Code)||I==P.WestStop;
-        if(On)D.Round(X+18,Row,468,70,12,Mist);
-        const FString Num=FString::FromInt(I+1);
-        D.Dot(X+56,Row+35,19,On?Blue:Teal);
-        D.Print(Num,X+56,Row+35,16,White,1,true);
-        D.Print(ThamesWest::Names[I],X+94,Row+24,20,Ink,0,true);
-        D.Print(ThamesWest::English[I],X+94,Row+49,15,Gray);
-        D.Hit(Code,X+18,Row,468,70);
-        D.Dot(Point.X,Point.Y,14,White);
-        D.Dot(Point.X,Point.Y,12,On?Blue:Teal);
-        D.Print(Num,Point.X,Point.Y,13,White,1,true);
-        D.Hit(Code,Point.X-13,Point.Y-13,26,26);
-    }
-    if(Here.X>=0&&Here.X<=1&&Here.Y>=0&&Here.Y<=1)
-        Dot(D,FVector2D(X+517,Y)+Here*920,P.Look.Yaw,7.4f);
-    D.Print(TEXT("点击地点或按 1–9 前往     ↑ ↓ 选择     Enter 确认"),X+33,Y+864,16,Gray);
-    D.Round(X+1263,Y+16,154,48,23,D.Hot(MapExit)?0x104D97:Blue);
-    D.Print(TEXT("M   关闭地图"),X+1340,Y+40,16,White,1,true);
-    D.Hit(MapExit,X+1263,Y+16,154,48);
-    D.Print(TEXT("© OpenStreetMap contributors   ·   © Environment Agency"),X+1410,Y+890,13,Gray,2);
-}
-
 void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
 {
     using namespace ThamesCartography;
     using namespace ThamesUI;
     auto& V=P.UI;
-    if(P.Kensington&&(Mini?FThamesKensington::West(P.Feet):P.bWestPage))
-    {
-        DrawKensington(P,D,Mini);return;
-    }
+    const bool PlayerWest=P.Kensington&&FThamesKensington::West(P.Feet);
+    const bool West=Mini?PlayerWest:P.bWestPage;
     const float W=D.X,H=D.Y;
-    const int Starts=ThamesPlan::Count,Total=ThamesLocalGuide::Total(P.Life.Shops.Num());
-    auto Project=[&](FVector A){return ThamesPlan::Screen(A);};
+    const int Starts=ThamesPlan::Count,Total=P.PlaceCount();
+    auto OnPage=[&](int32 ID){return P.ValidPlace(ID)&&((ID>=ThamesLocalGuide::GalleryCount)==West);};
+    auto Project=[&](FVector A){return ThamesPlan::Screen(A,West);};
     const FVector2D Player=Project(P.Feet);
     auto Chart=[&](FVector2D Left,FVector2D Size,FVector2D Top,FVector2D Area)
     {
+        if(West)
+        {
+            const FVector2D UV=(Top-FVector2D(45,0))/ThamesPlan::WestSize;
+            const FVector2D Span=Area/ThamesPlan::WestSize;
+            DrawTexture(P.WestChart.Get(),Left.X*D.S,Left.Y*D.S,Size.X*D.S,Size.Y*D.S,
+                UV.X,UV.Y,Span.X,Span.Y,FLinearColor::White,BLEND_Opaque);
+            return;
+        }
         UTexture2D* Map=P.HighStreet?P.HighStreet.Get():P.Plan.Get();
         const auto UV=P.HighStreet?(Top+FVector2D(270,45))/FVector2D(1440,900):Top/FVector2D(900,810);
         const auto Span=P.HighStreet?Area/FVector2D(1440,900):Area/FVector2D(900,810);
@@ -150,13 +100,14 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
     };
     if(Mini)
     {
-        if(Player.X<-144||Player.Y<0||Player.X>1068||Player.Y>813)return;
+        if(!West&&(Player.X<-144||Player.Y<0||Player.X>1068||Player.Y>813))return;
         const FVector2D Size(245,154),Origin(33,H-202),Centre=Origin+Size*.5;
-        constexpr double Magnification=1.98;
+        const double Magnification=West?1.98*.75/ThamesPlan::WestScale:1.98;
         D.Paper(Origin.X-3,Origin.Y-3,Size.X+6,Size.Y+29,6);
         Chart(Origin,Size,Player-Size*.5/Magnification,Size/Magnification);
         for(int J=0;J<Total;++J)
         {
+            if(!OnPage(J))continue;
             auto Q=(Project(P.Where(J))-Player)*Magnification;
             if(FMath::Abs(Q.X)>Size.X*.5-8||FMath::Abs(Q.Y)>Size.Y*.5-8)continue;
             const auto K=Centre+Q;
@@ -175,6 +126,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
         // An optional route overlay includes the original paths but never constrains free movement.
         for(const auto& Path:P.Survey.Routes)
         {
+            if(Path.Steps.IsEmpty()||FThamesKensington::West(Path.Steps[0].Feet)!=West)continue;
             for(int J=34;J<Path.Steps.Num();J+=34)
             {
                 auto A=V.Point(Project(Path.Steps[J-34].Feet)),B=V.Point(Project(Path.Steps[J].Feet));
@@ -190,18 +142,19 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
         for(const auto& J:Busy)if(J.Intersect(B))return false;
         Busy.Add(B);return true;
     };
-    const bool Card=!V.bCollapsed&&V.Selected>=0&&V.Selected<Total;
+    const bool Card=!V.bCollapsed&&OnPage(V.Selected);
     auto Block=[&](double L,double T,double Wide,double High){Busy.Emplace(FVector2D(L,T),FVector2D(L+Wide,T+High));};
     Block(0,0,82,H);Block(80,0,W-80,78);
     if(!V.bCollapsed)Block(89,79,455,Card?578:715);
     Block(W-80,H-237,82,239);Block(82,H-122,128,122);
-    const FVector2D Here=V.Point(Player);
+    const FVector2D Here=PlayerWest==West?V.Point(Player):FVector2D(-9999,-9999);
     Block(Here.X-10,Here.Y-10,20,20);
     auto Place=[&](int32 ID,bool Force)
     {
+        if(!OnPage(ID))return;
         const int Type=P.KindOfPlace(ID);
         const int J=ID-Starts;
-        if(!Force&&J>=0&&V.Category==0&&V.Query.IsEmpty()&&V.Zoom<1.85&&J!=9&&J!=15&&J!=18&&J!=14&&ID!=32&&ID!=33)return;
+        if(!West&&!Force&&J>=0&&V.Category==0&&V.Query.IsEmpty()&&V.Zoom<1.85&&J!=9&&J!=15&&J!=18&&J!=14&&ID!=32&&ID!=33)return;
         if(!Force&&ID==7&&V.Zoom>=1.85&&V.Category==0&&V.Query.IsEmpty())return;
         auto Pt=V.Point(Project(P.Where(ID)));
         if(Pt.X<74||Pt.X>W-6||Pt.Y<7||Pt.Y>H-21)return;
@@ -267,7 +220,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
         }
         D.Hit(Pin+ID,X-16,Y-16,32,Force?48:32);
         FString Label=P.PlaceTitle(ID);
-        const auto* Local=ThamesLocalGuide::Find(ID);
+        const auto* Local=P.GuideEntry(ID);
         FString Sub=Local&&Label!=Local->English?FString(Local->English):J<0?FString(ThamesPlan::Stops[ID].English):FString();
         float A=FMath::Min(189.,FMath::Max(Label.Len()*(J>=0&&!Local?10.:17.1),Sub.Len()*7.61)+9.);
         if(Label.Contains(TEXT("铺"))||Label.Contains(TEXT("店")))A=FMath::Max(A,154.f);
@@ -290,7 +243,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
     {
         for(int ID=0;ID<Total;++ID)
         {
-            if(ID==V.Selected||V.Search.Contains(ID))continue;
+            if(!OnPage(ID)||ID==V.Selected||V.Search.Contains(ID))continue;
             const auto At=V.Point(Project(P.Where(ID)));
             if(At.X<100||At.X>W-20||At.Y<94||At.Y>H-36)continue;
             if(!Reserve(At.X-9,At.Y-9,18,18))continue;
@@ -312,7 +265,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
     }
     // Passenger stops have surveyed coordinates in the same east/north frame as the street plan.
     // They are printed features, separate from destinations where the player can safely arrive.
-    if(V.Zoom>=1.17&&V.Category==0&&V.Query.IsEmpty())
+    if(!West&&V.Zoom>=1.17&&V.Category==0&&V.Query.IsEmpty())
     {
         struct StopKey{float East,North;int32 Kind;const TCHAR* Caption;};
         static const StopKey Signs[]={
@@ -359,8 +312,16 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
     {
         struct FUsedRoad {const TCHAR* Word;FVector2D At;};
         TArray<FUsedRoad,TInlineAllocator<48>> UsedRoads;
-        for(const auto& Street:ThamesStreets::Labels)
+        const int32 RoadCount=West?P.Kensington->Streets.Num():UE_ARRAY_COUNT(ThamesStreets::Labels);
+        for(int32 I=0;I<RoadCount;++I)
         {
+            ThamesStreets::FLabel Street;
+            if(West)
+            {
+                const auto& S=P.Kensington->Streets[I];
+                Street={*S.Name,S.X,S.Y,S.Bearing,S.Kind,S.At};
+            }
+            else Street=ThamesStreets::Labels[I];
             if(V.Zoom<Street.At)continue;
             const FVector2D At=V.Point(Project(FVector(Street.Y*100.,Street.X*100.,0.)));
             if(At.X<85||At.Y<83||At.X>W-16||At.Y>H-29)continue;
@@ -382,7 +343,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
             D.Canvas.Canvas->PopTransform();
         }
     }
-    for(auto& Name:Names)
+    if(!West)for(auto& Name:Names)
     {
         if(V.Zoom<Name.Min||V.Zoom>Name.Max)continue;
         if(V.Zoom>=2.9&&((Name.Tone==Gray||Name.Tone==Ink)&&FCString::Strlen(Name.Text)>6))
@@ -445,7 +406,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
     if(P.Kensington)
     {
         D.Paper(W-354,18,196,47,23,D.Hot(WestPage)?0x125A66:Teal);
-        D.Print(TEXT("Tab   肯辛顿地图"),W-256,41.5,16,White,1,true);
+        D.Print(West?TEXT("河岸地图"):TEXT("肯辛顿地图"),W-256,41.5,16,White,1,true);
         D.Hit(WestPage,W-354,18,196,47);
     }
     D.Round(W-138,17,113,49,25,D.Hot(MapExit)?0x0B438E:Blue);
@@ -458,7 +419,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
         {
             int ID=V.Selected,Type=P.KindOfPlace(ID),J=ID-Starts;
             const bool IsShop=P.Life.Shops.IsValidIndex(J);
-            const auto* Extra=ThamesLocalGuide::Find(ID);
+            const auto* Extra=P.GuideEntry(ID);
             const bool HasPage=Extra?*Extra->Site!=0:IsShop&&!P.Life.Shops[J].Website.IsEmpty();
             const FString Name=P.PlaceTitle(ID);
             FString CategoryName=Extra?FString(Extra->English):IsShop?P.Life.Shops[J].Category:FString(ThamesPlan::Stops[ID].English);
@@ -471,7 +432,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
                 D.Dot(X,Y,17.5,D.Hot(Code)?Mist:White);
                 D.Icon(Icon,X,Y,11.9,Gray);D.Hit(Code,X-20,Y-20,40,40);
             };
-            if(P.GuidePictures&&ID<(P.GuidePictures->GetSizeY()/288)*4)
+            if(!West&&P.GuidePictures&&ID<(P.GuidePictures->GetSizeY()/288)*4)
                 DrawTexture(P.GuidePictures,Left*D.S,96*D.S,Width*D.S,188*D.S,(ID%4)*.25,((ID/4)*288.+15.)/P.GuidePictures->GetSizeY(),.25,221.18/P.GuidePictures->GetSizeY(),FLinearColor::White,BLEND_Opaque);
             else
             {
@@ -542,7 +503,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
             {
                 int ID=V.Search[V.Start+K];int G=P.KindOfPlace(ID);
                 float Y0=149+77*K;
-                const auto* More=ThamesLocalGuide::Find(ID);
+                const auto* More=P.GuideEntry(ID);
                 const FString Desc=More?FString(More->English)+TEXT("   ·   ")+More->Category:ID<Starts?FString(ThamesPlan::Stops[ID].English):P.Life.Shops[ID-Starts].Category+TEXT("   ·   ")+P.Life.Shops[ID-Starts].Area;
                 if(D.Hot(List+ID))D.Round(Left+7,Y0,Width-14,76,9,0xF1F7FA);
                 else D.Line(Left+18,Y0,Left+412,Y0,Faint);
@@ -578,7 +539,7 @@ void AThamesHUD::DrawLondon(AThamesWalker& P,FThamesInk& D,bool Mini)
     D.Print(TEXT("雾岸伦敦    /    LONDON IN THE MIST"),W*.5+25,H-34,15,Ink,1,true,true);
     D.Box(W-559,H-23,560,24,White,.84f);
     D.Print(TEXT("© OpenStreetMap contributors   ·   Environment Agency"),W-543,H-12,11.5,Gray);
-    const double Base=V.Zoom*V.Scale*.75;
+    const double Base=V.Zoom*V.Scale*(West?ThamesPlan::WestScale:.75);
     const int ScaleM=Base<1.7?100:Base<3.4?50:Base<7.8?20:10;
     const double Length=Base*ScaleM;
     D.Print(FString::Printf(TEXT("%d 米"),ScaleM),W-37-Length,H-12,11.8f,Gray,2);

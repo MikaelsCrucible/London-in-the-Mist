@@ -4,7 +4,7 @@
 
 ## 首次运行
 
-1. 将 `Kensington-Playable-Source-v1.zip` 解压到 Windows 独立短路径，例如 `E:\Kensington`，进入含 `Thames` 和 `scripts` 的目录。它包含源码和 `reports\Kensington-Forge-v1.zip`。直接用 Git 分支时需另放这个 Forge 数据包。
+1. 将 `Kensington-Playable-Source-v2.zip` 解压到 Windows 独立短路径，例如 `E:\Kensington`，进入含 `Thames` 和 `scripts` 的目录。它包含源码和 `reports\Kensington-Forge-v2.zip`。直接用 Git 分支时需另放这个 Forge 数据包。
 2. 按 [BUILD.md](BUILD.md) 准备 UE 5.8、VS 2022 和已有 PlaneWalk 工程。参数 `-BaseProject` 指向旧工程**仓库根目录**，其下应有 `Thames\Content` 和 `Thames\Plugins`。脚本仅在新区工程缺少相应目录时复制整份内容，请预留原资产副本、1.07 GB 导出数据、UE 缓存和构建空间。也可自行在新工程装好 1.0 的两个 Content 附件和插件，再省略该参数。不要向旧工程解压源码。确认性能测试已结束，脚本遇到正运行的游戏或编辑器会退出。
 3. 在 PowerShell 中运行以下命令。将两处示例路径改成实际安装位置。首次可能需要较长时间编译。
 
@@ -13,7 +13,7 @@ $env:LONDON_UE_ENGINE = 'D:\Unreal\UE_5.8\Engine'
 .\scripts\kensington_play.ps1 -BaseProject 'E:\London-in-the-Mist' -Play
 ```
 
-脚本检查数据包 SHA-256，编译 ThamesEditor，调用 `SurveyBake -Pass=Kensington`，核对全部 782 个资产，写入独立索引，再以编辑器游戏模式执行 `-SurveyTest -THWestQA`。检查九个新地点及返回金禧步行桥的落点，确认人物能站稳并对每个新区地点调用原角色 Step 检查可迈步方向。通过后 `-Play` 直接从 IC 正门开始。可用 `-Stop 3` 改到南肯站。脚本未指定 `-Play` 时只构建并检查。重复运行会重新烘焙本分支的肯辛顿资产。
+脚本检查数据包 SHA-256，编译 ThamesEditor，调用 `SurveyBake -Pass=Kensington`，核对全部 782 个资产，写入独立索引，再以编辑器游戏模式执行 `-SurveyTest -THWestQA`。检查九个新地点及返回金禧步行桥的落点，确认人物能站稳并对每个新区地点调用原角色 Step 检查可迈步方向。通过后 `-Play` 从原版首页开始。如需单独调试南肯站，可在命令行加 `-Stop 3`。脚本未指定 `-Play` 时只构建并检查。重复运行会重新烘焙本分支的肯辛顿资产。
 
 已完成烘焙后，可直接打开工程运行 PlaneWalk，或在编译过的工程根目录执行以下命令直达 IC。
 
@@ -23,9 +23,11 @@ $env:LONDON_UE_ENGINE = 'D:\Unreal\UE_5.8\Engine'
 
 ## 游戏中使用
 
-按 **M** 打开地图，用 **Tab** 在肯辛顿和河岸间切换。也可以点击地图上方的分区按钮。在肯辛顿页点列表或图钉，按数字，或用上下键加 Enter 传送。到达后用 WASD 走路、Shift 加速、空格跳跃、V 切换视角、I 切换小地图。按 **Home** 可直接回到原地图起点。原版 G 导览仍只覆盖河岸。
+按 **M** 打开原版城市地图。上方按钮切换「肯辛顿地图」和「河岸地图」，只切换浏览区域。也可从任一分区直接搜索 IC、南肯或 Bayswater。选中图钉或列表项后，点击地点卡片的**前往**才会移动。滚轮缩放、拖动平移、上下键选点、Enter 确认、已保存和最近查看沿用原地图。定位按钮回到人物所在的分区。
 
-| 按键 | 地点 |
+**I** 控制角落小地图。步行时 **Tab** 或 **V** 切换视角，**G** 开始或结束就近导览，**Home** 回到原版起点。肯辛顿没有独立的数字键传送。下表仅供启动脚本的可选调试参数使用。
+
+| 脚本参数 `-Stop` | 地点 |
 | --- | --- |
 | 1 | Imperial College London 正门 |
 | 2 | Queen’s Lawn |
@@ -37,35 +39,37 @@ $env:LONDON_UE_ENGINE = 'D:\Unreal\UE_5.8\Engine'
 | 8 | The Whiteley |
 | 9 | Piccadilly 西行站台 |
 
-两个分区之间仍有未制图的空白，通过地图往返。南肯站可以步行进出，列车、扶梯运动及乘车逻辑未接入。新区没有扩展原有动态交通、店铺交互或导览目录。底图来自导出的道路、建筑和水面。站内用同一张地面图定位。
+两个分区之间仍有未制图的空白，通过地图往返。南肯站可以步行进出，列车、扶梯运动及乘车逻辑未接入。新区暂未扩展动态交通和店铺交互。站内用同一张地面图定位。
 
 ## 构建独立 Win64 包与步行测试
 
 在上述环境下，使用一个未使用过的 Stage 名称。此命令会重新执行编辑器构建和往返检查，随后打包、对成品重复往返检查，再用原有 THFoot 驱动原角色逐段行走。完整九条路线需要时间。省略 `-FullWalk` 会跳过长距离步行。
 
 ```powershell
-.\scripts\kensington_play.ps1 -Package -Stage Kensington_v1 -FullWalk -Play
+.\scripts\kensington_play.ps1 -Package -Stage Kensington_v2 -FullWalk -Play
 ```
 
-- 成品位于 `packages\Kensington_v1\Windows\Thames.exe`。单独分发 EXE 无法运行，需要整个 Windows 目录。
-- 日志见 `logs\compile_ThamesEditor.log`、`logs\Kensington.log`、`logs\Package_Kensington_v1.log`。检查 `captures\WestEditor_*\engine.log` 和 `WestCooked_*` 中的十条 `THAMES_WEST` 记录与 `finish.json`。长距离结果在 `analysis\WestPaths_*.csv`。若地图没有分区按钮，检查 `Content\KensingtonData\district.json` 及 `Content\Kensington\T_Chart.uasset` 是否都已完成打包。遇到资产缺失或无法站立时，交互模式退回金禧桥，测试模式判失败。
+- 成品位于 `packages\Kensington_v2\Windows\Thames.exe`。单独分发 EXE 无法运行，需要整个 Windows 目录。
+- 日志见 `logs\compile_ThamesEditor.log`、`logs\Kensington.log`、`logs\Package_Kensington_v2.log`。检查 `captures\WestEditor_*\engine.log` 和 `WestCooked_*` 中的十条 `THAMES_WEST` 记录与 `finish.json`。长距离结果在 `analysis\WestPaths_*.csv`。若地图没有分区按钮，检查 `Content\KensingtonData\district.json` 及 `Content\Kensington\T_Chart.uasset` 是否都已完成打包。遇到资产缺失或无法站立时，交互模式退回金禧桥，测试模式判失败。
 - 实机首测还应从河岸用鼠标打开肯辛顿页，来回切换第一、第三人称，检查校门字样、玻璃、夜间及站内照明、快速转身和跨块接缝。分别记录原版和新区的冷加载、首次传送、折返、帧时间和显存。离线检查无法给出这些结论。
 
 ## 接入原理和可复现检查
 
 - `scripts/kensington_game.py` 使用 Blender 内置 NumPy。先核对碰撞包和该包记录的 blend 哈希，把米制东、北、高转换成 UE 厘米制北、东、高。TMS4 与原版 ForgeGeometry 共享顶点、法线和三套 UV 的读取逻辑。每块一份可见网格、一份隐藏的双面行人三角网格。20 个复用网格和 17 个独立透明网格按单元实例化。视觉网格关闭碰撞。五层额外几何只归属一次，按几何边界加载跨块墙体。仅采用已扣除地铁开挖和水面的 v1 基础地面。
 - `ThamesForge` 将 777 个网格、两种材质和三张纹理保存在 `/Game/Kensington`。不调用 BakeMap，不改写 PlaneWalk、Survey 或原有材质。36 种贴图组合复用原场景的颜色、AO、粗糙度、切线法线和米制重复比例。玻璃和程序材质有简化。193 处区域灯按距离转成近景无阴影点光源，日夜强度分开。画面需要在 UE 调色。
+- 城市地图与小地图都调用原版 `DrawLondon`。肯辛顿沿用 `scripts/green/highstreet.py` 的 OpenStreetMap 离线配色，4096 × 4096 底图覆盖 3200 米见方，路名与图钉在运行时按缩放和空间避让显示。Google 地图只作为地点卡片的外部链接。九个新地点排在原有 64 个 ID 之后，共用 `MapKeys → GuideAction → FocusPlace` 与 `GoToLocation → Preload`。分区只决定图面、投影、附近列表及图钉范围。搜索、收藏与历史可跨区选择。
+- `district.json` v2 的 4 条地面和 5 条站内路线加载后追加到内存中的导览列表，使用原版就近路线、步行和导览逻辑。现有路线编号与磁盘上的 Survey 保持不变。Windows 的 `THWestQA` 先检查从河岸搜索 IC、保存及重新打开，再交替通过图钉和列表选点，确认选择时人物未移动，点击「前往」才开始加载。
 - `ThamesKensington.cpp` 在原游戏中按距离请求资源，离开后释放组件和加载句柄。310 米内进入队列，390 米外释放，传送需等 115 米内的块就绪。按包围盒计算，本版九个传送点各需要 7–9 块。运行时复用 AThamesBindings、原角色的 Visibility 射线与胶囊扫掠。没有向原 World Partition 写入新 Actor。资源响应和碰撞在同一游戏世界里处理，释放句柄后实际显存回收取决于引擎。
-- Mac 重新生成时从本分支仓库根目录执行以下命令，其中 `BLENDER`、`STUDY` 和 `PEDESTRIAN` 分别指向 Blender 5.2.1、制图分支 `build/kensington/bayswater/SouthKen.blend` 和性能分支 `reports/Kensington-pedestrian-v1.zip`。使用空的输出目录。新压缩包如因 ZIP 时间戳等改变，需要先复核内容，再更新安装脚本中的预期摘要。
+- Mac 重新生成时从本分支仓库根目录执行以下命令，其中 `BLENDER`、`STUDY` 和 `PEDESTRIAN` 分别指向 Blender 5.2.1、制图分支 `build/kensington/bayswater/SouthKen.blend` 和性能分支 `reports/Kensington-pedestrian-v1.zip`。制图目录中还需保留与行人碰撞包哈希匹配的 370 个 SK_*.json 矢量分块。使用空的输出目录。新压缩包如因 ZIP 时间戳等改变，需要先复核内容，再更新安装脚本中的预期摘要。
 
 ```sh
 "$BLENDER" --background --factory-startup --disable-autoexec "$STUDY" --python-exit-code 1 --python scripts/kensington_game.py -- "$PEDESTRIAN" build/kensington
 "$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 --python scripts/check_kensington_game.py -- build/kensington
 python3 -m unittest discover -s scripts -p 'test_*.py'
 mkdir -p reports
-(cd build && zip -1qr ../reports/Kensington-Forge-v1.zip kensington)
+(cd build && zip -1qr ../reports/Kensington-Forge-v2.zip kensington)
 ```
 
-当前 Forge ZIP 的 SHA-256 为 `189fc78d93ea5633a717736a7e1c67a29ae48bcf6b0e7cca79a2090f042bd5c9`。Mac 回读 795,456 个碰撞三角形，9 个落点及 4 条地面、5 条站内路线双向共 64,108 步通过。验证使用 Blender BVH 的地面探测、净空、侧向射线和一组半径 15 厘米的球近似身体。它不能替代 UE Chaos 连续扫掠。64 项仓库单元测试通过。
+当前 Forge ZIP 的 SHA-256 为 `4fac08b5e1c192ca62911282c79c72f7d063915fbd7a9a581be812befdb70127`。Mac 回读 795,456 个碰撞三角形，9 个落点及 4 条地面、5 条站内路线双向共 64,108 步通过。验证使用 Blender BVH 的地面探测、净空、侧向射线和一组半径 15 厘米的球近似身体。它不能替代 UE Chaos 连续扫掠。64 项仓库单元测试通过。
 
 地图采用 © OpenStreetMap contributors，ODbL 1.0，经 Geofabrik。© Environment Agency copyright and/or database right 2022. Contains public sector information licensed under the Open Government Licence v3.0. OSTN15 derived from work by Ordnance Survey. 表面纹理源自 Poly Haven，CC0。项目原有署名见 [Mist_Credits.txt](Mist_Credits.txt)。地标外观含艺术推断，站内为步行模拟。

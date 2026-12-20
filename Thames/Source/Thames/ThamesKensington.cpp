@@ -1,13 +1,12 @@
 #include "ThamesKensington.h"
 #include "ThamesData.h"
-#include "ThamesWalker.h"
 #include "ThamesDistrict.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/AssetManager.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/StaticMesh.h"
-#include "GameFramework/PlayerController.h"
+#include "GameFramework/Actor.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -19,15 +18,73 @@ bool FThamesKensington::Open()
     if(!FFileHelper::LoadFileToString(Text,*File))return false;
     FThamesSurvey::FEntry Doc;
     auto Reader=TJsonReaderFactory<>::Create(Text);
-    if(!FJsonSerializer::Deserialize(Reader,Doc)||!Doc||Doc->GetIntegerField(TEXT("version"))!=1)return false;
+    if(!FJsonSerializer::Deserialize(Reader,Doc)||!Doc||Doc->GetIntegerField(TEXT("version"))!=2)return false;
     if(Doc->GetStringField(TEXT("collision"))!=TEXT("63a45ceabc956ea7dc56c30dbe0f394225d77c2f815d20083ff25853a7dd38cd"))
         return false;
+    // Use the same directory records as the original landings. Coordinates come
+    // from the verified foot mesh, never from the position of a label on the map.
+    static constexpr ThamesLocalGuide::FEntry Places[]={
+        {TEXT("帝国理工正门"),TEXT("Imperial College London"),TEXT("校园 · 正门"),TEXT("Exhibition Road, South Kensington"),
+         TEXT("沿展览路进入主入口，向南可步行前往博物馆区。"),TEXT("IC 帝国理工学院 Imperial Main Entrance"),TEXT("Imperial%20College%20London"),TEXT(""),1,0,0,0,0,0},
+        {TEXT("女王塔草坪"),TEXT("Queen’s Lawn"),TEXT("校园 · 草坪"),TEXT("Imperial College London, South Kensington"),
+         TEXT("草坪旁可近看女王塔基座和台阶。"),TEXT("Queens Tower Queen's Lawn 女王塔 IC"),TEXT("Queens%20Tower%20Imperial"),TEXT(""),1,0,0,0,0,0},
+        {TEXT("南肯辛顿站入口"),TEXT("South Kensington Station"),TEXT("交通 · 地铁站"),TEXT("Thurloe Street, South Kensington"),
+         TEXT("穿过拱廊可进入售票大厅，再沿楼梯或静止的扶梯下到站台。"),TEXT("South Ken 南肯 地铁 Tube Arcade"),TEXT("South%20Kensington%20Station"),TEXT(""),1,0,0,0,0,0},
+        {TEXT("展览路"),TEXT("Exhibition Road"),TEXT("街景 · 博物馆区"),TEXT("South Kensington, London"),
+         TEXT("向北通往帝国理工校园，向南可到南肯辛顿站。"),TEXT("博物馆 Museum South Ken"),TEXT("Exhibition%20Road"),TEXT(""),1,0,0,0,0,0},
+        {TEXT("阿尔伯特纪念碑"),TEXT("Albert Memorial"),TEXT("地标 · 纪念碑"),TEXT("Kensington Gardens, London"),
+         TEXT("沿纪念碑周边步道可以观察雕塑和台基。"),TEXT("肯辛顿花园 阿尔伯特"),TEXT("Albert%20Memorial"),TEXT(""),1,0,0,0,0,0},
+        {TEXT("肯辛顿花园北侧"),TEXT("Kensington Gardens"),TEXT("公园 · 步道"),TEXT("Bayswater Road, London"),
+         TEXT("从花园北侧沿林间步道走向湖畔，向北可到女王道。"),TEXT("公园 花园 Hyde Park"),TEXT("Kensington%20Gardens"),TEXT(""),1,0,0,0,0,0},
+        {TEXT("贝斯沃特"),TEXT("Bayswater · Queensway"),TEXT("街景 · 女王道"),TEXT("Queensway, Bayswater"),
+         TEXT("沿街可看店面和车站入口，向南通往肯辛顿花园。"),TEXT("女王道 贝斯沃特站 W2"),TEXT("Bayswater%20Station"),TEXT(""),1,0,0,0,0,0},
+        {TEXT("怀特利百货旧址"),TEXT("The Whiteley"),TEXT("建筑 · 街景"),TEXT("Queensway, Bayswater"),
+         TEXT("从女王道一侧观看建筑立面和街角。"),TEXT("Whiteleys W2 贝斯沃特"),TEXT("The%20Whiteley%20Queensway"),TEXT(""),1,0,0,0,0,0},
+        {TEXT("皮卡迪利线西行站台"),TEXT("Piccadilly · Westbound"),TEXT("交通 · 地下站台"),TEXT("South Kensington Station"),
+         TEXT("可沿站内通道步行回到地面。暂未开放乘车。"),TEXT("皮卡迪利线 南肯 地铁 Underground Platform"),TEXT("South%20Kensington%20Station"),TEXT(""),1,0,0,0,0,0}
+    };
+    static_assert(UE_ARRAY_COUNT(Places)==Count);
     for(const auto& It:Doc->GetArrayField(TEXT("stops")))
     {
         const auto& P=It->AsArray();
-        if(P.Num()!=5)return false;
-        Stops.Add(FStop{FThamesSurvey::V(P),FRotator(P[4]->AsNumber(),P[3]->AsNumber(),0)});
+        if(P.Num()!=5||Stops.Num()>=Count)return false;
+        auto Place=Places[Stops.Num()];
+        Place.North=P[0]->AsNumber()*.01;Place.East=P[1]->AsNumber()*.01;
+        Place.Height=P[2]->AsNumber()*.01;
+        Place.Yaw=P[3]->AsNumber();Place.Pitch=P[4]->AsNumber();
+        Stops.Add(Place);
     }
+    for(const auto& It:Doc->GetArrayField(TEXT("labels")))
+    {
+        const auto& Row=It->AsArray();
+        if(Row.Num()!=6)return false;
+        Streets.Add(FStreet{Row[0]->AsString(),Row[1]->AsNumber(),Row[2]->AsNumber(),
+            Row[3]->AsNumber(),int32(Row[4]->AsNumber()),Row[5]->AsNumber()});
+    }
+    for(const auto& It:Doc->GetArrayField(TEXT("guides")))
+    {
+        const auto& Row=It->AsObject();
+        if(!Row)return false;
+        auto& Path=Guides.AddDefaulted_GetRef();
+        Path.Name=Row->GetStringField(TEXT("name"));
+        if(Path.Name==TEXT("Southken"))Path.Name=TEXT("South Kensington • Queen’s Lawn");
+        const auto& Points=Row->GetArrayField(TEXT("points"));
+        Path.Steps.Reserve(Points.Num());
+        for(const auto& Point:Points)
+        {
+            if(Point->AsArray().Num()!=3)return false;
+            const FVector P=FThamesSurvey::V(Point->AsArray());
+            if(Path.Steps.IsEmpty()){Path.Steps.Add(FThamesKnot{0,P,FVector::ForwardVector});continue;}
+            auto& Last=Path.Steps.Last();
+            const FVector Delta=P-Last.Feet;
+            const double Length=Delta.Size();
+            if(Length<.01)continue;
+            Last.Tangent=Delta.GetSafeNormal2D();
+            Path.Steps.Add(FThamesKnot{Last.Distance+Length,P,Last.Tangent});
+        }
+        if(Path.Steps.Num()<2)return false;
+    }
+    if(Guides.Num()!=9)return false;
     for(const auto& It:Doc->GetArrayField(TEXT("cells")))
     {
         const auto& Row=It->AsObject();
@@ -211,45 +268,4 @@ void FThamesKensington::Update(AActor* Host,const FVector& Feet,bool Waiting,flo
         if(!Cell.Ticket)Cell.Broken=true;
         ++Loading;
     }
-}
-
-void AThamesWalker::VisitKensington(APlayerController* PC,int32 Index)
-{
-    if(!Kensington||!Kensington->Stops.IsValidIndex(Index))return;
-    UI.bFromSetup=false;
-    if(bAtlas)ShowPlan(PC,false);
-    if(UI.bTitle)Welcome(PC,false);
-    if(Riding())Leave(false);
-    bTour=bFlying=bCamera=bStop=false;
-    LensShift=FVector2D::ZeroVector;
-    Fov=GoalFov=79;
-    WestStop=Index;
-    const auto& Target=Kensington->Stops[Index];
-    Look=Target.Look;
-    Preload(Target.Feet,true);
-    IntroTime=0;
-    Notify(ThamesWest::Names[Index],4.f);
-}
-
-void AThamesWalker::WestKeys(APlayerController* PC)
-{
-    const auto Press=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
-    constexpr int32 NumStops=FThamesKensington::Count;
-    const int32 Click=Press(EKeys::LeftMouseButton)?UI.Hover:0;
-    if(Press(EKeys::Escape)||Press(EKeys::RightMouseButton)||Press(EKeys::M)||Click==ThamesUI::MapExit)
-    {
-        ShowPlan(PC,false);return;
-    }
-    if(Press(EKeys::Tab)||Click==ThamesUI::WestPage)
-    {
-        UI.Begin();bWestPage=false;
-        UI.Centre=FVector2D(450,405);UI.Zoom=1.04;UI.Bounds();return;
-    }
-    if(Press(EKeys::Down)||Press(EKeys::S))WestStop=(WestStop+1)%NumStops;
-    if(Press(EKeys::Up)||Press(EKeys::W))WestStop=(WestStop+NumStops-1)%NumStops;
-    if(Press(EKeys::Enter)){VisitKensington(PC,WestStop);return;}
-    static const FKey Digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,
-        EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine};
-    for(int32 I=0;I<NumStops;++I)
-        if(Press(Digits[I])||Click==ThamesUI::WestPin+I){VisitKensington(PC,I);return;}
 }
