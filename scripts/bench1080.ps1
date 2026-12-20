@@ -6,6 +6,7 @@ param(
     [switch]$LegacyStreaming,
     [switch]$LegacyVegetation,
     [switch]$CellEvents,
+    [switch]$NoWalkPacing,
     [ValidateSet(0,16,181)][int]$WalkProbe=0,
     [ValidateSet('Watch','Burst','Paced')][string]$MeshProbe,
     [switch]$JsonLights,
@@ -26,6 +27,7 @@ switch($Walk){
 }
 if($UserDir){$flags+="-UserDir=$UserDir"}
 if($LegacyStreaming){$flags+='-THLegacyStreaming'}
+if($NoWalkPacing){$flags+='-THNoWalkPacing'}
 if($WalkProbe -and $LegacyStreaming){throw 'WalkProbe requires staged streaming.'}
 if($CellEvents -or $WalkProbe -or $MeshProbe){$flags+='-THCellEvents'}
 if($WalkProbe){$flags+="-THWalkProbe=$WalkProbe"}

@@ -103,6 +103,7 @@ private:
     int Route=14,Lens=0,LensDial=-1;
     double RouteAt=0,RouteSign=1,Travelled=0,PathSpeed=156,BackAt=0;
     bool bStagedStreaming=true;
+    TSharedPtr<struct FThamesWalkPacing> WalkPacing;
     int32 WalkProbeRadius=0;
     float PredictionScale=.65f;
     bool bBooted=false,bContent=false,bWaiting=false,bStreaming=true,bFirst=true,bStand=false,bAborting=false;

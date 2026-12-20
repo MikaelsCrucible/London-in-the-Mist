@@ -1,4 +1,5 @@
 #include "ThamesWalker.h"
+#include "ThamesWalkPacing.h"
 #include "ThamesSound.h"
 #include "ThamesDistrict.h"
 #include "GameFramework/PlayerController.h"
@@ -82,6 +83,9 @@ void AThamesWalker::Initialise(APlayerController* PC)
     LastGood=Survey.bPilot?FVector(-21510,-33820,466):FVector(27410,-4540,1184);
     LastGoodView=Survey.bPilot?FRotator(0,67.58,0):FRotator(0,193.78,0);
     BootTest();
+    if(FPlatformProperties::RequiresCookedData()&&bStagedStreaming&&!Survey.bPilot&&!WalkProbeRadius&&!MeshProbe&&
+        !FParse::Param(FCommandLine::Get(),TEXT("THNoWalkPacing")))
+        WalkPacing=MakeShared<FThamesWalkPacing>(bBatch&&FParse::Param(FCommandLine::Get(),TEXT("THCellEvents")));
     if(FParse::Param(FCommandLine::Get(),TEXT("THMap")))ShowPlan(PC,true);
     if(bMovie||!FParse::Param(FCommandLine::Get(),TEXT("NoSound")))
     {
@@ -102,6 +106,7 @@ void AThamesWalker::EndPlay(const EEndPlayReason::Type Reason)
     CloseQuery(Cast<APlayerController>(Controller));
     if(Ambience)Ambience->Release();
     MeshProbe.Reset();
+    WalkPacing.Reset();
     Life.Close();Meter.Close();
     Super::EndPlay(Reason);
 }
@@ -777,6 +782,9 @@ void AThamesWalker::Tick(float Delta)
     {
         Ambience->Listen(Life,CameraPosition,Look,Options.Weather,bWaiting||bFlying||bAtlas||bHelp||bStop||bInAir||UI.bTitle?0:LatchedSpeed,Options.Audio,bWaiting,bMovie?float(1./MovieFps):Safe);
     }
+    if(WalkPacing)
+        WalkPacing->Update(Lead,TravelDirection,LatchedSpeed,Delta,
+            !bWaiting&&!bCamera&&!bFlying&&!Riding()&&!UI.bTitle&&!bAtlas&&!bHelp&&!bStop,Meter);
     PC->SetControlRotation(Look);
     Meter.Measure(GetWorld(),CameraPosition,Look,bStreaming,Life.NumLive,Life.ActiveLights.Num(),Life.Pending);
     if(bBatch)TestFrame(Safe);

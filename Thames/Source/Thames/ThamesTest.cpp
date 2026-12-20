@@ -1,4 +1,5 @@
 #include "ThamesWalker.h"
+#include "ThamesWalkPacing.h"
 #include "ThamesMeshProbe.h"
 #include "ThamesSound.h"
 #include "ThamesAtlas.h"
@@ -357,6 +358,7 @@ void AThamesWalker::FinishTest(bool OK)
         OK=MeshProbe->Save(RecordPath,Meter.Start)&&OK;
         MeshProbe.Reset();
     }
+    if(WalkPacing){WalkPacing->Save(RecordPath);WalkPacing.Reset();}
     bDone=true;SetRouteStatus(OK?TEXT("COMPLETE"):TEXT("INCOMPLETE"));
     TRACE_BOOKMARK(TEXT("Thames measured interval ends"));
     Meter.Phase=2;
