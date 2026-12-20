@@ -5,6 +5,7 @@
 #include "Materials/MaterialExpressionCameraVectorWS.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionWorldPosition.h"
+#include "Materials/MaterialExpressionPreSkinnedPosition.h"
 #include "Materials/MaterialExpressionVertexNormalWS.h"
 #include "Materials/MaterialExpressionPerInstanceRandom.h"
 #include "Materials/MaterialExpressionPerInstanceCustomData.h"
@@ -298,7 +299,11 @@ struct FWorkshop
                     Link(V,TEXT("WalkerID"),ID);
                 }
                 if(bTree||bPose)Link(V,TEXT("Anim"),UV(2,-1055,1260));
-                if(Is(TEXT("Avatar")))Link(V,TEXT("Locomotion"),History(TEXT("Locomotion"),TEXT("PreviousLocomotion"),1460));
+                if(Is(TEXT("Avatar")))
+                {
+                    Link(V,TEXT("Locomotion"),History(TEXT("Locomotion"),TEXT("PreviousLocomotion"),1460));
+                    Link(V,TEXT("Rest"),Node<UMaterialExpressionPreSkinnedPosition>(-1070,1810));
+                }
                 if(bPose)Link(V,TEXT("Pose"),Image(TEXT("T_Motion"),SAMPLERTYPE_LinearColor,-1530,1155));
                 V->RebuildOutputs();
                 if(bPose||bTree)

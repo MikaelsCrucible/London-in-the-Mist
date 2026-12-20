@@ -2,11 +2,11 @@
 
 本版对应 UE 地图 `/Game/Thames/Maps/PlaneWalk`。项目内部模块一直沿用 `Thames`，改动模块名或挪动地图会破坏资产引用。下载请使用 [v1.0.0 发行页](https://github.com/hyh-1107/London-in-the-Mist/releases/tag/v1.0.0)。[附件 SHA-256](SHA256SUMS.txt) 可用于检查下载是否完整。
 
-## 肯辛顿接入分支
+## 肯辛顿与滑铲整合版 v4
 
-首次运行先准备下文的 1.0 基础内容和插件，再按[肯辛顿构建与实测流程](KENSINGTON_PLAY.md)在独立目录执行 `scripts/kensington_play.ps1`。v2 数据包包含分区底图和导览数据。脚本编译编辑器、导入分块，测试跨区搜索、收藏、图钉和列表选中、原版「前往」及河岸往返。地铁版继续使用 Forge v2 数据。十处地图落点通过后，再验证 Westminster 闸机与南肯浅层站台的 E 键交互、落脚和肯辛顿分块释放。Mac 离线导出和回读已完成，Windows 编译、Chaos 与打包尚待验证。
+首次运行先准备下文的 1.0 基础内容和插件，再按[肯辛顿构建与实测流程](KENSINGTON_PLAY.md)在独立目录执行 `scripts/kensington_play.ps1`。v2 数据包包含分区底图和导览数据。脚本编译编辑器、导入分块，测试跨区搜索、收藏、图钉和列表选中、原版「前往」及河岸往返。整合版继续使用 Forge v2 数据，并在烘焙新区前刷新 M_Avatar 的滑铲姿势。十处地图落点通过后，再验证 Westminster 闸机与南肯浅层站台的 E 键交互、落脚和肯辛顿分块释放。最后用 `kensington_slide.cues` 从闸机前往站台，在滑铲过程中再次乘车，检查返回后的速度、站姿与资源释放。Mac 离线导出和回读已完成，Windows 编译、Chaos 与打包尚待验证。
 
-## 在 Windows 上游玩
+## 在 Windows 上游玩已发布的 1.0
 
 下载两个名字分别以 `.001` 和 `.002` 结尾的 Win64 文件，保持原名并放到同一目录。使用 7-Zip 解压第一卷，或在仓库根目录中运行以下脚本，再用 Windows 完整解压合并后的 ZIP。
 
@@ -54,10 +54,20 @@ Scene 包提供地图、外部 Actor、材质和运行数据。Meshes 包提供�
 [ThamesWalker.cpp](../Thames/Source/Thames/ThamesWalker.cpp) 根据最终视角选择人物的显示方式。步行时可低头看到双手和鞋子，长外套会遮住部分裤腿。平视时手臂自然垂在视野下方。摄影飞行、固定机位、载入和标题界面隐藏人物。第三人称碰到遮挡、镜头缩到 46 cm 以内时沿用隐藏规则。启动参数 `-THNoFirstPersonBody` 可关闭第一人称身体并使用原来的脚步声计时，便于做对照。
 
 - [ThamesLife.cpp](../Thames/Source/Thames/ThamesLife.cpp) 异步读取原版冬装角色和 `M_Avatar`，两种视角共用一个无碰撞组件。材质继续通过 `Locomotion` 与 `PreviousLocomotion` 采样 `T_Motion`。面部补光只在第三人称启用。首次加载完成前可能暂时看不到人物。日志出现 `THAMES_AVATAR missing` 时检查资源包及 Cook 清单。
-- [ThamesBody.h](../Thames/Source/Thames/ThamesBody.h) 使用[原角色动画](../Blender/scripts/promenade.py)的 14 个姿势和 12 Hz 采样。模型原点沿水平方向后移 30.5 cm，保留视线、地面检测、交互和移动碰撞的原坐标。按实际速度推进动作，倒退反向播放，横移用有限的转身角度近似。腾空保持步态，落地恢复。第一人称脚步声取自半周期落脚点。当前没有单独的奔跑、侧步动画或地形足部 IK。
-- 在仓库根目录运行 `python3 -B -m unittest discover -s scripts`。其中 [test_first_person.py](../scripts/test_first_person.py) 会用本机 C++ 编译器检查显示规则、步态周期、方向、停止和跳跃。Mac 已运行这些测试，并用原版冬装角色和 Blender 核对低头视野。尚待 Windows UE 5.8 实机验证，包括楼梯、贴墙、乘船和窄视野下的穿插。
+- [ThamesBody.h](../Thames/Source/Thames/ThamesBody.h) 使用[原角色动画](../Blender/scripts/promenade.py)的 14 个姿势和 12 Hz 采样。正常第一人称步行时模型原点沿水平方向后移 30.5 cm，保留视线、地面检测、交互和移动碰撞的原坐标。按实际速度推进动作，倒退反向播放，横移用有限的转身角度近似。腾空保持步态，落地恢复。第一人称脚步声取自半周期落脚点。奔跑复用同一组动作，速度在 2.0–3.7 m/s 之间时逐步提高摆幅、步频和腾空高度。仅渲染模型上抬，最高 2.8 cm。没有新动作贴图、独立侧步或地形足部 IK。
+- 步行达到 1.25 m/s 后点按任一 **Ctrl** 即可滑铲。按住 **Shift + W** 加速后起滑距离更长。按下时锁定上一帧实际位移方向，松键保留惯性，按住不会连发。跳起或受阻会中断滑铲。导览、乘坐和摄影不能起滑。自由摄影保留 Ctrl 精细移动。
+- 起滑速度为当前地速加 0.48 m/s，最高 6.8 m/s。平地减速度 2.05 m/s²，速度降到 0.85 m/s 时退出滑行，冷却 0.45 s。默认步行和全速奔跑的滑行段理论距离分别为 0.90 m 和 5.58 m，未计收步。沿用站立碰撞，不能钻过低矮障碍。镜头平滑下降 68 cm，保持玩家视线方向，滑行期间停止脚步声。
+- [ThamesWalker.cpp](../Thames/Source/Thames/ThamesWalker.cpp) 在原有碰撞子步上读取地面高度差和接触法线。两者均指示沿途下降时才减小摩擦。沿移动方向的坡度在 ±3% 以内按平地处理，3% 到 6% 的缓下坡仍持续减速。达到 6% 且连续下滑至少 35 cm 才可保持滑行。低于该阈值立即清除累计距离，到坡底后按实际余速减速。上坡额外减速，横穿坡面和单次下台阶不计下坡助力。无固定滑行时限。
+- [Displace.hlsl](../scripts/shaders/Displace.hlsl) 仅在玩家材质中将原步态混合到伸腿、屈膝和后仰姿势。使用本地顶点坐标和 `Locomotion.zw` 的滑行权重与坡度。镜头、角色模型与碰撞独立。该姿势按原版冬装模型比例设计，仍需在 UE 中核对衣摆、阴影、坡顶坡底和贴墙时的穿插。
+- 在仓库根目录运行 `python3 -B -m unittest discover -s scripts`。其中 [test_first_person.py](../scripts/test_first_person.py) 会用本机 C++ 编译器检查显示规则、步态周期、方向、停止、跳跃、起滑门槛、冷却与滑行距离。滑行积分测试在 24、30、60 和 144 Hz 下分别插入一次 120 ms 长帧。
 
-按上文编译 ThamesEditor 后，在 Windows PowerShell 运行[第一人称检查路线](../scripts/first_person.cues)。沿项目路线 1 起点走几步，依次检查站立、行走、后退、横移、第三人称、返回第一人称和自由摄影。
+用更新后的 ThamesEditor 编译结果重新生成原版角色材质。编辑器单独验收前在仓库根目录执行以下命令。正常打包时 `scripts/package.ps1` 对 PlaneWalk 自动刷新该材质，并在 Cook 时纳入主游戏。继续沿用原启动入口。仅替换 1.0 的 EXE 或复用旧 Cook 缓存会缺失屈膝姿势。
+
+```powershell
+.\scripts\editor.ps1 RefreshAvatar '-run=SurveyBake' '-Pass=Shaders' '-Only=Avatar' '-AllowCommandletRendering' '-CoreLimit=4'
+```
+
+在 Windows PowerShell 运行[第一人称检查路线](../scripts/first_person.cues)。沿项目路线 1 起点走几步，依次检查站立、行走、后退、横移、第三人称、返回第一人称、自由摄影、Ctrl 步速、奔跑、滑行、起身、跳跃和第三人称右 Ctrl 滑行。
 
 ```powershell
 $Project = (Resolve-Path .\Thames\Thames.uproject).Path
@@ -66,7 +76,7 @@ $Out = Join-Path (Get-Location) 'captures\FirstPerson'
 & "$env:LONDON_UE_ENGINE\Binaries\Win64\UnrealEditor.exe" $Project /Game/Thames/Maps/PlaneWalk -game -SurveyTest -THFirst "-THRehearse=$Cues" "-THFolder=$Out" -THLimit=60 -windowed -ResX=1600 -ResY=900 -log
 ```
 
-在日志中检查 `THAMES_BODY` 各项均有 `pass=1`，再查看输出目录中的 `W1_C0901.png` 至 `W1_C0908.png`。自动检查覆盖组件可见性、动画权重与第一人称碰撞设置。截图需人工确认手脚交替、无头部遮挡、切换时没有重影，实机还要核对脚步声。此改动无需重建地图、重烘动作贴图或增加插件。
+检查输出目录中的 `body.csv` 和 `finish.json`，在启用日志的版本中确认 `THAMES_BODY` 各项均有 `pass=1`，再查看输出目录中的 `W1_C0901.png` 至 `W1_C0917.png`。自动检查覆盖组件可见性、动画权重与第一人称碰撞设置。截图需人工确认手脚交替、无头部遮挡、切换时没有重影，实机还要核对脚步声。将 `$Cues` 换为 [slide_jump.cues](../scripts/slide_jump.cues)，选用另一个输出目录重跑，可检查滑铲中起跳和空中再次点按 Ctrl。检查 `air` 行的 `active` 为 0，落地后恢复站姿。无需重建地图、重烘动作贴图或增加插件。主游戏的 Windows Shipping 重新构建和实际坡道验证尚未完成。
 
 ## 在 Blender 中编辑
 

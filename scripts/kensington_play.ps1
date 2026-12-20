@@ -7,7 +7,7 @@ param(
     [switch]$Play,
     [switch]$Package,
     [switch]$FullWalk,
-    [string]$Stage='Kensington_v3'
+    [string]$Stage='Kensington_v4'
 )
 if($Archive){$Archive=(Resolve-Path -LiteralPath $Archive -ErrorAction Stop).Path}
 if($BaseProject){$BaseProject=(Resolve-Path -LiteralPath $BaseProject -ErrorAction Stop).Path}
@@ -46,6 +46,14 @@ $Meshes=(Get-Content -Raw -LiteralPath "$Data\geometry.json" -Encoding UTF8 | Co
 if($Meshes.Count -ne 777){throw 'Incomplete district input.'}
 & "$PSScriptRoot\compile.ps1" -Target ThamesEditor
 if($LASTEXITCODE){throw 'ThamesEditor build failed.'}
+# The 1.0 avatar material can walk but does not contain the slide pose.
+& "$PSScriptRoot\editor.ps1" 'WestAvatar' '-run=SurveyBake' '-Pass=Shaders' '-Only=Avatar' '-AllowCommandletRendering' '-CoreLimit=4'
+$AvatarLog="$Root\logs\WestAvatar.log"
+if($LASTEXITCODE -or !(Test-Path -LiteralPath $AvatarLog) -or
+   !(Select-String -LiteralPath $AvatarLog -Pattern 'Pass Shaders result 1') -or
+   (Select-String -LiteralPath $AvatarLog -Pattern 'Failed to compile Material|Default Material will be used|: Error:')){
+    throw 'Avatar material bake failed. Check WestAvatar.log.'
+}
 & "$PSScriptRoot\editor.ps1" 'Kensington' '-run=SurveyBake' '-Pass=Kensington' '-AllowCommandletRendering'
 if($LASTEXITCODE -or !(Test-Path -LiteralPath "$Root\logs\Kensington.log")){throw 'Kensington bake failed.'}
 $Log="$Root\logs\Kensington.log"
@@ -80,15 +88,28 @@ function Confirm-KensingtonTravel([string]$TrialName) {
         if([int]($Passes[$i].Matches[0].Groups[1].Value) -ne ($i+1)){throw "Unexpected trial order in $File"}
     }
 }
+function Confirm-KensingtonSlide([string]$TrialName, [switch]$EditorGame) {
+    $Test=@{Run=$TrialName; Stage=$Stage; Width=1920; Height=1080; EditorGame=$EditorGame.IsPresent}
+    $Cues=Join-Path $Root 'scripts\kensington_slide.cues'
+    & "$PSScriptRoot\trial.ps1" @Test -ParamsUE @('-THFirst','-THWarm=3','-THLimit=60',"-THRehearse=$Cues")
+    if($LASTEXITCODE){throw "Station slide check failed in $TrialName"}
+    $Body=@(Import-Csv -LiteralPath "$Root\captures\$TrialName\body.csv")
+    if(($Body.expected -join ',') -ne 'gate,island,running,slide,slide,gate' -or
+       @($Body | Where-Object { $_.pass -ne '1' }).Count -ne 0){
+        throw "Incomplete station slide sequence in $TrialName"
+    }
+}
 & "$PSScriptRoot\trial.ps1" -EditorGame -Run "WestEditor_$Tag" -ParamsUE @('-THWestQA','-THFirst')
 if($LASTEXITCODE){throw 'Editor-game travel check failed.'}
 Confirm-KensingtonTravel "WestEditor_$Tag"
+Confirm-KensingtonSlide "WestSlideEditor_$Tag" -EditorGame
 if($Package){
     & "$PSScriptRoot\package.ps1" -Stage $Stage -MapName PlaneWalk
     if($LASTEXITCODE){throw 'Packaging failed.'}
     & "$PSScriptRoot\trial.ps1" -Stage $Stage -Run "WestCooked_$Tag" -ParamsUE @('-THWestQA','-THFirst')
     if($LASTEXITCODE){throw 'Packaged travel check failed.'}
     Confirm-KensingtonTravel "WestCooked_$Tag"
+    Confirm-KensingtonSlide "WestSlideCooked_$Tag"
     if($FullWalk){
         $null=New-Item -ItemType Directory -Force -Path "$Root\analysis"
         Copy-Item -LiteralPath "$Data\kensington.json" -Destination "$Root\analysis\kensington.json" -Force

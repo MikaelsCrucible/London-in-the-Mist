@@ -115,12 +115,14 @@ private:
     int Route=14,Lens=0,LensDial=-1;
     double RouteAt=0,RouteSign=1,Travelled=0,PathSpeed=156,BackAt=0;
     bool bFirstPersonBody=true;
+    ThamesBody::FSlide Slide;
+    FVector SlideHeading=FVector::ZeroVector;
     bool bStagedStreaming=true;
     TSharedPtr<struct FThamesWalkPacing> WalkPacing;
     int32 WalkProbeRadius=0;
     float PredictionScale=.65f;
     bool bBooted=false,bContent=false,bWaiting=false,bStreaming=true,bFirst=true,bStand=false,bAborting=false;
-    bool bCamera=false,bFlying=false,bTour=false,bHelp=false,bStats=false,bLegends=true,bOverlay=false,bPrecision=false;
+    bool bCamera=false,bFlying=false,bTour=false,bHelp=false,bStats=false,bLegends=true,bOverlay=false;
     bool bDolly=false,bPreserveLast=false,bManualPan=false,bStop=false,bReturn=false,bInputBlocked=false;
     float TourYaw=0,TourPitch=0,IntroTime=0,HintTime=0,TravelTimer=0,Steady=0,StreamingPoll=0,LandingWait=0,FadeTime=0;
     float Stride=0,ShowHelpDelay=0,LookAge=0,LatchedSpeed=0;
@@ -159,9 +161,9 @@ private:
     void ReturnOnFoot();
     void Notify(const FString& Message,float Seconds=2.6f);
     bool Ray(const FVector& A,const FVector& B,FHitResult& Hit) const;
-    bool Floor(const FVector& P,FVector& Contact,bool bDeep=false) const;
+    bool Floor(const FVector& P,FVector& Contact,bool bDeep=false,FVector* Surface=nullptr) const;
     bool CanStand(const FVector& P) const;
-    bool Step(const FVector& Origin,const FVector& Delta,FVector& Result) const;
+    bool Step(const FVector& Origin,const FVector& Delta,FVector& Result,FVector* Surface=nullptr) const;
     void Walk(const FVector& Move);
     // On-foot arc. Feet and LastGood are intentionally separate while airborne.
     bool bInAir=false;
@@ -209,6 +211,7 @@ private:
     TArray<FString> Cues;
     int32 Cue=0;
     double CueAge=0;
+    FString BodyChecks;
     double LensDistance=0.,LensHeight=0.;
     bool BeginRehearsal();
     void Rehearse(float Delta);

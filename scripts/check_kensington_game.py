@@ -82,6 +82,12 @@ def check(base):
             assert abs(floor(*b)-b[2])<.03
             mid = (a+b)*.5
             assert abs(floor(*mid)-mid[2])<.28
+    # Continue straight from the Tube arrival, following the exit yaw.
+    # Reserve room for the sprint, slide and a late interaction on the island.
+    origin = tests['district_west']['points'][-1]
+    yaw = math.radians(-88.035)
+    end = [origin[0]+10*math.cos(yaw),origin[1]+10*math.sin(yaw),origin[2]]
+    tests['Island_slide'] = {'points':[origin,end]}
     count,bad = 0,[]
     for name,route in tests.items():
         for sign in (1,-1):

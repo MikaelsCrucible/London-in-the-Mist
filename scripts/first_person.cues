@@ -32,4 +32,53 @@
 10.00 down F
 10.20 up F
 11.10 body idle
-11.40 end
+11.40 at -3843 12782 513.4 164.27 -88
+11.95 down LeftControl
+12.00 down W
+12.60 body stride
+12.65 shot 909
+12.83 up LeftControl
+13.30 body walking
+13.42 down LeftShift
+14.01 body running
+14.04 shot 910
+14.31 shot 911
+14.46 down LeftControl
+14.54 up W
+14.55 up LeftShift
+14.76 body slide
+14.80 shot 912
+15.00 shot 913
+17.17 body recovered
+17.30 up LeftControl
+17.67 body idle
+17.95 down SpaceBar
+18.05 up SpaceBar
+18.18 body air
+18.22 shot 914
+19.25 body idle
+19.45 at -3843 12782 513.4 164.27 -10
+20.05 down V
+20.18 up V
+20.45 down LeftShift
+20.47 down W
+21.19 down RightControl
+21.29 up RightControl
+21.31 up W
+21.32 up LeftShift
+21.50 body thirdslide
+21.55 shot 915
+24.01 body third
+24.05 shot 916
+24.15 down V
+24.28 up V
+24.55 at -3843 12782 513.4 164.27 -50
+25.50 down W
+26.07 body stride
+26.10 down LeftControl
+26.25 up W
+26.38 body slide
+26.40 shot 917
+27.28 body recovered
+27.36 up LeftControl
+27.70 end

@@ -440,6 +440,8 @@ void AThamesWalker::FinishTest(bool OK)
         OK=MeshProbe->Save(RecordPath,Meter.Start)&&OK;
         MeshProbe.Reset();
     }
+    if(!BodyChecks.IsEmpty()&&!RecordPath.IsEmpty())
+        OK=FFileHelper::SaveStringToFile(BodyChecks,*(RecordPath/TEXT("body.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)&&OK;
     if(WalkPacing){WalkPacing->Save(RecordPath);WalkPacing.Reset();}
     bDone=true;SetRouteStatus(OK?TEXT("COMPLETE"):TEXT("INCOMPLETE"));
     TRACE_BOOKMARK(TEXT("Thames measured interval ends"));

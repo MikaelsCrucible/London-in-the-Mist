@@ -1150,7 +1150,7 @@ void FThamesLife::AnimateAvatar(const FVector& Feet,float Yaw,ThamesBody::EView 
     // Keep the feet on the mesh origin. Blend into the held stride in flight,
     // then absorb the last centimetres of motion as the legs take the weight.
     Avatar->SetRelativeScale3D(FVector(.961,.965,1.-.032*FloatPose-.042*LandPose));
-    Avatar->SetWorldLocationAndRotation(Feet,FRotator(0,Yaw-90.f,-3.1f*FloatPose-2.6f*LandPose));
+    Avatar->SetWorldLocationAndRotation(Feet+FVector(0,0,PlayerGait.LiftCm()),FRotator(0,Yaw-90.f,-3.1f*FloatPose-2.6f*LandPose));
 }
 void FThamesLife::Update(double Delta,const FVector& Camera)
 {
@@ -1163,7 +1163,7 @@ void FThamesLife::Update(double Delta,const FVector& Camera)
     {
         auto& D=ThamesAtmos::Conditions[Settings->Weather-1];
         FLinearColor State(float(Seconds),float(Settings->Weather),D.Dry,D.Windows);
-        FLinearColor Locomotion(float(PlayerGait.Phase),PlayerGait.Weight,0,0);
+        FLinearColor Locomotion(float(PlayerGait.Phase),PlayerGait.PoseWeight(),PlayerGait.Slide,PlayerGait.Grade);
         // Ground water has its own time response. This is intentionally independent
         // from the fast sky switch so puddles survive until the pavement drains.
         const bool bShowers=Settings->Weather==5;
