@@ -7,6 +7,7 @@ param(
     [switch]$LegacyVegetation,
     [switch]$CellEvents,
     [ValidateSet(0,16,181)][int]$WalkProbe=0,
+    [ValidateSet('Watch','Burst','Paced')][string]$MeshProbe,
     [switch]$JsonLights,
     [switch]$FullTrace,
     [switch]$BufferedClips,
@@ -26,13 +27,26 @@ switch($Walk){
 if($UserDir){$flags+="-UserDir=$UserDir"}
 if($LegacyStreaming){$flags+='-THLegacyStreaming'}
 if($WalkProbe -and $LegacyStreaming){throw 'WalkProbe requires staged streaming.'}
-if($CellEvents -or $WalkProbe){$flags+='-THCellEvents'}
+if($CellEvents -or $WalkProbe -or $MeshProbe){$flags+='-THCellEvents'}
 if($WalkProbe){$flags+="-THWalkProbe=$WalkProbe"}
 if($LegacyVegetation){$flags+='-THLegacyVegetation'}
 if($VerifyClips -and $BufferedClips){throw 'VerifyClips requires compact storage.'}
 if($VerifyClips){$flags+='-THVerifyClips'}
 if($BufferedClips){$flags+='-THBufferedClips'}
 if($JsonLights){$flags+="-THJsonLights"}
+if($MeshProbe){
+    if($Walk -ne 'Route11' -or $LegacyStreaming -or $WalkProbe -or !$Stage){
+        throw 'MeshProbe requires a staged Route11 package with default streaming sources.'
+    }
+    if($Run -notmatch '^[A-Za-z0-9_-]+$'){throw 'Use a fresh, simple run name.'}
+    $base=Split-Path $PSScriptRoot
+    $ids=@(Import-Csv -LiteralPath "$base\docs\benchmarks\walk-meshes.csv" | ForEach-Object { $_.mesh })
+    if($ids.Count -ne 14 -or ($ids | Where-Object {$_ -cnotmatch '^W_[0-9a-f]{22}$'}) -or
+        @($ids | Sort-Object -Unique).Count -ne 14){throw 'Invalid mesh inventory.'}
+    $capture=New-Item -ItemType Directory -Path "$base\captures\$Run"
+    Set-Content -LiteralPath (Join-Path $capture.FullName 'walk-meshes.txt') -Value $ids -Encoding ASCII
+    $flags+="-THMeshProbe=$MeshProbe"
+}
 $opts=@{Run=$Run; Width=1920; Height=1080; ParamsUE=$flags}
 if($FullTrace){$opts.FullTrace=$true}
 if($Stage){$opts.Stage=$Stage}else{$opts.EditorGame=$true}

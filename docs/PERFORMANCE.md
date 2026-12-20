@@ -82,6 +82,67 @@ python scripts/walk_frames.py --hitch-window captures/ShortA captures/TurnsA
 
 测试使用 RTX 4060 Laptop 8 GB、32 GB RAM 和 Win64 Shipping 探测程序 `8921a5a2`，沿用 1.0 发行版烘焙资源。固定 DX12、DLSS Quality、内部 1281 × 721、输出 1920 × 1080、无帧生成、离屏、无声、显示 HUD，天气 3，起点 208 m、速度 3 m/s、预热 5 秒、默认路长 80 m。进程限 6 个逻辑处理器和 25% CPU，未触发动态降额。显存和工作集为进程采样峰值，未包含退出后仍运行的 NVIDIA 更新子进程。独立配置读回驱动管线库关闭、UE 管线日志与保存开启、并行 GC 开启、增量可达性关闭。该组结果仅用于组内比较。
 
+### 单独追踪 14 个碰撞网格
+
+**提前请求这 14 个网格，显著缩短了路线 11 两格的加载时间，同时把一部分帧时间和内存开销移到了前面。** 在 RTX 4060 Laptop 8 GB、32 GB RAM 上运行 Win64 Shipping 探测程序 `3b949a35`，使用 1.0 的烘焙资源。沿用上文分区试验的 1080p、DX12、DLSS Quality、无帧生成、离屏、无声、6 个逻辑处理器、25% CPU 配额和隔离配置。起点 208 m，速度 3 m/s，路线长度 80 m。没有替换碰撞几何或重新烘焙场景。
+
+[11 轮原始统计](benchmarks/shipping-mesh-trace.csv)按执行顺序排列。Prime 为首次预热，WatchA 曾自动降额一次，用 WatchD 补跑。两者均保留记录，排除在下表外。每组 3 次热运行，共 31,089 个有效测量帧。早段为第 7.9–13.5 秒，原卡点为第 21–24 秒。全程最慢取三轮最大值，其余取各轮中位数。分区耗时从两格首次进入 Loading 到两格均进入 LoadedNotVisible，按四位小数的记录计算。工作集增量使用第 22 到 23.5 秒的采样。
+
+| 组别 | 早段峰值 ms | 原卡点峰值 ms | 分区耗时 ms | 工作集增量 MiB | FPS | P99 ms | 全程最慢 ms | 显存 / 工作集峰值 MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Watch 原样观察 | 9.73 | 13.67 | 214.2 | +113.81 | 129.63 | 9.47 | 17.04 | 3671 / 2320 |
+| Burst 集中请求 | 12.25 | 10.02 | 6.1 | +0.32 | 129.63 | 9.39 | 13.62 | 3705 / 2265 |
+| Paced 逐个请求 | 11.40 | 9.99 | 7.2 | +0.14 | 129.66 | 9.51 | 18.40 | 3703 / 2330 |
+
+- 分区起点均在 22.4505–22.4564 秒。原样观察组的三次局部峰值均与分区加载相交，提前请求的六次均落在加载区间外。只取与加载相交的帧，峰值中位数分别为 13.67、7.84、8.76 ms。各轮原卡点峰值帧均无 GC 完成或关卡加入事件。11 轮中 14 个网格运行时读取的 LOD0 三角形和顶点数逐项匹配资产表。
+- 原样观察的三轮峰值帧中，从上一帧 Tick 采样到帧末为 8.11–16.26 ms，同次标记从提交到渲染线程执行为 8.07–16.26 ms。WatchD 两个时间均约 16.26 ms，GPU 读数 7.35 ms。渲染队列等待值得进一步查，但标记无法分离资源上传、渲染同步、操作系统调度和驱动等待。未复现上轮预热组的 42.06 ms，不能据此解释全部长帧或认定为 PSO。
+- [42 个单独请求](benchmarks/shipping-mesh-requests.csv)中，Walk_n005_p002 和 Walk_n004_p002 的完成观察耗时中位数最长，分别为 52.36 和 51.79 ms。请求期间仍在连续出帧，42 个区间内最慢帧为 11.46 ms。PacedC 全程最慢帧 18.40 ms 在第 0.48 秒，早于首次请求。九轮共 2 帧超过 16.67 ms，超过 33.33、50 和 100 ms 的均为 0 帧。各轮通过地面和阻挡检查，贴图池未记录超预算，没有逐帧比较画面。
+- 原样观察的三轮在原卡点本地显存均增加 32 MiB。主动请求的六轮中有五轮在较早的区间就增加了 32–33 MiB。原卡点工作集增加量缩小，不能当成全程节省。全程 FPS 和 P99 接近，未证明稳定减少峰值内存。保留默认策略。下一步优先检查上述两块大网格的物理和渲染数据建立过程，再用带任务与渲染追踪的包区分帧末等待。若推广预取，还要验证急转、回头和取消时的驻留上限。
+
+#### 资产与实验方法
+
+[资产表](benchmarks/walk-meshes.csv)按六次编辑器等待集合，从 1.0 Meshes 包的 UE 注册表标签和 Scene 包的外部 Actor 引用生成。[ForgeGeometry.cpp](../Thames/Source/ThamesForge/ForgeGeometry.cpp) 为步行网格生成双面三角面碰撞，使用 `CTF_UseComplexAsSimple`。14 个资产均匹配独立的 Pedestrian 查询碰撞 Actor。源资产合计 425,891 个三角形、774,185 个顶点。按 UE 5.8 的 StaticMesh.cpp，PhysicsSize 来自 BodySetup 的 EstimatedTotal。14 个资产合计 23.61 MiB，最大的 7 个占 91.4%。全包 3,656 个 W_ 资产共 7,317,068 个三角形，PhysicsSize 之和为 406.69 MiB。实际驻留集随流送变化，不能把标签总和当成进程内存或节省量。
+
+[探测代码](../Thames/Source/Thames/ThamesMeshProbe.h)只在批量测试显式传入 `-THMeshProbe` 时启用。三组都保留原有碰撞、激活和流送源。第 5、18、24.5 秒在游戏线程查找对象，最后一次读取 LOD0 几何计数。meshes.csv 的 present_mask 低三位按时间顺序记录可解析且已完成加载标记检查的对象。预期 Watch 为 4，主动请求组为 6。没有通过一致性检查的运行不能直接比较。
+
+| 参数 | 第 8 秒起的行为 |
+| --- | --- |
+| Watch | 仅观察，分区正常触发 |
+| Burst | 在同一帧分别提交全部异步请求 |
+| Paced | 每次只提交一个，前一个请求完成且距上次提交至少 350 ms 后再提交 |
+
+主动请求保留到测试结束。完成时间为游戏线程第一次观察到句柄完成的时刻，精度受帧率影响。手动中止或离开关卡时释放句柄，未完成请求可取消。实验没有后台直接访问 UObject 的回调。渲染命令只共享单次时间戳，测试不强制同步渲染线程。样本上限为 16,384 条，记录在测量结束后写入磁盘。没有改变日常游玩时的缓存或常驻对象。
+
+#### 帧时间的读法
+
+每帧在角色 Tick 末尾采样。markers.csv 将相邻 Tick 之间的区间分成三段，基于本机 UE 5.8.4 LaunchEngineLoop.cpp 中的 OnEndFrame 和 OnBeginFrame。三段含线程等待、调度以及探测本身的开销。
+
+- `tail_ms` 从上一次采样到上一帧 OnEndFrame。
+- `between_ms` 从上一帧 OnEndFrame 到本帧 OnBeginFrame。
+- `head_ms` 从本帧 OnBeginFrame 到当前采样，包括引擎时间步更新和部分游戏逻辑。
+- `rt_lag_ms` 为上一采样点提交的标记等待渲染线程执行的时间，`rt_interval_ms` 为相邻标记在渲染线程上的执行时间差。它们可以和以上三段重叠。标记不等待 GPU 或定位具体的资源初始化函数。
+
+工作集、本地显存和提交量在 7 到 13.5 秒、22 到 23.5 秒、7 到 23.5 秒取差值。每个端点取到达该时刻的第一条记录，内存采样约每 311 ms 刷新。跨区间还存在其他资源加载、回收和分配器保留，差值不能视为单个对象的内存。
+
+#### 复核与重跑
+
+在仓库根目录按下面的命令只读检查源资产，输出应与资产表一致。读取器只接受 1.0 所用的静态网格 ASCII 标签布局。
+
+```sh
+python3 scripts/walk_assets.py packages/PlaneWalk-Meshes-1.0.zip packages/PlaneWalk-Scene-1.0.zip
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+
+先编译含探测代码的 Windows 程序，按独立包步骤准备 Stage 和专用配置目录。下面的 `$Stage` 和 `$UserDir` 需要指向已准备好的暂存包名与隔离目录。每次使用新 Run 名。脚本在运行前根据资产表写入 walk-meshes.txt，不能同时启用 WalkProbe 或 LegacyStreaming。复核时保留同一目录的 launch.json、finish.json、frames.csv、cells.csv、meshes.csv 和 markers.csv，usage.json 可选。
+
+```powershell
+.\scripts\bench1080.ps1 -Stage $Stage -UserDir $UserDir -Walk Route11 -MeshProbe Watch -Run WatchA
+.\scripts\bench1080.ps1 -Stage $Stage -UserDir $UserDir -Walk Route11 -MeshProbe Burst -Run BurstA
+.\scripts\bench1080.ps1 -Stage $Stage -UserDir $UserDir -Walk Route11 -MeshProbe Paced -Run PacedA
+python scripts/mesh_trace.py captures/WatchA captures/BurstA captures/PacedA
+python scripts/mesh_trace.py --per-mesh captures/PacedA
+```
+
 ### 增量可达性试验
 
 [单轮 Increment1 与三轮 Base](benchmarks/shipping-gc-probe.csv)使用同一 Shipping 程序和原有流送源。仅在隔离配置中把 `gc.AllowIncrementalReachability` 从 0 改为 1，时间预算设置为 0.002 秒。回收间隔保持 20 秒。以下时间从计量器启动计算，包含测量前的等待和预热。

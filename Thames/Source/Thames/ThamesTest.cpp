@@ -1,4 +1,5 @@
 #include "ThamesWalker.h"
+#include "ThamesMeshProbe.h"
 #include "ThamesSound.h"
 #include "ThamesAtlas.h"
 #include "InputKeyEventArgs.h"
@@ -69,6 +70,17 @@ void AThamesWalker::BootTest()
     }
     if(RecordPath.IsEmpty())RecordPath=FPaths::ProjectSavedDir()/TEXT("SurveyTrial");
     IFileManager::Get().MakeDirectory(*RecordPath,true);
+    FString MeshMode;
+    if(FParse::Value(Arg,TEXT("THMeshProbe="),MeshMode))
+    {
+        MeshProbe=MakeShared<FThamesMeshProbe>();
+        if(!bStagedStreaming||WalkProbeRadius||TestRoute!=11||!MeshProbe->Init(MeshMode,RecordPath))
+        {
+            MeshProbe.Reset();FinishTest(false);return;
+        }
+        FCoreDelegates::OnBeginFrame.AddSP(MeshProbe.ToSharedRef(),&FThamesMeshProbe::FrameBegin);
+        FCoreDelegates::OnEndFrame.AddSP(MeshProbe.ToSharedRef(),&FThamesMeshProbe::FrameEnd);
+    }
     if(BeginRehearsal())return;
     FString Requests;
     if(FParse::Value(Arg,TEXT("THShots="),Requests))
@@ -260,6 +272,7 @@ void AThamesWalker::TestFrame(float Delta)
         SetRouteStatus(TEXT("START"));TRACE_BOOKMARK(TEXT("Thames measured interval begins"));
     }
     TestAge=bMovie?MovieIndex/MovieFps:Now-TestStart;
+    if(MeshProbe&&!MeshProbe->Tick(TestAge,Meter)){FinishTest(false);return;}
     if(bRehearsal){Rehearse(Delta);return;}
     if(bKeyTest)ExerciseControls(Delta);
     if(bPanelTest){InspectPanel();if(bDone)return;}
@@ -338,6 +351,11 @@ void AThamesWalker::FinishTest(bool OK)
     {
         OK=OK&&bPanelPassed;
         UE_LOG(LogTemp,Display,TEXT("THAMES_PANEL pass=%d actions=%d"),OK,MenuStage);
+    }
+    if(MeshProbe)
+    {
+        OK=MeshProbe->Save(RecordPath,Meter.Start)&&OK;
+        MeshProbe.Reset();
     }
     bDone=true;SetRouteStatus(OK?TEXT("COMPLETE"):TEXT("INCOMPLETE"));
     TRACE_BOOKMARK(TEXT("Thames measured interval ends"));

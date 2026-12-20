@@ -101,6 +101,7 @@ void AThamesWalker::EndPlay(const EEndPlayReason::Type Reason)
     if(auto* W=GetWorld()->GetSubsystem<UWorldPartitionSubsystem>())W->UnregisterStreamingSourceProvider(this);
     CloseQuery(Cast<APlayerController>(Controller));
     if(Ambience)Ambience->Release();
+    MeshProbe.Reset();
     Life.Close();Meter.Close();
     Super::EndPlay(Reason);
 }

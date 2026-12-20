@@ -189,6 +189,7 @@ private:
     double ShotLoadStarted=0,LastProgress=0,SpinInterval=20,CaptureSettle=2.25,AuditNext=0;
     FString ShotFile;
     TArray<FIntPoint> Frames;
+    TSharedPtr<struct FThamesMeshProbe> MeshProbe;
     void BootTest();
     bool bRehearsal=false;
     TArray<FString> Cues;
