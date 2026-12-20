@@ -147,6 +147,37 @@ python3 scripts/kensington_collision.py "$BAYSWATER" --out tmp/k-relief --street
 
 在独立关卡验证前保留 exact 作为参照。先测地标密集区、庭院、门洞、地块接缝和相邻高差的胶囊扫掠与地面射线，确认步行与相机使用的查询通道。再对照烘焙碰撞大小、分区驻留、构建物理状态耗时、工作集和帧时间。尚无该区的 UE 运行结果。
 
+### 肯辛顿行人碰撞包 v1
+
+**只供肯辛顿普通行人查询。** `reports/Kensington-pedestrian-v1.zip` 基于制图分支 `ec7bcdb` 的 Bayswater 导出、场景 `8b89c100` 和前一节的 street-relief。压缩包是独立的离线数据，未接入 UE 或提交到 Git。SHA-256 为 `63a45ceabc956ea7dc56c30dbe0f394225d77c2f815d20083ff25853a7dd38cd`。既有 PlaneWalk 地图和碰撞保持原样。制图时保留原视觉模型。新包的 370 个 tiles 分块应整体替代上一版肯辛顿候选，叠加旧地面会封住地铁站并恢复水面碰撞。
+
+| 文件 | 数量 | 用途 |
+| --- | ---: | --- |
+| tiles/*.json | 370 块 | 保留 street-relief 建筑。对 SK_-29_-10 和 SK_-28_-10 用 excavation.json 替换地面，分别开挖 1,530.63 和 1,060.20 平方米。所有块剔除 water 面。 |
+| layers/custom.json | 159 | 按 11 个 OSM ID 记录定制主体、门洞、拱廊、塔楼、纪念碑主体及雕塑。站房西墙按两个楼梯口断开。 |
+| layers/station.json | 203 | 楼梯坡面、双静态扶梯、通道、闸机、站内座椅、上下层站台、轨道侧和切口边界。 |
+| layers/landmarks.json | 188 | 博物馆台阶、拱门支柱、花池、地面石基和入口，Imperial 门廊、Sherfield 柱列与桥面、桥栏。 |
+| layers/furniture.json | 3,035 | 2,395 个树干、356 张长椅、56 根灯柱或路桩、139 处店面、18 段栏杆、14 辆车、1 座电话亭及其他设施。 |
+| layers/shore.json | 1,308 | 对 7,550 个水面三角形的边去重，保留外边界。桥下限高。 |
+
+**坐标和流送。** manifest.json 含署名、原点、输入摘要、每个分块与各层的 SHA-256，以及 schema。源数据采用局部东、北、AOD 高程，单位为米。UE 的 XYZ 为北、东、高程各乘 100，交换轴后需反转三角形绕序。各层的 index 将地块映射到 shapes 的零起始下标。物体跨界时会被多个相邻地块引用，加载时对层名和下标去重，最后一个引用卸载时才释放。分块索引包含 16 cm 的边缘裕量。不可把每个基本体直接当作一个常驻 Actor。
+
+- 2,241 个 box 使用底面中心、全尺寸、源坐标系绕 Z 轴逆时针弧度。2,526 个 cylinder 使用底面中心、半径与高度。作为阻挡体使用。
+- 126 个 deck 是可行走四边形，按 012、023 拆面，不向下挤出。坡面替代楼梯踏步。需要保留既有地面与上下层的高程差。
+- `paths.json` 保留四条地面路径和五条站内路径。博物馆只覆盖外侧到门前，未虚构室内通道。Science Museum 的古典柱身在制图模型中从 8.29 m 起，行人层只加入近地石基、门侧和门槛。静态扶梯不驱动玩家，轨道不可进入。门洞按行人可通行处理，未模拟开门逻辑。不得把本包用作屋顶、飞行或相机碰撞。
+
+**离线复核。** [检查器](../scripts/check_kensington_pedestrian.py)重读压缩包，验证索引、每个输入分块、地面坐标和面序、建筑删面条件及岸线。按行人半径 15 cm、脚上方 30–178 cm 的保守柱体和 28.03 cm 迈步限制检查，采样间隔不大于 10 cm。35 条线双向共 79,808 个样点，未发现断面、超限台阶或阻挡。另有 29 个应被阻挡的探针通过。五条站内路线单程 4,194 点，最高地面偏差 8.04 mm。路线外的局部检查包含南北贯穿拱廊的三条平行线、五个闸机间隙、第二道扶梯、桥面、博物馆、Queen’s Tower 和 Imperial。保留 Science Museum 的外侧浅台阶后，这两个门槛处的最大相邻落脚差从 26.17 cm 降到 13.50 cm。全组最大值为 14.64 cm，出现在桥面外侧返程。详见[逐线检查结果](benchmarks/kensington-pedestrian.csv)。这些是离线近似检查。还需在独立关卡用实际角色、扫掠、接缝和分区卸载测试，并比较分层开关前后的物理状态创建、工作集与帧时间。
+
+**重建。** 从仓库根目录运行。BAYSWATER 指向含 SouthKen.blend、分块和相关 JSON 的制图导出。输出文件必须是新名字。Blender 使用 5.2.1，Python 生成器只用标准库。已有上版压缩包时可直接使用其中的 street-relief 目录。若没有，可先运行上一节最后一条命令，将生成目录命名为 `street-relief` 并以此目录名打进 ZIP。ID、门洞、地标尺寸和部分站内几何与本次制图脚本布局绑定。模型改变后重新导出并对照源脚本审查，不要直接套用旧站房坐标。
+
+```sh
+mkdir -p tmp/pedestrian
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec "$BAYSWATER/SouthKen.blend" -t 3 --python-exit-code 1 --python scripts/kensington_placements.py -- "$PWD/tmp/pedestrian/placements.json"
+python3 scripts/kensington_pedestrian.py "$BAYSWATER" reports/Kensington-proxies.zip tmp/pedestrian/placements.json tmp/pedestrian/walk.zip
+python3 scripts/check_kensington_pedestrian.py tmp/pedestrian/walk.zip --source "$BAYSWATER" --csv tmp/pedestrian/check.csv
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
+
 ### 单独追踪 14 个碰撞网格
 
 **提前请求这 14 个网格，显著缩短了路线 11 两格的加载时间，同时把一部分帧时间和内存开销移到了前面。** 在 RTX 4060 Laptop 8 GB、32 GB RAM 上运行 Win64 Shipping 探测程序 `3b949a35`，使用 1.0 的烘焙资源。沿用上文分区试验的 1080p、DX12、DLSS Quality、无帧生成、离屏、无声、6 个逻辑处理器、25% CPU 配额和隔离配置。起点 208 m，速度 3 m/s，路线长度 80 m。没有替换碰撞几何或重新烘焙场景。
