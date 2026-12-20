@@ -5,6 +5,8 @@ param(
     [string]$UserDir,
     [switch]$LegacyStreaming,
     [switch]$LegacyVegetation,
+    [switch]$CellEvents,
+    [ValidateSet(0,16,181)][int]$WalkProbe=0,
     [switch]$JsonLights,
     [switch]$FullTrace,
     [switch]$BufferedClips,
@@ -23,6 +25,9 @@ switch($Walk){
 }
 if($UserDir){$flags+="-UserDir=$UserDir"}
 if($LegacyStreaming){$flags+='-THLegacyStreaming'}
+if($WalkProbe -and $LegacyStreaming){throw 'WalkProbe requires staged streaming.'}
+if($CellEvents -or $WalkProbe){$flags+='-THCellEvents'}
+if($WalkProbe){$flags+="-THWalkProbe=$WalkProbe"}
 if($LegacyVegetation){$flags+='-THLegacyVegetation'}
 if($VerifyClips -and $BufferedClips){throw 'VerifyClips requires compact storage.'}
 if($VerifyClips){$flags+='-THVerifyClips'}

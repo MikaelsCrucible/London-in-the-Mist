@@ -59,6 +59,11 @@ void AThamesWalker::Initialise(APlayerController* PC)
     Options.Read();
     bStagedStreaming=!FParse::Param(FCommandLine::Get(),TEXT("THLegacyStreaming"));
     bBatch=Options.bTest;
+    if(bBatch && bStagedStreaming)
+    {
+        FParse::Value(FCommandLine::Get(),TEXT("THWalkProbe="),WalkProbeRadius);
+        if(WalkProbeRadius!=16 && WalkProbeRadius!=181)WalkProbeRadius=0;
+    }
     FParse::Value(FCommandLine::Get(),TEXT("THFolder="),RecordPath);
     if(!RecordPath.IsEmpty()){FPaths::NormalizeDirectoryName(RecordPath);IFileManager::Get().MakeDirectory(*RecordPath,true);}
     const bool bOpenMenu=(!bBatch||FParse::Param(FCommandLine::Get(),TEXT("THWelcome")))&&
@@ -116,6 +121,21 @@ bool AThamesWalker::GetStreamingSources(TArray<FWorldPartitionStreamingSource>& 
         {
             Add(TEXT("Thames_Next"),FMath::Lerp(CameraPosition,Lead,.4),EStreamingSourcePriority::Normal);
             Add(TEXT("Thames_Ahead"),Lead,EStreamingSourcePriority::Normal,EStreamingSourceTargetState::Loaded);
+            // Experiment only. Both probes reach 8 m beyond the Pedestrian horizon.
+            // The small disk separates contacts at a shared corner. Neither replaces
+            // a normal source or activates collision ahead of the player.
+            if(WalkProbeRadius && FVector::DistSquared2D(CameraPosition,Lead)>FMath::Square(3000.))
+            {
+                const FVector Direction=(Lead-CameraPosition).GetSafeNormal2D();
+                const FVector Centre=Lead+Direction*((181+8-WalkProbeRadius)*100.);
+                Add(TEXT("Thames_WalkProbe"),Centre,EStreamingSourcePriority::Low,EStreamingSourceTargetState::Loaded);
+                auto& Probe=Out.Last();
+                Probe.TargetBehavior=EStreamingSourceTargetBehavior::Include;
+                Probe.TargetGrids.Add(TEXT("Pedestrian"));
+                auto& Shape=Probe.Shapes.AddDefaulted_GetRef();
+                Shape.bUseGridLoadingRange=false;
+                Shape.Radius=WalkProbeRadius*100.f;
+            }
         }
         else Add(TEXT("Thames_Ahead"),Lead,EStreamingSourcePriority::Normal);
     }

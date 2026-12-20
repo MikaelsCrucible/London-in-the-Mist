@@ -350,11 +350,11 @@ void AThamesWalker::FinishTest(bool OK)
         const auto* CVar=IConsoleManager::Get().FindConsoleVariable(Name);
         return CVar?CVar->GetInt():-1;
     };
-    FString Json=FString::Printf(TEXT("{\"ok\":%s,\"frames\":%lld,\"elapsed\":%.4f,\"segment\":%.4f,\"shots\":%d,\"walk_m\":%.3f,\"ground_checks\":%d,\"missing_floor\":%d,\"blocked\":%d,\"route\":%d,\"free\":%d,\"flight\":%d,\"movie_frames\":%d,\"clip_bytes\":%lld,\"verified_keys\":%lld,\"driver_cache\":%d,\"pso_log\":%d,\"pso_save\":%d,\"sky_texture\":%d,\"parallel_gc\":%d}"),
+    FString Json=FString::Printf(TEXT("{\"ok\":%s,\"frames\":%lld,\"elapsed\":%.4f,\"segment\":%.4f,\"shots\":%d,\"walk_m\":%.3f,\"ground_checks\":%d,\"missing_floor\":%d,\"blocked\":%d,\"route\":%d,\"free\":%d,\"flight\":%d,\"movie_frames\":%d,\"clip_bytes\":%lld,\"verified_keys\":%lld,\"driver_cache\":%d,\"pso_log\":%d,\"pso_save\":%d,\"sky_texture\":%d,\"parallel_gc\":%d,\"incremental_gc\":%d,\"walk_probe_m\":%d}"),
         OK?TEXT("true"):TEXT("false"),Meter.Frames,Meter.Total,TestAge,ShotIndex,Travelled/100,GroundChecks,GroundMiss,Blocked,Route+1,bAutoWalk,bFlying,MovieIndex,Life.ClipBytes,Life.VerifiedKeys,
         ReadSetting(TEXT("D3D12.PSO.DriverOptimizedDiskCache")),ReadSetting(TEXT("r.ShaderPipelineCache.LogPSO")),
         ReadSetting(TEXT("r.ShaderPipelineCache.SaveUserCache")),int(SkyPlates&&SkyPlates->GetResource()),
-        ReadSetting(TEXT("gc.AllowParallelGC")));
+        ReadSetting(TEXT("gc.AllowParallelGC")),ReadSetting(TEXT("gc.AllowIncrementalReachability")),WalkProbeRadius);
     if(!RecordPath.IsEmpty())FFileHelper::SaveStringToFile(Json,*(RecordPath/TEXT("finish.json")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     FPlatformMisc::RequestExitWithStatus(false,OK?0:5);
 }

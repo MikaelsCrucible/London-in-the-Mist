@@ -1,6 +1,8 @@
 #include "ThamesMeter.h"
 #include "Engine/World.h"
 #include "Engine/LevelStreaming.h"
+#include "Streaming/LevelStreamingDelegates.h"
+#include "Misc/FileHelper.h"
 #include "Engine/GameViewportClient.h"
 #include "SceneView.h"
 #include "SceneViewExtension.h"
@@ -76,6 +78,29 @@ struct FThamesGraphicsMemory
 // transitions, not time spent in async IO or on the render thread.
 struct FThamesFrameEvents
 {
+    struct FCellEvent
+    {
+        double Time;
+        FName Package;
+        ELevelStreamingState From,To;
+    };
+    TArray<FCellEvent> Changes;
+    int32 Dropped=0;
+    void OnState(UWorld* W,const ULevelStreaming* Stream,ULevel*,ELevelStreamingState From,ELevelStreamingState To)
+    {
+        if(!W || W!=World.Get() || !Stream || From==To)return;
+        if(Changes.Num()>=16384){++Dropped;return;}
+        Changes.Add(FCellEvent{FPlatformTime::Seconds(),Stream->GetWorldAssetPackageFName(),From,To});
+    }
+    void SaveChanges(const FString& Folder,double Start)
+    {
+        if(!Changes.Num())return;
+        FString Data(TEXT("t,package,from_state,to_state,dropped\n"));
+        for(const auto& Change:Changes)
+            Data+=FString::Printf(TEXT("%.6f,%s,%d,%d,%d\n"),Change.Time-Start,
+                *Change.Package.ToString(),int32(Change.From),int32(Change.To),Dropped);
+        FFileHelper::SaveStringToFile(Data,*(Folder/TEXT("cells.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
     TWeakObjectPtr<UWorld> World;
     int32 Added=0,Removed=0,Collections=0;
     double Started=0,Collecting=0,Reachable=0;
@@ -107,6 +132,7 @@ struct FThamesFrameEvents
     }
     void Unbind()
     {
+        FLevelStreamingDelegates::OnLevelStreamingStateChanged.RemoveAll(this);
         FWorldDelegates::LevelAddedToWorld.RemoveAll(this);
         FWorldDelegates::LevelRemovedFromWorld.RemoveAll(this);
         FCoreUObjectDelegates::GetPreGarbageCollectDelegate().RemoveAll(this);
@@ -129,6 +155,11 @@ void FThamesMeter::Begin(UWorld* World,FThamesOptions& Options,const FString& Lo
             Events=MakeShared<FThamesFrameEvents>();
             Events->World=World;
             const auto Observer=Events.ToSharedRef();
+            if(Options.bTest && FParse::Param(FCommandLine::Get(),TEXT("THCellEvents")))
+            {
+                Events->Changes.Reserve(4096);
+                FLevelStreamingDelegates::OnLevelStreamingStateChanged.AddSP(Observer,&FThamesFrameEvents::OnState);
+            }
             FWorldDelegates::LevelAddedToWorld.AddSP(Observer,&FThamesFrameEvents::OnAdded);
             FWorldDelegates::LevelRemovedFromWorld.AddSP(Observer,&FThamesFrameEvents::OnRemoved);
             FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddSP(Observer,&FThamesFrameEvents::BeforeGC);
@@ -243,7 +274,7 @@ void FThamesMeter::PanelTick(float Time)
 }
 void FThamesMeter::Close()
 {
-    if(Events){Events->Unbind();Events.Reset();}
+    if(Events){Events->Unbind();Events->SaveChanges(Folder,Start);Events.Reset();}
     if(Report)
     {
         if(Block.Num())Report->Serialize(Block.GetData(),Block.Num());

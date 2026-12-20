@@ -16,9 +16,9 @@ from bench1080 import summarize
 from walk_frames import hitch_window, read_walk
 
 
-def cell_filename(x, y):
+def cell_filename(x, y, grid="Pedestrian"):
     # UE 5.8 CreateRuntimeCell serializes the ASCII FString including its terminator.
-    raw = f"PlaneWalk_Pedestrian_L0_X{x}_Y{y}\0".encode("ascii")
+    raw = f"PlaneWalk_{grid}_L0_X{x}_Y{y}\0".encode("ascii")
     digest = hashlib.md5(struct.pack("<i", len(raw)) + raw, usedforsecurity=False).digest()
     guid = int.from_bytes(struct.pack(">4I", *struct.unpack("<4I", digest)), "big")
     name = ""
