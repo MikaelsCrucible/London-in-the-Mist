@@ -1,16 +1,16 @@
 # 肯辛顿与滑铲整合版 v4
 
-`codex/kensington-slide` 基于 `codex/kensington-playable` 的 `8833d2a`，接入性能分支 `f391d47` 的奔跑、滑铲和坡度判定。两地共用一个角色和一套输入。目标为 Windows UE 5.8 的 `PlaneWalk`。使用制图分支 `ec7bcdb` 的 SouthKen.blend 和行人碰撞 v1。Mac 已完成导出和离线回读。Windows 编译、着色器、Chaos、运行中传送、显存和加载时间待实测。原版 1.0 可执行文件不会加载此源码包。
+`codex/kensington-slide` 基于 `codex/kensington-playable` 的 `8833d2a`，接入性能分支 `f391d47` 的奔跑、滑铲和坡度判定。两地共用一个角色和一套输入。目标为 Windows UE 5.8 的 `PlaneWalk`。使用制图分支 `ec7bcdb` 的 SouthKen.blend 和行人碰撞 v1。Mac 已完成导出和离线回读。Windows UE 5.8.4 已完成编辑器及 Shipping 目标编译，验证范围见文末。原版 1.0 可执行文件不会加载此源码包。
 
 ## 首次运行
 
-1. 将 `Kensington-Playable-Source-v4.zip` 解压到 Windows 独立短路径，例如 `E:\Kensington`，进入含 `Thames` 和 `scripts` 的目录。它包含源码和 `reports\Kensington-Forge-v2.zip`。直接用 Git 分支时需另放这个 Forge 数据包。
+1. 将 `Kensington-Playable-Source-v4.zip` 解压到 Windows 独立短路径，例如 `F:\Kensington`，进入含 `Thames` 和 `scripts` 的目录。它包含源码和 `reports\Kensington-Forge-v2.zip`。直接用 Git 分支时需另放这个 Forge 数据包。
 2. 按 [BUILD.md](BUILD.md) 准备 UE 5.8、VS 2022 和已有 PlaneWalk 工程。参数 `-BaseProject` 指向旧工程**仓库根目录**，其下应有 `Thames\Content` 和 `Thames\Plugins`。脚本仅在新区工程缺少相应目录时复制整份内容，请预留原资产副本、1.07 GB 导出数据、UE 缓存和构建空间。也可自行在新工程装好 1.0 的两个 Content 附件和插件，再省略该参数。不要向旧工程解压源码。确认性能测试已结束，脚本遇到正运行的游戏或编辑器会退出。
 3. 在 PowerShell 中运行以下命令。将两处示例路径改成实际安装位置。首次可能需要较长时间编译。
 
 ```powershell
 $env:LONDON_UE_ENGINE = 'D:\Unreal\UE_5.8\Engine'
-.\scripts\kensington_play.ps1 -BaseProject 'E:\London-in-the-Mist' -Play
+.\scripts\kensington_play.ps1 -BaseProject 'F:\London-in-the-Mist' -Play
 ```
 
 脚本检查数据包 SHA-256，编译 ThamesEditor，使用 `-Pass=Shaders -Only=Avatar` 更新角色材质，调用 `SurveyBake -Pass=Kensington`，核对全部 782 个资产，写入独立索引，再以编辑器游戏模式执行 `-SurveyTest -THWestQA`。检查九个新地点及返回金禧步行桥的落点，确认人物能站稳并对每个新区地点调用原角色 Step 检查可迈步方向。随后模拟威斯敏斯特闸机至南肯站台的双向交互，核对两站的落脚、朝出口迈步和分块状态。最后执行[站台滑铲验收](../scripts/kensington_slide.cues)，检查滑铲期间乘车能否正确恢复站姿。通过后 `-Play` 从原版首页开始。如需单独调试南肯站，可在命令行加 `-Stop 3`。脚本未指定 `-Play` 时只构建并检查。重复运行会重新烘焙本分支的肯辛顿资产。
@@ -48,7 +48,17 @@ $env:LONDON_UE_ENGINE = 'D:\Unreal\UE_5.8\Engine'
 - 自由步行时沿用原有互动提示。导览、飞行、跳跃和加载中不提供乘车。按键后直接黑屏，地面与分块就绪后淡入。保留第一或第三人称选择。城市地图的「前往」仍可独立使用。
 - 此版跳过车厢、行车及中途各站。两个分区之间仍有未制图的空白。新区暂未扩展动态交通、扶梯运动和店铺交互。站内用同一张地面图定位。
 
-## 构建独立 Win64 包与步行测试
+## 构建 Win64 Shipping 发布版
+
+完成上文的编辑器构建、分块烘焙和索引写入后，在工程根目录执行以下命令。打包程序会再次刷新角色材质，并构建原地图及肯辛顿资源。
+
+```powershell
+.\scripts\package.ps1 -MapName PlaneWalk -Config Shipping -Stage K4A -Cores 7 -Jobs 3
+```
+
+确认 `packages\K4A\build.json` 中的地图为 `PlaneWalk`，配置为 `Shipping`。复制完整的 `packages\K4A\Windows` 目录，双击目录根部的 `Thames.exe`。打包命令不会启动游戏。
+
+## 构建 Win64 Development 包与步行测试
 
 在上述环境下，使用一个未使用过的 Stage 名称。此命令会重新执行编辑器构建和往返检查，随后打包、对成品重复往返检查，再用原有 THFoot 驱动原角色逐段行走。完整九条路线需要时间。省略 `-FullWalk` 会跳过长距离步行。
 
@@ -79,6 +89,16 @@ mkdir -p reports
 (cd build && zip -1qr ../reports/Kensington-Forge-v2.zip kensington)
 ```
 
-当前 Forge ZIP 的 SHA-256 为 `4fac08b5e1c192ca62911282c79c72f7d063915fbd7a9a581be812befdb70127`。Mac 回读 795,456 个碰撞三角形，9 个落点及 4 条地面、5 条站内路线双向共 64,108 步通过。整合版另沿 South Kensington 浅层岛台出口方向检查 10 米直线，往返 200 步，合计 64,308 步通过。验证使用 Blender BVH 的地面探测、净空、侧向射线和一组半径 15 厘米的球近似身体。它不能替代 UE Chaos 连续扫掠。本轮 63 项纯 Python 检查通过，另 4 项需要 C++ 编译的检查留到构建阶段。威斯敏斯特闸机位置由原版建模脚本推算，尚需 Windows 实机确认。
+当前 Forge ZIP 的 SHA-256 为 `4fac08b5e1c192ca62911282c79c72f7d063915fbd7a9a581be812befdb70127`。Mac 回读 795,456 个碰撞三角形，9 个落点及 4 条地面、5 条站内路线双向共 64,108 步通过。整合版另沿 South Kensington 浅层岛台出口方向检查 10 米直线，往返 200 步，合计 64,308 步通过。验证使用 Blender BVH 的地面探测、净空、侧向射线和一组半径 15 厘米的球近似身体。它不能替代 UE Chaos 连续扫掠。Mac 的 67 项自动化检查通过。
 
 地图采用 © OpenStreetMap contributors，ODbL 1.0，经 Geofabrik。© Environment Agency copyright and/or database right 2022. Contains public sector information licensed under the Open Government Licence v3.0. OSTN15 derived from work by Ordnance Survey. 表面纹理源自 Poly Haven，CC0。项目原有署名见 [Mist_Credits.txt](Mist_Credits.txt)。地标外观含艺术推断，站内为步行模拟。
+
+## Windows 验证范围
+
+UE 5.8.4 使用 PlaneWalk 1.0 的两个原始场景包及 Forge v2 数据。生成了 777 个网格、2 个材质、3 张纹理，另将分区索引放入 `Content/KensingtonData`。下列测试使用 DX12、1920 × 1080、DLSS Quality、关闭帧生成，离屏无声运行。
+
+- 编辑器 `-game` 下，`-THWestQA` 通过 10 个地图落点和 3 个地铁状态检查。威斯敏斯特闸机、南肯岛台、返回闸机依次检查落脚、迈步、互动和新区资源驻留状态。
+- 编辑器 `kensington_slide.cues` 通过全部 6 个动作检查。角色在站台奔跑后滑行，眼高从 168.2 厘米降至 100.2 厘米。滑行中乘车返回闸机，速度归零，眼高恢复，滑铲结束。
+- Win64 Shipping 构建完成，Cook 处理 16,316 个资源包。UFS 清单包含 782 个肯辛顿资产和 `KensingtonData/district.json`。此版本只核对了打包清单和文件，尚未启动独立版验证。
+
+自动化结果不覆盖所有街巷及坡道，分块释放检查也不代表 GPU 已回收显存。脚步声、实际手感、整条路线的帧时间和显存峰值需另测。

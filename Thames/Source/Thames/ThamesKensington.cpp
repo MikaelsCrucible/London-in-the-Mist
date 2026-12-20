@@ -117,7 +117,7 @@ bool FThamesKensington::Open()
         if(!Groups)return false;
         for(const auto& Pair:Groups->Values)
         {
-            Add(Pair.Key);
+            Add(FString(Pair.Key.ToView()));
             auto& Batch=Cell.Kits.AddDefaulted_GetRef();
             for(const auto& Item:Pair.Value->AsArray())
             {
