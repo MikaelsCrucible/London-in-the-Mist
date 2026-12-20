@@ -694,7 +694,11 @@ void AThamesWalker::UpdateInput(APlayerController* PC,float Delta)
         (Press(EKeys::LeftControl)||Press(EKeys::RightControl))&&!TravelDirection.IsNearlyZero()&&
         Slide.Start(LatchedSpeed))
         SlideHeading=TravelDirection.GetSafeNormal2D();
-    if(Slide.Active&&!bInAir&&!bFlying&&!bCamera&&!bTour&&!Riding())return;
+    if(Slide.Active&&!bInAir&&!bFlying&&!bCamera&&!bTour&&!Riding())
+    {
+        bSlideMoving=Down(EKeys::W)||Down(EKeys::S)||Down(EKeys::A)||Down(EKeys::D);
+        return;
+    }
     const double Forward=int(Down(EKeys::W))-int(Down(EKeys::S));
     const double Right=int(Down(EKeys::D))-int(Down(EKeys::A));
     const double Up=bFlying?(int(Down(EKeys::E))-int(Down(EKeys::Q))):0;
@@ -761,7 +765,10 @@ void AThamesWalker::Advance(float Delta)
                 Next.Ground(Distance,Feet.Z-Contact.Z,FVector::DotProduct(Surface,SlideHeading),Surface.Z);
                 Feet=Contact;
                 Slide=Next;
+                // Do not carry the boost into the ordinary braking tail after key-up.
                 Speed=SlideHeading*Slide.Velocity();
+                if(!Slide.Active&&!bSlideMoving)
+                    Speed=FVector::ZeroVector;
             }
         }
         else if(!Speed.IsNearlyZero())Walk(Speed*Delta);

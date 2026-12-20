@@ -149,6 +149,7 @@ int main()
         FSlide slide;
         assert(!slide.Start(0)&&!slide.Start(124));
         assert(slide.Start(438)&&!slide.Start(438));
+        assert(slide.Velocity()>438 && slide.Velocity()<570);
         double distance=0;
         int i=0;
         while(slide.Active)
@@ -157,12 +158,12 @@ int main()
             slide.UpdatePose(dt);
             const double v=slide.Velocity();
             distance+=slide.Move(dt);
-            assert(slide.Velocity()<=v && slide.Amount()>=0 && slide.Amount()<=1);
+            assert(slide.Velocity()>438 && slide.Velocity()<=v && slide.Amount()>=0 && slide.Amount()<=1);
             gait.Advance(EView::First,dt,v,1,0,false,0,slide.Amount());
             assert(!gait.Contact && gait.Run==0 && gait.LiftCm()==0);
             assert(i<2*rate+1);
         }
-        assert(std::abs(distance-(486.*486.-85.*85.)/410.)<1.e-5 && std::abs(slide.Velocity()-85)<1.e-5);
+        assert(std::abs(distance-438.*1.135*.86)<1.e-5 && std::abs(slide.Velocity()-438.*1.01)<1.e-5);
         assert(slide.Move(.1)==0 && !slide.Start(438));
         for(int j=0;j<rate;++j)slide.UpdatePose(1./rate);
         assert(slide.Amount()==0 && slide.Start(438));
@@ -173,8 +174,8 @@ int main()
         slide={};
         assert(slide.Start(162));
         double reduced=0;
-        for(int j=0;j<rate;++j)reduced+=slide.Move(1./rate);
-        assert(!slide.Active && std::abs(reduced-(210.*210.-85.*85.)/410.)<1.e-5);
+        for(int j=0;j<rate;++j){reduced+=slide.Move(1./rate);assert(slide.Velocity()>162 && slide.Velocity()<211); }
+        assert(!slide.Active && std::abs(reduced-162.*1.135*.42)<1.e-5);
     }
     // Compare sustained downhill, uphill, level, a curb and a cross slope.
     for(int rate : {24,30,60,144})
@@ -198,11 +199,11 @@ int main()
                 const double speed=slide.Velocity();
                 double tail=0.;
                 for(int i=0;i<rate*3;++i)tail+=slide.Move(1./rate);
-                assert(!slide.Active && std::abs(tail-(speed*speed-85.*85.)/410.)<1.e-5);
+                assert(!slide.Active && std::abs(tail-(speed*speed-slide.ExitSpeed*slide.ExitSpeed)/(2.*slide.Drag))<1.e-5);
             }
             else if(std::abs(grade)<=.03)
-                assert(!slide.Active && std::abs(distance-(486.*486.-85.*85.)/410.)<1.e-5);
-            else assert(!slide.Active && (grade<0.?distance<450.:distance>550.));
+                assert(!slide.Active && std::abs(distance-438.*1.135*.86)<1.e-5);
+            else assert(!slide.Active && (grade<0.?distance<427.:distance>428.));
         }
         FSlide curb;
         assert(curb.Start(162));

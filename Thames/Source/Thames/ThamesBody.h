@@ -23,8 +23,9 @@ namespace ThamesBody
     // Grounded impulse in centimetres. Direction is latched separately by the walker.
     struct FSlide
     {
-        // Horizontal speeds in cm/s. A small push makes a walk slide usable.
-        static constexpr double ExitSpeed=85., MaxSpeed=680., Drag=205.;
+        // Cut back to locomotion before the glide becomes slower than the approach.
+        static constexpr double MaxSpeed=680.;
+        double ExitSpeed=0.,Drag=0.;
         static constexpr double FlatGrade=.03, SustainedGrade=.06, ConfirmCm=35.;
         double Pace=0.,Grade=0.,DownhillCm=0.,Cooldown=0.,Blend=0.;
         bool Active=false;
@@ -34,7 +35,12 @@ namespace ThamesBody
             if(Active||Cooldown>0.||Speed<125.)return false;
             Active=true;
             Grade=DownhillCm=0.;
-            Pace=std::fmin(MaxSpeed,Speed+48.);
+            const double Entry=std::fmin(Speed,MaxSpeed/1.26);
+            const double Run=std::fmax(0.,std::fmin(1.,(Entry-162.)/276.));
+            Pace=Entry*1.26;
+            ExitSpeed=Entry*1.01;
+            // Keep enough friction to stop on unconfirmed grades even at minimum entry.
+            Drag=std::fmax(90.,(Pace-ExitSpeed)/(.42+.44*Run));
             return true;
         }
 
@@ -70,6 +76,11 @@ namespace ThamesBody
             // Mild slopes can only soften deceleration. A short steep facet
             // cannot re-accelerate a slide without a continuous descent.
             const bool Sustained=DownhillCm>=ConfirmCm;
+            if(Sustained)
+            {
+                // Accelerating down a long hill must not buy metres of flat coast.
+                ExitSpeed=std::fmax(ExitSpeed,Pace-Drag*.55);
+            }
             const double Effective=Sustained?Grade:std::fmin(Grade,SustainedGrade);
             const double Assist=Sustained?1.:.25*std::fmax(0.,(Effective-FlatGrade)/(SustainedGrade-FlatGrade));
             const double A=981.*Effective/(1.+Effective*Effective)-Drag*(1.-Assist);

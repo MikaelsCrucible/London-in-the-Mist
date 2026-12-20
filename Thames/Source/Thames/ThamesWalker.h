@@ -116,6 +116,7 @@ private:
     double RouteAt=0,RouteSign=1,Travelled=0,PathSpeed=156,BackAt=0;
     bool bFirstPersonBody=true;
     ThamesBody::FSlide Slide;
+    bool bSlideMoving=false;
     FVector SlideHeading=FVector::ZeroVector;
     bool bStagedStreaming=true;
     TSharedPtr<struct FThamesWalkPacing> WalkPacing;
